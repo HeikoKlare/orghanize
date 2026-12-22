@@ -49,8 +49,8 @@ apps/server/       later: backend
 e2e/               browser tests
 ```
 
-`core` imports nothing from the others. `web` imports only `core`, never `github`.
-Lint rules enforce both.
+`core` imports nothing from the others, and Zod is its only dependency. `web` imports only `core`, never `github`.
+Lint rules enforce this.
 
 ## Quality tooling
 
@@ -85,7 +85,8 @@ GitHub Pro, so open-source tools take their place.
 | Runtime weaknesses | OWASP ZAP baseline scan of the built site, weekly |
 
 **The Pages site is public** even though the repository is private. Never publish
-anything there that is not already public on GitHub.
+anything there that is not already public on GitHub. This includes test data, screenshots
+and previews. Tokens never appear in code, builds or logs.
 
 **All Pages sites of one account share one browser origin.** Another project page
 under `heikoklare.github.io`, or a PR preview, could read tokens this app stores in
