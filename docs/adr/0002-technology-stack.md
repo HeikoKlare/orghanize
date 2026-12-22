@@ -1,6 +1,6 @@
 # 0002: Separate web app and server side, no backend in the MVP
 
-Status: proposed
+Status: accepted (2026-12-22)
 
 **Context.** The app starts as a viewer on GitHub Pages, which only serves files. It
 later gains reminders, an event list, configuration and Enterprise support, and may
