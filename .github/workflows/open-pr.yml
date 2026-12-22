@@ -1,8 +1,8 @@
 name: open-pr
 
 # Opens a PR as HeikoKlare-bot. Agents work through the owner's account, and GitHub does
-# not let anyone approve their own PR. The token is in the environment "bot", which only
-# main may use, so that a branch cannot change this file to read it.
+# not let anyone approve their own PR. The token is in the environment "bot", which must be
+# limited to main. Otherwise any branch could change this file and read the token.
 on:
   workflow_dispatch:
     inputs:
