@@ -42,6 +42,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
     await expect(page).toHaveTitle('orGHanize');
     await expect(page.getByRole('row')).toHaveCount(testSnapshot.pullRequests.length + 1);
+    for (const age of await page.getByRole('button').all()) await age.click();
     await expectNoSidewaysScrolling(page);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   });
@@ -60,6 +61,16 @@ test('each entry links to GitHub and shows the repository and the age', async ({
     'octo-org/tools',
     '47 hours',
   ]);
+});
+
+test('the exact date can be opened with a tap or the keyboard', async ({ page, hasTouch }) => {
+  await open(page);
+
+  const row = page.getByRole('row').filter({ hasText: '#1347' });
+  const age = row.getByRole('button');
+  if (hasTouch) await age.tap();
+  else await age.press('Enter');
+  await expect(row.getByText('Mar 5, 2026')).toBeVisible();
 });
 
 test('the page says so if there is no open pull request', async ({ page }) => {

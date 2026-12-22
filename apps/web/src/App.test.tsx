@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { Snapshot } from '@orghanize/core';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { App } from './App.tsx';
 
@@ -48,13 +48,30 @@ test('shows title, number, repository and age, linked to GitHub', async () => {
   const link = within(row).getByRole('link', { name: 'Change 7 #7' });
   expect(link.getAttribute('href')).toBe('https://github.com/octo-org/tools/pull/7');
   expect(within(row).getByText('octo-org/tools')).toBeTruthy();
-  expect(within(row).getByText('2 days')).toBeTruthy();
+  expect(within(row).getByRole('button', { name: '2 days' })).toBeTruthy();
 });
 
 test('shows ages under 48 hours in hours', async () => {
   serve({ pullRequests: [pullRequest(7, 47)] });
   render(<App />);
-  expect(await screen.findByText('47 hours')).toBeTruthy();
+  expect(await screen.findByRole('button', { name: '47 hours' })).toBeTruthy();
+});
+
+test('shows the exact date on hover, and on tap until the next tap', async () => {
+  serve({ pullRequests: [{ ...pullRequest(7, 0), createdAt: '2026-03-05T12:00:00Z' }] });
+  render(<App />);
+
+  const age = await screen.findByRole('button', { name: /days$/ });
+  expect(age.title).toContain('Mar 5, 2026');
+  expect(screen.queryByText(/Mar 5, 2026/)).toBeNull();
+  expect(age.getAttribute('aria-expanded')).toBe('false');
+
+  fireEvent.click(age);
+  expect(screen.getByText(/Mar 5, 2026/)).toBeTruthy();
+  expect(age.getAttribute('aria-expanded')).toBe('true');
+
+  fireEvent.click(age);
+  expect(screen.queryByText(/Mar 5, 2026/)).toBeNull();
 });
 
 test('shows the oldest pull request first', async () => {
