@@ -24,7 +24,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      # Without --with-deps: the runner has the system packages, and their server is often slow.
+      - run: npx playwright install --only-shell chromium
       - run: npm run check
 
   security:

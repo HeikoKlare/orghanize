@@ -100,6 +100,10 @@ the browser. No token is stored in the browser on that origin (ADR 0003).
 Production is the GitHub Pages site of this repository, `heikoklare.github.io/orghanize/`.
 The root of `heikoklare.github.io` and all other paths stay free for other pages. Each PR
 gets a preview under `/orghanize/preview/pr-<number>/`, removed when the PR closes.
+PRs by Dependabot get none, as they may not publish.
+
+Pages serves the branch `gh-pages`, which only the `site` workflow writes to. Previews are
+public before anyone has reviewed the PR.
 
 ## Actions budget
 
@@ -107,4 +111,5 @@ GitHub Pro includes 3,000 minutes per month for private repositories, and each j
 is rounded up to full minutes. A collection every 30 minutes around the clock is
 1,440 runs per month, so at least half the budget. The MVP therefore collects
 hourly from 05:00 to 20:00 UTC (about 480 runs), plus on every release and on demand.
-Set a spending limit so that exceeding the budget stops jobs instead of costing money.
+Checks, security scans and the preview take about five more minutes per push to a PR. Set
+a spending limit so that exceeding the budget stops jobs instead of costing money.
