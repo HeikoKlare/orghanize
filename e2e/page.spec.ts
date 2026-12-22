@@ -19,7 +19,11 @@ const test = base.extend<{ failOnPageErrors: undefined }>({
 });
 
 async function open(page: Page, snapshot: unknown = testSnapshot) {
-  await page.route('**/snapshot.json', (route) => route.fulfill({ json: snapshot }));
+  // Only next to the page, as the site is served from a subfolder.
+  await page.route(
+    (url) => url.pathname === '/orghanize/preview/pr-1/snapshot.json',
+    (route) => route.fulfill({ json: snapshot }),
+  );
   await page.goto('./');
 }
 

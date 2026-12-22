@@ -1,3 +1,4 @@
+import { inspect } from 'node:util';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, expect, test } from 'vitest';
@@ -98,6 +99,40 @@ test('fails if GitHub withholds a result', async () => {
   respondWith([[node(1), null]]);
 
   await expect(fetchOpenPullRequests('octocat', 'test-token')).rejects.toThrow();
+});
+
+test('fails if GitHub announces another page but does not say which', async () => {
+  server.use(
+    http.post(endpoint, () =>
+      HttpResponse.json({
+        data: {
+          search: {
+            issueCount: 250,
+            pageInfo: { hasNextPage: true, endCursor: null },
+            nodes: [node(1)],
+          },
+        },
+      }),
+    ),
+  );
+
+  await expect(fetchOpenPullRequests('octocat', 'test-token')).rejects.toThrow('next page');
+});
+
+test.each([
+  ['a failed query', () => HttpResponse.json({ data: null, errors: [{ message: 'Failed' }] })],
+  ['a rejected token', () => HttpResponse.json({ message: 'Failed' }, { status: 401 })],
+])('does not reveal the token in the error for %s', async (_, respond) => {
+  server.use(http.post(endpoint, respond));
+
+  const error: unknown = await fetchOpenPullRequests('octocat', 'test-token').catch(
+    (reason: unknown) => reason,
+  );
+
+  // Node prints errors that nobody catches like this, including all their properties.
+  const printed = inspect(error, { depth: null });
+  expect(printed).toContain('Failed');
+  expect(printed).not.toContain('test-token');
 });
 
 test('fails if GitHub reports an error next to partial data', async () => {

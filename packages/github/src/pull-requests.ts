@@ -45,19 +45,25 @@ const responseSchema = z.object({
  */
 export async function fetchOpenPullRequests(login: string, token: string): Promise<PullRequest[]> {
   const searchQuery = `is:pr is:open is:public author:${login} sort:created-asc`;
+  // Added as late as possible, because errors contain the options of the failed query.
+  const authorizedGraphql = graphql.defaults({
+    request: {
+      hook: (request: (options: object) => unknown, options: { headers: object }) =>
+        request({ ...options, headers: { ...options.headers, authorization: `token ${token}` } }),
+    },
+  });
   const pullRequests: PullRequest[] = [];
   let cursor: string | null = null;
   do {
-    const response: unknown = await graphql(query, {
-      searchQuery,
-      cursor,
-      headers: { authorization: `token ${token}` },
-    });
+    const response: unknown = await authorizedGraphql(query, { searchQuery, cursor });
     const { issueCount, pageInfo, nodes } = responseSchema.parse(response).search;
     if (issueCount > searchLimit) {
       throw new Error(
         `Found ${String(issueCount)} pull requests, but GitHub returns at most ${String(searchLimit)}.`,
       );
+    }
+    if (pageInfo.hasNextPage && !pageInfo.endCursor) {
+      throw new Error('GitHub announced a next page of pull requests, but not how to get it.');
     }
     for (const { repository, ...pullRequest } of nodes) {
       // The search already asks for public ones only. The result gets published, so check again.
