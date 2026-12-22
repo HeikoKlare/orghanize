@@ -1,0 +1,2 @@
+# Replaces the default list of Semgrep, which skips folders such as tests/ and build/.
+node_modules/

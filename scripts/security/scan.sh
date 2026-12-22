@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Scans for secrets, vulnerable code and vulnerable dependencies. Runs every scan even if
-# one fails. All tools are pinned; they are downloaded once into node_modules/.cache.
+# one fails. All tools are pinned; they are downloaded once
+# into node_modules/.cache or, in CI, into SECURITY_TOOLS outside of the checkout, so that a
+# PR cannot bring its own.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 gitleaks_version=8.30.1
 rules_commit=8e3789bcfc99d0a602e2a3537819476adeeca843 # semgrep/semgrep-rules, branch release
-tools=$PWD/node_modules/.cache/security
+tools=${SECURITY_TOOLS:-$PWD/node_modules/.cache/security}
 mkdir -p "$tools"
 
 install_gitleaks() {
@@ -58,13 +60,14 @@ scan() { # name, command
   "${@:2}" || failed+=("$1")
 }
 
-# The history of this branch, not of others. Findings are redacted, as logs are kept.
-scan "secrets in commits" "$gitleaks/gitleaks" git --no-banner --redact --ignore-gitleaks-allow --log-opts=HEAD .
+# The history of this branch, not of others, including merge commits (-m) and files that
+# .gitattributes hides from diffs (--text). Findings are redacted, as logs are kept.
+scan "secrets in commits" "$gitleaks/gitleaks" git --no-banner --verbose --redact \
+  --ignore-gitleaks-allow --log-opts="-m --text HEAD" .
 # Only the security rules, not those on style or correctness.
 configs=(--config "$rules/generic/unicode")
-while IFS= read -r folder; do configs+=(--config "$folder"); done < <(
-  find "$rules"/{javascript,typescript,html,bash,yaml/github-actions} -type d -name security | sort
-)
+folders=$(find "$rules"/{javascript,typescript,html,bash,yaml/github-actions} -type d -name security)
+while IFS= read -r folder; do configs+=(--config "$folder"); done <<< "$folders"
 scan "vulnerable code" "$semgrep/bin/semgrep" scan --error --strict --disable-nosem \
   --metrics=off --disable-version-check --quiet "${configs[@]}" .
 scan "vulnerable dependencies" npm audit --audit-level=high

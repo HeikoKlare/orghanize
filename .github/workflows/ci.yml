@@ -41,3 +41,5 @@ jobs:
         with:
           node-version-file: .nvmrc
       - run: npm run check:security
+        env:
+          SECURITY_TOOLS: ${{ runner.temp }}/security

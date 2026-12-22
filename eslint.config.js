@@ -98,7 +98,7 @@ export default defineConfig(
   tseslint.configs.strictTypeChecked,
   { languageOptions: { parserOptions: { projectService: true } } },
   {
-    linterOptions: { reportUnusedDisableDirectives: 'error' },
+    linterOptions: { noInlineConfig: true },
     plugins: { orghanize: { rules: { boundaries } } },
     // Names every extension, as ESLint skips .jsx by default.
     files: ['**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}'],
@@ -127,8 +127,10 @@ export default defineConfig(
           "Property[key.name='dangerouslySetInnerHTML']",
           "Property[key.value='dangerouslySetInnerHTML']",
           'AssignmentExpression > MemberExpression.left[property.name=/^(innerHTML|outerHTML|srcdoc)$/]',
+          'AssignmentExpression > MemberExpression.left[property.value=/^(innerHTML|outerHTML|srcdoc)$/]',
           'CallExpression[callee.property.name=/^(insertAdjacentHTML|setHTMLUnsafe|parseHTMLUnsafe|createContextualFragment)$/]',
           "CallExpression[callee.object.name='document'][callee.property.name=/^write(ln)?$/]",
+          "CallExpression[callee.object.name='document'][callee.property.value=/^write(ln)?$/]",
           "JSXAttribute[name.name='srcDoc']",
         ].map((selector) => ({
           selector,
