@@ -10,7 +10,15 @@ spec and architecture. In addition, as an agent:
   or the issue, not into the chat. When the story is done, suggest a new session.
 - **Choosing:** take the given issue, otherwise the next one as defined in the process.
   If it turns out to be blocked before you have started, ask the owner and take another.
-- **Implementing:** write the failing tests first.
+- **Implementing:** work test-driven, in small steps, for everything with logic, such as
+  ages, sorting, filtering, validation and collecting data:
+  1. Write one test for the next small piece of behaviour. Run it and see it fail for the
+     expected reason, not because of a typo or a missing import.
+  2. Write only the code that makes it pass.
+  3. Clean up code and tests while everything stays green, then take the next piece.
+
+  For a bug, the first test reproduces it. Styling, configuration and documentation need
+  no test first, but every acceptance criterion still ends up with a test.
 - **Visible changes:** run the `verify-ui` skill before opening the PR.
 - **Review:** start a fresh agent. Give it the issue, the diff and the docs, but not
   your reasoning. Ask for unmet criteria, bugs, weak tests and security problems. Run
