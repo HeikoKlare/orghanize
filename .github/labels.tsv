@@ -8,4 +8,3 @@ status:blocked	b60205	Cannot continue
 needs:architecture	d93f0b	Owner must decide on architecture
 needs:manual-test	d93f0b	Owner must try it out
 needs:assumption	d93f0b	Owner must confirm an assumption
-owner-approved	0e8a16	Owner approved this version of the PR

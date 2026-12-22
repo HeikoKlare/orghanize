@@ -1,0 +1,17 @@
+name: owner-decision
+
+# Fails while a PR has a needs:* label. The label is removed after the owner's approval.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+
+permissions: {}
+
+jobs:
+  owner-decision:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Waiting for the owner
+        if: contains(join(github.event.pull_request.labels.*.name, ' '), 'needs:')
+        run: exit 1
