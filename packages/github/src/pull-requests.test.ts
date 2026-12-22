@@ -1,0 +1,122 @@
+import { http, HttpResponse } from 'msw';
+import { setupServer } from 'msw/node';
+import { afterAll, afterEach, beforeAll, expect, test } from 'vitest';
+import { fetchOpenPullRequests } from './pull-requests.ts';
+
+const endpoint = 'https://api.github.com/graphql';
+const server = setupServer();
+beforeAll(() => {
+  server.listen({ onUnhandledFrame: 'error' });
+});
+afterEach(() => {
+  server.resetHandlers();
+});
+afterAll(() => {
+  server.close();
+});
+
+function node(number: number, visibility = 'PUBLIC') {
+  return {
+    number,
+    title: `Change ${String(number)}`,
+    url: `https://github.com/octo-org/tools/pull/${String(number)}`,
+    createdAt: '2026-12-01T12:00:00Z',
+    repository: { nameWithOwner: 'octo-org/tools', visibility },
+  };
+}
+
+/** Answers with one page after the other and records what was asked. */
+function respondWith(pages: unknown[][], issueCount = pages.flat().length) {
+  const requests: { variables: Record<string, unknown>; authorization: string | null }[] = [];
+  server.use(
+    http.post<never, { variables: Record<string, unknown> }>(endpoint, async ({ request }) => {
+      const { variables } = await request.json();
+      requests.push({ variables, authorization: request.headers.get('authorization') });
+      const index = variables.cursor ? Number(variables.cursor) : 0;
+      const hasNextPage = index + 1 < pages.length;
+      const pageInfo = { hasNextPage, endCursor: String(index + 1) };
+      return HttpResponse.json({ data: { search: { issueCount, pageInfo, nodes: pages[index] } } });
+    }),
+  );
+  return requests;
+}
+
+test('maps a pull request to the data model', async () => {
+  respondWith([[node(7)]]);
+
+  expect(await fetchOpenPullRequests('octocat', 'test-token')).toEqual([
+    {
+      number: 7,
+      title: 'Change 7',
+      url: 'https://github.com/octo-org/tools/pull/7',
+      repository: 'octo-org/tools',
+      createdAt: '2026-12-01T12:00:00Z',
+    },
+  ]);
+});
+
+test('collects all pages of results', async () => {
+  const requests = respondWith([[node(1), node(2)], [node(3)], [node(4)]]);
+
+  const pullRequests = await fetchOpenPullRequests('octocat', 'test-token');
+
+  expect(pullRequests.map(({ number }) => number)).toEqual([1, 2, 3, 4]);
+  expect(requests).toHaveLength(3);
+});
+
+test('asks only for open public pull requests of the user and does not exclude drafts', async () => {
+  const requests = respondWith([[]]);
+
+  await fetchOpenPullRequests('octocat', 'test-token');
+
+  const terms = String(requests[0]?.variables.searchQuery).split(' ');
+  expect(terms).toEqual(
+    expect.arrayContaining(['is:pr', 'is:open', 'is:public', 'author:octocat']),
+  );
+  expect(terms.join(' ')).not.toContain('draft');
+  expect(requests[0]?.authorization).toBe('token test-token');
+});
+
+test.each(['PRIVATE', 'INTERNAL'])(
+  'drops pull requests from %s repositories even if GitHub returns them',
+  async (visibility) => {
+    respondWith([[node(1), node(2, visibility)], [node(3, visibility)]]);
+
+    const pullRequests = await fetchOpenPullRequests('octocat', 'test-token');
+
+    expect(pullRequests.map(({ number }) => number)).toEqual([1]);
+  },
+);
+
+test('fails instead of returning a part if GitHub has more results than it hands out', async () => {
+  respondWith([[node(1)]], 1001);
+
+  await expect(fetchOpenPullRequests('octocat', 'test-token')).rejects.toThrow('1001');
+});
+
+test('fails if GitHub withholds a result', async () => {
+  respondWith([[node(1), null]]);
+
+  await expect(fetchOpenPullRequests('octocat', 'test-token')).rejects.toThrow();
+});
+
+test('fails if GitHub reports an error next to partial data', async () => {
+  server.use(
+    http.post(endpoint, () =>
+      HttpResponse.json({
+        data: {
+          search: {
+            issueCount: 1,
+            pageInfo: { hasNextPage: false, endCursor: null },
+            nodes: [node(1)],
+          },
+        },
+        errors: [{ message: 'Something went wrong' }],
+      }),
+    ),
+  );
+
+  await expect(fetchOpenPullRequests('octocat', 'test-token')).rejects.toThrow(
+    'Something went wrong',
+  );
+});

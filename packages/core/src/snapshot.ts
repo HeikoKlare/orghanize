@@ -1,0 +1,17 @@
+import { z } from 'zod';
+
+const pullRequestSchema = z.object({
+  number: z.int().positive(),
+  title: z.string(),
+  // Shown as a link, so other protocols such as javascript: must not get through.
+  url: z.url({ protocol: /^https$/ }),
+  /** `owner/name` */
+  repository: z.string().regex(/^[^/]+\/[^/]+$/),
+  createdAt: z.iso.datetime(),
+});
+
+/** The contract between whoever collects the data and the web app. */
+export const snapshotSchema = z.object({ pullRequests: z.array(pullRequestSchema) });
+
+export type PullRequest = z.infer<typeof pullRequestSchema>;
+export type Snapshot = z.infer<typeof snapshotSchema>;

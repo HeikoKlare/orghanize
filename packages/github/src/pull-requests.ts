@@ -1,0 +1,70 @@
+import { graphql } from '@octokit/graphql';
+import type { PullRequest } from '@orghanize/core';
+import { z } from 'zod';
+
+/** GitHub's search never hands out more results than this, however many pages are requested. */
+const searchLimit = 1000;
+
+const query = `
+  query ($searchQuery: String!, $cursor: String) {
+    search(type: ISSUE, query: $searchQuery, first: 100, after: $cursor) {
+      issueCount
+      pageInfo { hasNextPage endCursor }
+      nodes {
+        ... on PullRequest {
+          number
+          title
+          url
+          createdAt
+          repository { nameWithOwner visibility }
+        }
+      }
+    }
+  }
+`;
+
+const responseSchema = z.object({
+  search: z.object({
+    issueCount: z.number(),
+    pageInfo: z.object({ hasNextPage: z.boolean(), endCursor: z.string().nullable() }),
+    nodes: z.array(
+      z.object({
+        number: z.number(),
+        title: z.string(),
+        url: z.string(),
+        createdAt: z.string(),
+        repository: z.object({ nameWithOwner: z.string(), visibility: z.string() }),
+      }),
+    ),
+  }),
+});
+
+/**
+ * Returns every open pull request of the user in public repositories, drafts included.
+ * Fails rather than returning only a part of them.
+ */
+export async function fetchOpenPullRequests(login: string, token: string): Promise<PullRequest[]> {
+  const searchQuery = `is:pr is:open is:public author:${login} sort:created-asc`;
+  const pullRequests: PullRequest[] = [];
+  let cursor: string | null = null;
+  do {
+    const response: unknown = await graphql(query, {
+      searchQuery,
+      cursor,
+      headers: { authorization: `token ${token}` },
+    });
+    const { issueCount, pageInfo, nodes } = responseSchema.parse(response).search;
+    if (issueCount > searchLimit) {
+      throw new Error(
+        `Found ${String(issueCount)} pull requests, but GitHub returns at most ${String(searchLimit)}.`,
+      );
+    }
+    for (const { repository, ...pullRequest } of nodes) {
+      // The search already asks for public ones only. The result gets published, so check again.
+      if (repository.visibility !== 'PUBLIC') continue;
+      pullRequests.push({ ...pullRequest, repository: repository.nameWithOwner });
+    }
+    cursor = pageInfo.hasNextPage ? pageInfo.endCursor : null;
+  } while (cursor);
+  return pullRequests;
+}
