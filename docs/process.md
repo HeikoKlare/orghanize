@@ -31,6 +31,23 @@ Agents take the ready story with the lowest number whose dependencies are closed
 | `needs:assumption` | The owner must confirm an assumption |
 | `owner-approved` | The owner has approved this version of the PR |
 
+## Branches and pull requests
+
+Branches are named `<type>/<issue>-<short-title>`, for example
+`feature/10-app-frame`. Types are `feature`, `fix`, `chore` and `docs`. The number is
+left out if there is no issue. Tool-generated names such as `claude/...` are not used.
+
+A PR title says what the change does, in the imperative: "Add the app frame".
+
+The description is written for a human reviewer. It explains the goal, the solution at
+a conceptual level and the decisions made, so that the reviewer can judge the direction
+before reading code. It does not repeat what is found elsewhere:
+
+- lists of changed files: the diff
+- test results: the checks
+- acceptance criteria: the issue
+- review findings: PR comments; only remaining limits go into the description
+
 ## From story to production
 
 1. Create a branch and set `status:in-progress`.
@@ -57,7 +74,7 @@ Agents merge on their own **unless** the PR:
 
 In these cases the agent asks in chat, with the preview link, screenshots, a
 recommendation and one clear question. Meanwhile it continues with other stories.
-Small, reversible assumptions are listed in the PR and do not block it.
+Small, reversible assumptions are listed under "Decisions" in the PR and do not block it.
 
 After the owner's explicit approval in chat, the agent quotes it in a PR comment and
 adds `owner-approved`. New commits remove the approval.
