@@ -8,7 +8,8 @@ Needs the Node version in `.nvmrc`.
 npm ci
 npx playwright install chromium   # once, unless a browser is already installed
 npm run dev                       # start the app
-npm run check                     # every check, the same as in CI
+npm run check                     # format, lint, types, tests; the same as in CI
+npm run check:security            # security scans, the same as in CI; needs Python 3
 npm run format                    # fix formatting
 ```
 

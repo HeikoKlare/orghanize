@@ -65,6 +65,24 @@ test('core cannot access the network', async () => {
   expect(await violations(file, "await fetch('/a');", 'no-restricted-globals')).toBe(1);
 });
 
+test.each([
+  'export const a = <p dangerouslySetInnerHTML={{ __html: title }} />;',
+  'export const a = <p {...{ dangerouslySetInnerHTML: { __html: title } }} />;',
+  "createElement('p', { 'dangerouslySetInnerHTML': { __html: title } });",
+  'export const a = <iframe title="a" srcDoc={title} />;',
+  'element.innerHTML = title;',
+  'element.outerHTML += title;',
+  "element.insertAdjacentHTML('beforeend', title);",
+  'document.write(title);',
+])('rejects raw HTML: %s', async (code) => {
+  expect(await violations('apps/web/src/a.tsx', code, 'no-restricted-syntax')).toBe(1);
+});
+
+test('allows escaped text', async () => {
+  const code = 'export const a = <p>{title}</p>;\nelement.textContent = title;';
+  expect(await violations('apps/web/src/a.tsx', code, 'no-restricted-syntax')).toBe(0);
+});
+
 test('accessibility rules are active in the web app', async () => {
   const code = 'export const a = <img src="a.png" />;';
   expect(await violations('apps/web/src/a.tsx', code, 'jsx-a11y/alt-text')).toBe(1);
