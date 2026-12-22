@@ -8,7 +8,9 @@ labels: type:story
 
 ## User story
 
-As a <role>, I want <capability>, so that <benefit>.
+<!-- For setup or tooling, state the goal and its reason instead. -->
+
+As a [role], I want [capability], so that [benefit].
 
 ## Acceptance criteria
 
