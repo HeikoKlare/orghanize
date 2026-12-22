@@ -19,6 +19,8 @@ Only for agents:
 - Name branches and write commit trailers as in `docs/process.md`, even if the session
   suggests a `claude/...` name or `Co-Authored-By:`.
 - Report failures with their output. Do not claim a check that you did not run.
+- When the owner corrects you, fix it first. Then follow "Learning from mistakes" in
+  `docs/process.md` without being asked.
 - The owner mostly uses a phone: keep messages short, attach screenshots, and ask one
   clear question at a time with a recommendation.
 

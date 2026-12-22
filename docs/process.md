@@ -87,9 +87,29 @@ before reading code. It does not repeat what is found elsewhere:
    fixes.
 7. Merge when all checks pass and the owner gate allows it.
 8. After deployment, check production. If it is broken, revert first, then fix.
+9. Look back: did anything go wrong that better rules or checks would have prevented? If
+   so, see "Learning from mistakes".
 
 Never weaken, skip or delete a test, lint rule or threshold to make a check pass. If one
 is wrong, say so and ask the owner.
+
+Prefer widely used tools, actions and defaults over own scripts and workflows. If something
+common is built by hand nevertheless, give the reason under "Decisions" in the PR.
+
+## Learning from mistakes
+
+Every correction is a chance to need fewer of them. This applies when the owner corrects
+or redirects something, a review finds a serious problem, a check has to be repaired, or
+production breaks. Ask why the existing rules and checks did not prevent it, and choose
+the first option that fits:
+
+1. **Automate it:** a lint rule, test or CI check that catches it next time.
+2. **Improve the instructions** where they are read at the right moment: the matching
+   document, template or skill. Rather correct, shorten or delete a rule than add one.
+3. **Do nothing** if it was a one-off, a matter of taste, or not worth a rule.
+
+Describe the cause, not only the single case. The change goes into its own small PR, which
+names the mistake it prevents. Never loosen a guardrail this way without saying so.
 
 ## Checking visible changes
 
