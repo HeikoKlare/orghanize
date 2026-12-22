@@ -1,6 +1,6 @@
 # 0001: Publish a snapshot instead of calling GitHub from the browser
 
-Status: proposed
+Status: accepted (2026-12-22)
 
 **Context.** Without a token, GitHub allows 60 requests per hour. A token placed in
 a Pages site is readable by every visitor, wherever it is hidden in the code.

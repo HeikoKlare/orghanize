@@ -8,6 +8,6 @@ Status: specification. No application code yet.
 - [Product spec](docs/spec.md)
 - [Architecture](docs/architecture.md) and [decisions](docs/adr/)
 - [How work is done](docs/process.md)
-- [Backlog](docs/backlog.md)
+- [Backlog](https://github.com/HeikoKlare/orghanize/issues)
 
 License: [MIT](LICENSE)
