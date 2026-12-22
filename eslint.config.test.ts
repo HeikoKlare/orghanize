@@ -76,6 +76,7 @@ test.each([
   'document.write(title);',
   "element['innerHTML'] = title;",
   "document['write'](title);",
+  "element['insertAdjacentHTML']('beforeend', title);",
   '// eslint-disable-next-line no-restricted-syntax\nelement.innerHTML = title;',
 ])('rejects raw HTML: %s', async (code) => {
   expect(await violations('apps/web/src/a.tsx', code, 'no-restricted-syntax')).toBe(1);

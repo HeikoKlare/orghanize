@@ -129,6 +129,7 @@ export default defineConfig(
           'AssignmentExpression > MemberExpression.left[property.name=/^(innerHTML|outerHTML|srcdoc)$/]',
           'AssignmentExpression > MemberExpression.left[property.value=/^(innerHTML|outerHTML|srcdoc)$/]',
           'CallExpression[callee.property.name=/^(insertAdjacentHTML|setHTMLUnsafe|parseHTMLUnsafe|createContextualFragment)$/]',
+          'CallExpression[callee.property.value=/^(insertAdjacentHTML|setHTMLUnsafe|parseHTMLUnsafe|createContextualFragment)$/]',
           "CallExpression[callee.object.name='document'][callee.property.name=/^write(ln)?$/]",
           "CallExpression[callee.object.name='document'][callee.property.value=/^write(ln)?$/]",
           "JSXAttribute[name.name='srcDoc']",
