@@ -54,6 +54,7 @@ names such as `claude/...` are not used.
 
 Commits made with the help of an AI tool name it in an `Assisted-by:` trailer, for example
 `Assisted-by: Claude <noreply@anthropic.com>`. `Co-Authored-By:` is reserved for people.
+A link to the chat session may follow as a `Claude-Session:` trailer.
 
 PRs are squash-merged, so `main` gets one commit per PR that is easy to read and to
 revert. A PR may contain any number of commits, and review fixes are added as new ones.
@@ -70,6 +71,7 @@ before reading code. It does not repeat what is found elsewhere:
 - test results: the checks
 - acceptance criteria: the issue
 - review findings: PR comments; only remaining limits go into the description
+- AI tool notes and links to chat sessions: the commit trailers
 
 ## From story to production
 
