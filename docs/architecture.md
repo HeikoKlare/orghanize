@@ -1,5 +1,8 @@
 # Architecture
 
+This describes the target. Its parts are added by their stories, so not everything here
+exists yet.
+
 ## MVP data flow
 
 ```
@@ -49,8 +52,8 @@ apps/server/       later: backend
 e2e/               browser tests
 ```
 
-`core` imports nothing from the others, and Zod is its only dependency. `web` imports only `core`, never `github`.
-Lint rules enforce this.
+`core` imports nothing from the others, and Zod is its only dependency. `web` imports
+only `core`, never `github`. Lint rules enforce this.
 
 ## Quality tooling
 

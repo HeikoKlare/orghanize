@@ -20,11 +20,12 @@ the spec updates the spec in the same PR. Acceptance criteria live on as tests.
 There is no project board: labels and milestones hold the state, and a board would be a
 second copy to maintain.
 
-A story is ready when it has testable acceptance criteria and no open question.
+A story or bug is ready, and gets `status:ready`, when it has testable acceptance
+criteria and no open question.
 
 Labels show the kind (`type:*`) and state (`status:*`) of an issue, and what a PR needs
 from the owner (`needs:*`, see below). They are defined in `.github/labels.tsv` and
-applied with `scripts/sync-labels.sh`.
+applied with `scripts/sync-labels.sh <owner>/<repo>`.
 
 ## Branches and pull requests
 
@@ -46,13 +47,14 @@ before reading code. It does not repeat what is found elsewhere:
 
 ## From story to production
 
-1. Take the ready story with the lowest number whose dependencies are closed. If a
-   criterion cannot be tested or contradicts the spec, set `status:blocked` and ask the
+1. Take the `status:ready` issue with the lowest number whose dependencies are closed. If
+   a criterion cannot be tested or contradicts the spec, set `status:blocked` and ask the
    owner.
 2. Branch from the latest `main` and set `status:in-progress`.
-3. Implement with tests. Every acceptance criterion has at least one test.
-4. Run `npm run check` until it passes, and look at visible changes in a browser.
-5. Open a PR. Add `needs:*` labels where the rules below apply.
+3. Implement with tests. Every acceptance criterion has at least one test. Keep the
+   documentation in line with the behaviour.
+4. Run `npm run check` until it passes, and check visible changes as described below.
+5. Open a PR using `.github/pull_request_template.md`. Add `needs:*` labels where the rules below apply.
 6. Someone who did not write the code reviews the PR against the story, the spec and
    the security rules. Resolve every finding, and repeat the review after substantial
    fixes.
@@ -61,6 +63,15 @@ before reading code. It does not repeat what is found elsewhere:
 
 Never weaken, skip or delete a test, lint rule or threshold to make a check pass. If one
 is wrong, say so and ask the owner.
+
+## Checking visible changes
+
+Use the app in a real browser with the test snapshot, never with private data:
+
+- at 360x800 and 1440x900, in light and dark
+- as a person would, including by keyboard, and with the special states in the spec
+- there are no console errors, no sideways page scrolling and no axe violations; text is
+  readable and no state is shown by colour alone
 
 ## When the spec is silent
 
@@ -76,18 +87,18 @@ A PR may be merged without the owner **unless** it:
   data, permissions, hosting (`needs:architecture`)
 - needs a person to judge it: new or clearly changed interaction or layout
   (`needs:manual-test`)
-- relies on a costly or visible assumption (`needs:assumption`)
+- relies on an assumption that would be costly or visible if wrong (`needs:assumption`)
 - changes the guardrails themselves. `scripts/owner-gate.sh` lists these files, among
-  them workflows, check configuration, skills and most of `docs/`
+  them workflows, check configuration, skills and `docs/`
 
 The question to the owner comes with the preview link, screenshots and a recommendation.
-After the owner's explicit approval, quote it in a PR comment and add `owner-approved`.
-New commits remove the approval.
+Only after the owner's explicit approval in chat, quote it in a PR comment and add
+`owner-approved`. New commits remove the approval.
 
 For PRs with a `needs:*` label or a change to a guardrail file, the `owner-gate` check
-fails until `owner-approved` is set. It only blocks merging once
-repository rules make the checks required and forbid direct pushes to `main`, which is
-issue #5. Until then, following it is a matter of discipline.
+fails until `owner-approved` is set. It only blocks merging once repository rules make the
+checks required and forbid direct pushes to `main`, which is issue #5. Until then,
+following it is a matter of discipline.
 
 One limit remains: agents act through the owner's GitHub account, so GitHub cannot tell
 an agent setting `owner-approved` from the owner doing so. The gate prevents oversights,
@@ -97,15 +108,8 @@ not deliberate violations.
 
 1. Check `docs/adr/` for an existing decision. Replace an accepted one with a new record
    instead of rewriting it.
-2. Create `docs/adr/NNNN-short-title.md` with Status (proposed), Context, Decision,
-   Consequences and Rejected. Keep it under one page.
-3. Open a PR labelled `needs:architecture`.
-4. After approval, set the status to accepted and update `docs/architecture.md`. Do not
+2. Create `docs/adr/NNNN-short-title.md` with Status, Context, Decision, Consequences
+   and Rejected. Keep it under one page.
+3. Update `docs/architecture.md` in the same PR and label it `needs:architecture`.
+4. The PR already sets the status to accepted, as merging it is the acceptance. Do not
    build on the decision before that.
-
-## Definition of done
-
-- acceptance criteria met and tested; all checks pass
-- independent review done, findings resolved
-- checked on phone and desktop size, light and dark
-- documentation matches the behaviour
