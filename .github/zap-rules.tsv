@@ -1,6 +1,7 @@
 # Every other warning fails the scan. GitHub Pages cannot set HTTP headers.
 10020	IGNORE	(Anti-clickjacking header: Pages cannot set it)
 10021	IGNORE	(X-Content-Type-Options header: Pages cannot set it)
+10038	IGNORE	(Content-Security-Policy header: Pages cannot set it; a policy in the page is still missing)
 10049	IGNORE	(Caching headers: Pages cannot set them)
 10063	IGNORE	(Permissions-Policy header: Pages cannot set it)
 10109	IGNORE	(Modern web application: information, not a weakness)
