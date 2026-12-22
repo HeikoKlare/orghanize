@@ -27,6 +27,23 @@ Labels show the kind (`type:*`) and state (`status:*`) of an issue, and what a P
 from the owner (`needs:*`, see below). They are defined in `.github/labels.tsv` and
 applied with `scripts/sync-labels.sh <owner>/<repo>`.
 
+## Writing stories
+
+A story describes what a user gains, not which technical part is built: "As a <role>, I
+want <capability>, so that <benefit>." It uses `.github/ISSUE_TEMPLATE/story.md`.
+
+- **Usable on its own.** Each story goes through all technical layers it needs and ends
+  with something the user can try. Data model, collection and display of one feature
+  belong to the same story, not to three.
+- **As thin as possible.** The first story of an epic is the smallest version that works
+  from end to end. Further stories extend it and depend on each other as little as possible.
+- **Acceptance criteria are observable** and understandable without opening the spec.
+- **The spec is linked** for the details. If an issue and the spec differ, ask the owner.
+- **Technical details** go into the notes, not into the criteria.
+
+Work without a direct effect for the user, such as setup or tooling, is the exception. It
+states a goal and its reason instead of a user story.
+
 ## Branches and pull requests
 
 Work happens on branches, one story per PR, never directly on `main`. Branches are named
