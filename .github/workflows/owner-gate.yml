@@ -1,0 +1,37 @@
+name: owner-gate
+
+# pull_request_target runs the version of this file on main, so a PR cannot change
+# its own gate. The PR's code is never checked out or executed here.
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+
+permissions: {}
+
+jobs:
+  owner-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write # to remove an outdated approval
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Remove approval after new commits
+        if: github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'owner-approved')
+        run: gh api -X DELETE "repos/$REPO/issues/$PR/labels/owner-approved"
+      - name: Decide
+        run: |
+          # Both names of a renamed file count, so a protected file cannot be moved away.
+          gh api --paginate "repos/$REPO/pulls/$PR/files" \
+            --jq '.[] | .filename, (.previous_filename // empty)' > "$RUNNER_TEMP/files"
+          gh api --paginate "repos/$REPO/issues/$PR/labels" --jq '.[].name' > "$RUNNER_TEMP/labels"
+          scripts/owner-gate.sh "$RUNNER_TEMP/files" "$RUNNER_TEMP/labels"

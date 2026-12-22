@@ -1,0 +1,11 @@
+type:epic	5319e7	Group of stories
+type:story	1d76db	Work that fits into one PR
+type:bug	d73a4a	Does not work as specified
+type:chore	c5def5	Maintenance
+status:ready	0e8a16	Can be started
+status:in-progress	fbca04	Being worked on
+status:blocked	b60205	Cannot continue
+needs:architecture	d93f0b	Owner must decide on architecture
+needs:manual-test	d93f0b	Owner must try it out
+needs:assumption	d93f0b	Owner must confirm an assumption
+owner-approved	0e8a16	Owner approved this version of the PR

@@ -1,0 +1,105 @@
+# Architecture
+
+## MVP data flow
+
+```
+GitHub Action (scheduled)            GitHub Pages (public)
+  collector  -- snapshot.json -->      static React app
+  uses the built-in token              has no token at all
+```
+
+The web app loads JSON over HTTP in a documented format (the contract) and does not
+know who produced it. The collector is the first part of a server side: it already
+does all GitHub access.
+
+## Later data flow
+
+```
+backend (container)                  web app
+  GitHub access, tokens    -- API -->  same app, same contract
+  reminders, events
+```
+
+A backend is expected once the app stores reminders or tokens (ADR 0003). It reuses
+the collector's code and serves the same format, so the web app needs no rebuild of
+its foundations. Demo mode on Pages continues to use the snapshot.
+
+## Stack
+
+| Area | Choice |
+|---|---|
+| Language | TypeScript, strict |
+| App | React, Vite, single-page app |
+| Components | Primer React (GitHub's own design system) |
+| Tables | TanStack Table |
+| Validation | Zod, for the snapshot and all stored data |
+| GitHub access | Octokit with GraphQL; works for Enterprise via its base URL |
+| Loading data | TanStack Query |
+| Later: backend | Hono on Node, SQLite, one container |
+| Runtime | Current Node LTS, npm |
+
+One repository with npm workspaces, so that parts can be deployed separately:
+
+```
+packages/core/     data model, contract and pure rules. No I/O, no React
+packages/github/   GitHub queries and mapping to the data model
+apps/collector/    command-line entry point used by the Action
+apps/web/          React user interface
+apps/server/       later: backend
+e2e/               browser tests
+```
+
+`core` imports nothing from the others. `web` imports only `core`, never `github`.
+Lint rules enforce both.
+
+## Quality tooling
+
+| Purpose | Tool |
+|---|---|
+| Formatting, linting | Prettier, ESLint with type-aware and accessibility rules |
+| Unused code | Knip |
+| Unit and component tests | Vitest, Testing Library |
+| Fake GitHub API | MSW with recorded, public responses |
+| Browser tests | Playwright on phone and desktop sizes |
+| Accessibility | axe inside the browser tests |
+| Test strength | Stryker mutation testing on `packages/core`, weekly |
+| Same environment everywhere | Devcontainer based on the Playwright image |
+
+Testcontainers is not used in the MVP: there is no service to start. With a backend,
+it runs the real container against a fake GitHub server.
+
+## Security
+
+GitHub's CodeQL and secret scanning are not available for private repositories on
+GitHub Pro, so open-source tools take their place.
+
+| Risk | Measure |
+|---|---|
+| Private data on the public page | The collector requests public PRs only **and** drops any result whose repository is not public. A test proves both |
+| Token in the site | The app build receives no token. CI searches the built files for token patterns |
+| Secrets in git | Gitleaks on every PR |
+| Vulnerable code | Semgrep on every PR |
+| Vulnerable dependencies | Dependabot, `npm audit` on every PR |
+| Manipulated Actions | Actions pinned to commit hashes, minimal permissions per job |
+| Script injection through PR titles | React escaping, no raw HTML (lint rule), strict content security policy |
+| Runtime weaknesses | OWASP ZAP baseline scan of the built site, weekly |
+
+**The Pages site is public** even though the repository is private. Never publish
+anything there that is not already public on GitHub.
+
+**All Pages sites of one account share one browser origin.** Another project page
+under `heikoklare.github.io`, or a PR preview, could read tokens this app stores in
+the browser. No token is stored in the browser on that origin (ADR 0003).
+
+## Hosting
+
+Production is GitHub Pages at the site root. Each PR gets a preview under
+`/preview/pr-<number>/`, removed when the PR closes.
+
+## Actions budget
+
+GitHub Pro includes 3,000 minutes per month for private repositories, and each job
+is rounded up to full minutes. A collection every 30 minutes around the clock is
+1,440 runs per month, so at least half the budget. The MVP therefore collects
+hourly from 05:00 to 20:00 UTC (about 480 runs), plus on every release and on demand.
+Set a spending limit so that exceeding the budget stops jobs instead of costing money.

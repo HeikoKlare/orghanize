@@ -1,0 +1,99 @@
+# Product spec
+
+What orGHanize is and how it behaves, independent of when each part is built. What is
+built next is defined in GitHub issues and milestones. Parts marked *(outline)* are
+agreed in direction only and get detailed before their epic starts.
+
+**User:** one developer with open pull requests across many repositories, on
+github.com and later on GitHub Enterprise, using both a phone and a desktop.
+
+**Question the app answers:** which of my pull requests can I move forward now?
+
+## Side panel
+
+Entries: Overview, Notifications, Configuration. On a phone the panel collapses into
+a menu.
+
+## Overview: repository table
+
+Sits above the PR table. Lists every repository with at least one listed PR, with
+the number of PRs. All repositories are selected by default. Deselecting one hides
+its PRs. "Select all" and "Select none" are available. The selection survives a
+page reload in the same browser.
+
+## Overview: PR table
+
+Contains every open PR authored by a configured user in the included repositories,
+drafts included.
+
+| Column | Content |
+|---|---|
+| Pull request | Title and number, linked to GitHub |
+| Repository | `owner/name` |
+| Open since | Age since creation; exact date on hover or tap |
+| Ready since | Age since the PR last became ready for review; "Draft" for drafts |
+| Human review | See below |
+| Copilot review | See below |
+
+Default order: longest ready first, drafts last. Every column can be sorted.
+Ages under 48 hours are shown in hours, others in days. The two-day waiting rule
+common in open source therefore stays readable to the hour.
+
+The page shows when its data was collected, and warns when that is more than 24
+hours ago.
+
+**Ready since.** The time of the latest "ready for review" event. If there is none
+and the PR is not a draft, the creation time.
+
+**Human review.** Bots and the PR author never count. Take each reviewer's latest
+approval or change request, ignoring dismissed ones:
+
+1. any change request: "Changes requested"
+2. otherwise any approval: "Approved"
+3. otherwise any human review comment: "Commented"
+4. otherwise: "None"
+
+Reviewer names are available on hover or tap. If commits were pushed after the
+deciding review, the state is marked "outdated".
+
+**Copilot review.** The state of the latest Copilot review:
+
+| Shown as | Meaning |
+|---|---|
+| Green | Approval |
+| Yellow | Changes recommended |
+| Blue | Human review required |
+| Grey | Reviewed, but the state could not be recognised |
+| Empty | No Copilot review |
+
+Colour is never the only signal: each state also has text. An unrecognised state
+must appear as grey, never as a guess. If commits were pushed after the review, it
+is marked "outdated".
+
+## States that must be handled
+
+No open PRs; no repository selected; data missing or invalid; data outdated.
+
+## Reminders *(outline)*
+
+A date per PR, with a shortcut for "2 days after ready". Due reminders are
+highlighted. Reminders are the same on every device.
+
+## Notifications *(outline)*
+
+A list of events to read: new human reviews, new Copilot reviews, reached reminders.
+Entries can be marked as read. The app does not notify actively; this may come later.
+
+## Configuration *(outline)*
+
+GitHub instances (github.com and Enterprise, side by side), the user on each, the
+included repositories, and access tokens.
+
+## Demo mode
+
+A public, read-only version without sign-in, with fixed configuration and public data
+only. It never shows anything that is not already public on GitHub.
+
+## Not planned
+
+Merging or commenting from the app; several users sharing one installation.
