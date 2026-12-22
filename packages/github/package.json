@@ -1,0 +1,12 @@
+{
+  "name": "@orghanize/github",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@octokit/graphql": "^9.0.6",
+    "@orghanize/core": "^0.0.0",
+    "zod": "^4.6.7"
+  }
+}

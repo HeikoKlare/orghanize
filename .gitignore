@@ -3,6 +3,8 @@ dist/
 coverage/
 playwright-report/
 test-results/
+# Collected data, see CONTRIBUTING.md
+apps/web/public/snapshot.json
 .env
 .env.*
 *.local
