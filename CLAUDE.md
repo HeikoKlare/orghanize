@@ -7,6 +7,7 @@ define what is built now; do not build spec parts that no assigned issue covers.
 ## Rules
 
 - Work on one story per PR, on a branch. Never push to `main`.
+- Name branches as in `docs/process.md`, even if the session suggests a `claude/...` name.
 - Never weaken, skip or delete a test, lint rule or threshold to make a check pass.
   If one is wrong, say so and ask.
 - Never set `owner-approved` unless the owner approved this PR explicitly in chat.
