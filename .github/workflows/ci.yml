@@ -48,7 +48,7 @@ jobs:
         run: >
           docker run --rm -v "$PWD:/src"
           semgrep/semgrep:1.190.0@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402
-          semgrep scan --error --strict --disable-nosem --metrics=off
+          semgrep scan --error --strict --disable-nosem --metrics=off --max-target-bytes 0
           --config p/default --config p/react --config p/github-actions
       - name: Vulnerable dependencies (npm audit)
         if: ${{ !cancelled() }}
