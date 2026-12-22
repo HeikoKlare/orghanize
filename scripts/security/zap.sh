@@ -12,5 +12,6 @@ server=$!
 trap 'kill "$server"' EXIT
 curl -sSf --retry 20 --retry-connrefused --retry-delay 1 -o /dev/null http://localhost:4174
 
+# -silent: use the pinned rules instead of downloading newer ones at the start.
 docker run --rm --network host -v "$PWD/scripts/security:/zap/wrk:ro" "$image" \
-  zap-baseline.py -t http://localhost:4174 -c zap-rules.tsv
+  zap-baseline.py -t http://localhost:4174 -c zap-rules.tsv -z -silent
