@@ -52,6 +52,10 @@ Work happens on branches, one story per PR, never directly on `main`. Branches a
 `fix`, `chore` and `docs`. The number is left out if there is no issue. Tool-generated
 names such as `claude/...` are not used.
 
+Commits made with the help of an AI tool name it in an `Assisted-by:` trailer, for example
+`Assisted-by: Claude <noreply@anthropic.com>`. `Co-Authored-By:` is reserved for people.
+This also applies to the commit created by merging a PR.
+
 A PR title says what the change does, in the imperative: "Add the app frame".
 
 The description is written for a human reviewer. It explains the goal, the solution at
