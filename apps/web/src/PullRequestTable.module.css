@@ -1,0 +1,71 @@
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: var(--base-size-8);
+  border-bottom: 1px solid var(--borderColor-muted);
+  overflow-wrap: anywhere;
+  text-align: left;
+  vertical-align: top;
+}
+
+.table th {
+  color: var(--fgColor-muted);
+  font-size: var(--text-body-size-small);
+  white-space: nowrap;
+}
+
+.title {
+  font-weight: var(--base-text-weight-semibold);
+}
+
+.number {
+  color: var(--fgColor-muted);
+  font-weight: var(--base-text-weight-normal);
+}
+
+.age {
+  min-width: 11rem;
+}
+
+/* On a phone each pull request becomes a block: title first, repository and age below. */
+@media (max-width: 767px) {
+  .table,
+  .table tbody {
+    display: block;
+  }
+
+  /* Hidden visually only, so that screen readers still announce the columns. */
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table tbody tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: var(--base-size-16);
+    padding: var(--base-size-12) 0;
+    border-bottom: 1px solid var(--borderColor-muted);
+  }
+
+  .table td {
+    padding: var(--base-size-4) 0;
+    border-bottom: 0;
+  }
+
+  .table .title {
+    grid-column: 1 / -1;
+  }
+
+  .table .age {
+    min-width: 0;
+    text-align: right;
+  }
+}

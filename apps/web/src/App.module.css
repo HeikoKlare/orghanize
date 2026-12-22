@@ -1,0 +1,9 @@
+.page {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: var(--base-size-16);
+}
+
+.page h1 {
+  margin-bottom: var(--base-size-16);
+}
