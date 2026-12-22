@@ -54,7 +54,11 @@ names such as `claude/...` are not used.
 
 Commits made with the help of an AI tool name it in an `Assisted-by:` trailer, for example
 `Assisted-by: Claude <noreply@anthropic.com>`. `Co-Authored-By:` is reserved for people.
-This also applies to the commit created by merging a PR.
+
+PRs are squash-merged, so `main` gets one commit per PR that is easy to read and to
+revert. A PR may contain any number of commits, and review fixes are added as new ones.
+The merged commit has the PR title, a short summary of the reason and the trailers. A PR
+that seems to need several commits on `main` should be split.
 
 A PR title says what the change does, in the imperative: "Add the app frame".
 
