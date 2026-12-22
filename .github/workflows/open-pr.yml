@@ -1,0 +1,32 @@
+name: open-pr
+
+# Opens a PR as HeikoKlare-bot. Agents work through the owner's account, and GitHub does
+# not let anyone approve their own PR. The token is in the environment "bot", which only
+# main may use, so that a branch cannot change this file to read it.
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch to open the PR for
+        required: true
+      title:
+        description: Title of the PR
+        required: true
+      body:
+        description: Description of the PR
+        required: true
+
+permissions: {}
+
+jobs:
+  open-pr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: bot
+    env:
+      GH_TOKEN: ${{ secrets.BOT_TOKEN }}
+      BRANCH: ${{ inputs.branch }}
+      TITLE: ${{ inputs.title }}
+      BODY: ${{ inputs.body }}
+    steps:
+      - run: gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$BRANCH" --title "$TITLE" --body "$BODY"
