@@ -8,7 +8,7 @@ test('the page loads without errors or accessibility violations', async ({ page 
     if (message.type() === 'error') errors.push(message.text());
   });
 
-  await page.goto('/');
+  await page.goto('./');
 
   await expect(page).toHaveTitle('orGHanize');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
