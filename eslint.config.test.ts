@@ -37,6 +37,10 @@ test.each([
   ['core importing web', 'packages/core/src/a.ts', "import '@orghanize/web';"],
   ['core importing React', 'packages/core/src/a.ts', "import 'react';"],
   ['core importing file access', 'packages/core/src/a.ts', "import 'node:fs';"],
+  ['core importing a React library', 'packages/core/src/a.ts', "import '@primer/react';"],
+  ['core importing a GitHub client', 'packages/core/src/a.ts', "import 'octokit';"],
+  ['core importing a test tool', 'packages/core/src/a.ts', "import 'vitest';"],
+  ['a .jsx file importing github', 'apps/web/src/a.jsx', "import '@orghanize/github';"],
   ['github importing an app', 'packages/github/src/a.ts', "import '@orghanize/collector';"],
   ['an unknown workspace importing core', 'packages/new/src/a.ts', "import '@orghanize/core';"],
 ])('rejects %s', async (_, file, code) => {
@@ -48,10 +52,17 @@ test.each([
   ['web importing React', 'apps/web/src/a.ts', "import 'react';"],
   ['web importing its own folder named github', 'apps/web/src/x/a.ts', "import '../github/b';"],
   ['core importing its own file', 'packages/core/src/a.ts', "import './b';"],
+  ['core importing Zod', 'packages/core/src/a.ts', "import 'zod';"],
+  ['a core test importing Vitest', 'packages/core/src/a.test.ts', "import 'vitest';"],
   ['github importing core', 'packages/github/src/a.ts', "import '@orghanize/core';"],
   ['the collector importing github', 'apps/collector/src/a.ts', "import '@orghanize/github';"],
 ])('allows %s', async (_, file, code) => {
   expect(await violations(file, code, boundary)).toBe(0);
+});
+
+test('core cannot access the network', async () => {
+  const file = 'packages/core/src/a.ts';
+  expect(await violations(file, "await fetch('/a');", 'no-restricted-globals')).toBe(1);
 });
 
 test('accessibility rules are active in the web app', async () => {

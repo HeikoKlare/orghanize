@@ -1,4 +1,3 @@
-import { isBuiltin } from 'node:module';
 import path from 'node:path';
 import js from '@eslint/js';
 // @ts-expect-error The plugin ships no types.
@@ -9,6 +8,7 @@ import tseslint from 'typescript-eslint';
 
 // Package boundaries from docs/architecture.md: which workspaces each one may import.
 // A workspace that is missing here may import none and may not be imported.
+// Not checked: Vite's import.meta.glob() and new URL(..., import.meta.url).
 /** @type {Record<string, string[]>} */
 const allowedImports = {
   'packages/core': [],
@@ -18,8 +18,15 @@ const allowedImports = {
   'apps/web': ['packages/core'],
 };
 
-/** @param {string} file path relative to the repository root */
-const workspaceOf = (file) => /^(?:packages|apps)\/[^/]+/.exec(file.replaceAll('\\', '/'))?.[0];
+// packages/core has no I/O and no React, so other dependencies need a decision.
+const coreDependencies = ['zod'];
+const coreTestDependencies = ['vitest'];
+
+/** @param {string} file absolute path */
+const workspaceOf = (file) => {
+  const relative = path.relative(import.meta.dirname, file).replaceAll('\\', '/');
+  return /^(?:packages|apps)\/[^/]+/.exec(relative)?.[0];
+};
 
 /** @type {import('eslint').Rule.RuleModule} */
 const boundaries = {
@@ -28,19 +35,25 @@ const boundaries = {
     schema: [],
     messages: {
       workspace: '{{from}} must not import {{to}} (docs/architecture.md).',
-      pure: 'packages/core must stay free of I/O and React, so it must not import {{to}}.',
+      pure: 'packages/core has no I/O and no React, so it must not import {{to}} (docs/architecture.md).',
       dynamic: 'Import a literal path, so that package boundaries can be checked.',
     },
   },
   create(context) {
-    const from = workspaceOf(path.relative(context.cwd, context.filename));
+    const from = workspaceOf(context.filename);
     if (!from) return {};
+
+    const external = /\.test\.tsx?$/.test(context.filename)
+      ? [...coreDependencies, ...coreTestDependencies]
+      : coreDependencies;
+
+    /** @param {string} specifier */
+    const isPath = (specifier) => /^\.{0,2}\//.test(specifier) || /^\.\.?$/.test(specifier);
 
     /** @param {string} specifier */
     const targetOf = (specifier) => {
-      if (/^\.{0,2}\//.test(specifier) || specifier === '..') {
-        const file = path.resolve(path.dirname(context.filename), specifier);
-        return workspaceOf(path.relative(context.cwd, file));
+      if (isPath(specifier)) {
+        return workspaceOf(path.resolve(path.dirname(context.filename), specifier));
       }
       const name = /^@orghanize\/([^/]+)/.exec(specifier)?.[1];
       if (!name) return undefined;
@@ -58,7 +71,12 @@ const boundaries = {
       if (to && to !== from && !allowedImports[from]?.includes(to)) {
         context.report({ node: source, messageId: 'workspace', data: { from, to } });
       }
-      if (from === 'packages/core' && (isBuiltin(source.value) || /^react/.test(source.value))) {
+      if (
+        from === 'packages/core' &&
+        !to &&
+        !isPath(source.value) &&
+        !external.includes(source.value)
+      ) {
         context.report({ node: source, messageId: 'pure', data: { to: source.value } });
       }
     };
@@ -82,10 +100,21 @@ export default defineConfig(
   {
     linterOptions: { reportUnusedDisableDirectives: 'error' },
     plugins: { orghanize: { rules: { boundaries } } },
+    // Names every extension, as ESLint skips .jsx by default.
+    files: ['**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}'],
     rules: { 'orghanize/boundaries': 'error' },
   },
   {
-    files: ['apps/web/**/*.{ts,tsx}'],
+    files: ['packages/core/**'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        ...['fetch', 'XMLHttpRequest', 'WebSocket', 'localStorage', 'sessionStorage', 'process'],
+      ],
+    },
+  },
+  {
+    files: ['apps/web/**/*.{ts,tsx,jsx}'],
     extends: [jsxA11y.flatConfigs.strict, reactHooks.configs.flat.recommended],
   },
   {
