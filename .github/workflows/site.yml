@@ -6,7 +6,11 @@ on:
   push:
     branches: [main]
   pull_request:
-    types: [opened, reopened, synchronize, closed]
+    types: [opened, reopened, synchronize]
+  # Removes the preview. Unlike pull_request, it also runs for PRs with merge conflicts.
+  # It never checks out or runs code of the PR.
+  pull_request_target:
+    types: [closed]
 
 permissions: {}
 
@@ -16,7 +20,7 @@ concurrency:
 jobs:
   build:
     # Dependabot gets no permission to publish.
-    if: github.event.action != 'closed' && github.actor != 'dependabot[bot]'
+    if: github.event.action != 'closed' && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -47,7 +51,7 @@ jobs:
   publish:
     needs: build
     if: >-
-      !cancelled() && github.actor != 'dependabot[bot]' &&
+      !cancelled() && github.event.pull_request.user.login != 'dependabot[bot]' &&
       (needs.build.result == 'success' || github.event.action == 'closed')
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -71,7 +75,7 @@ jobs:
           clean-exclude: preview/
           force: false
       - name: Publish or remove the preview
-        if: github.event_name == 'pull_request'
+        if: github.event_name != 'push'
         uses: rossjrw/pr-preview-action@873417d2df72380da1f3978378fb58560bcde976 # v1.8.2
         with:
           source-dir: site
