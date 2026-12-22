@@ -1,6 +1,8 @@
 import { defineConfig } from '@playwright/test';
 
-const url = 'http://localhost:4173';
+// The site is served from a subfolder, like in production and in previews.
+const base = '/orghanize/preview/pr-1/';
+const url = `http://localhost:4173${base}`;
 
 export default defineConfig({
   testDir: 'e2e',
@@ -12,7 +14,7 @@ export default defineConfig({
   ],
   // Tests the built site, the same files that are deployed.
   webServer: {
-    command: 'npm run preview -w @orghanize/web -- --port 4173 --strictPort',
+    command: `npm run preview -w @orghanize/web -- --port 4173 --strictPort --base ${base}`,
     url,
     reuseExistingServer: false,
   },
