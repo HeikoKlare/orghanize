@@ -14,13 +14,12 @@
     "dev": "npm run dev -w @orghanize/web",
     "build": "npm run build -w @orghanize/web",
     "format": "prettier --write .",
-    "check": "npm run check:format && npm run check:lint && npm run check:types && npm run check:unused && npm run check:unit && npm run check:scripts && npm run check:browser",
+    "check": "npm run check:format && npm run check:lint && npm run check:types && npm run check:unused && npm run check:unit && npm run check:browser",
     "check:format": "prettier --check .",
     "check:lint": "eslint . --max-warnings 0",
     "check:types": "tsc -p . && npm exec --workspaces -- tsc -p .",
     "check:unused": "knip",
     "check:unit": "vitest run",
-    "check:scripts": "bash scripts/owner-gate.test.sh",
     "check:browser": "npm run build && playwright test"
   },
   "overrides": {

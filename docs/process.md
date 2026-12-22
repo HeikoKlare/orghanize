@@ -25,7 +25,7 @@ criteria and no open question. For a bug, "What should happen" is the criterion.
 
 Labels show the kind (`type:*`) and state (`status:*`) of an issue, and what a PR needs
 from the owner (`needs:*`, see below). They are defined in `.github/labels.tsv` and
-applied with `scripts/sync-labels.sh <owner>/<repo>`.
+applied with `.github/scripts/sync-labels.sh <owner>/<repo>`.
 
 ## Writing stories
 
@@ -85,7 +85,7 @@ before reading code. It does not repeat what is found elsewhere:
 6. Someone who did not write the code reviews the PR against the story, the spec and
    the security rules. Resolve every finding, and repeat the review after substantial
    fixes.
-7. Merge when all checks pass and the owner gate allows it.
+7. Merge when all checks pass and the owner has approved where needed.
 8. After deployment, check production. If it is broken, revert first, then fix.
 
 Never weaken, skip or delete a test, lint rule or threshold to make a check pass. If one
@@ -115,21 +115,16 @@ A PR may be merged without the owner **unless** it:
 - needs a person to judge it: new or clearly changed interaction or layout
   (`needs:manual-test`)
 - relies on an assumption that would be costly or visible if wrong (`needs:assumption`)
-- changes the guardrails themselves. `scripts/owner-gate.sh` lists these files, among
-  them workflows, check configuration, skills and `docs/`
+- changes the guardrails themselves, which are the files listed in `.github/CODEOWNERS`
 
 The question to the owner comes with the preview link, screenshots and a recommendation.
-Only after the owner's explicit approval in chat, quote it in a PR comment and add
-`owner-approved`. New commits remove the approval.
+The owner approves with a GitHub review. Only then, `needs:*` labels are removed and the PR
+may be merged. New commits dismiss the approval.
 
-For PRs with a `needs:*` label or a change to a guardrail file, the `owner-gate` check
-fails until `owner-approved` is set. It only blocks merging once repository rules make the
-checks required and forbid direct pushes to `main`, which is issue #5. Until then,
-following it is a matter of discipline.
-
-One limit remains: agents act through the owner's GitHub account, so GitHub cannot tell
-an agent setting `owner-approved` from the owner doing so. The gate prevents oversights,
-not deliberate violations.
+GitHub enforces this: changes to files in `CODEOWNERS` need the owner's review, and the
+`owner-decision` check fails while a `needs:*` label is set. Agents work as
+`HeikoKlare-bot`, which cannot approve its own PRs (ADR 0004). Removing a label without
+approval is possible but forbidden.
 
 ## Architecture decisions
 

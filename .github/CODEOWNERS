@@ -1,0 +1,27 @@
+# Changes to these files need the owner's review (docs/process.md). They define the rules
+# and checks, or could switch them off.
+/.github/        @HeikoKlare
+/.claude/        @HeikoKlare
+/.devcontainer/  @HeikoKlare
+/docs/           @HeikoKlare
+/CLAUDE.md       @HeikoKlare
+/CONTRIBUTING.md @HeikoKlare
+/LICENSE         @HeikoKlare
+
+package.json     @HeikoKlare
+tsconfig*.json   @HeikoKlare
+*.config.*       @HeikoKlare
+knip.*           @HeikoKlare
+.knip.*          @HeikoKlare
+.npmrc           @HeikoKlare
+.nvmrc           @HeikoKlare
+.editorconfig    @HeikoKlare
+.gitignore       @HeikoKlare
+.prettierignore  @HeikoKlare
+.prettierrc*     @HeikoKlare
+.semgrepignore   @HeikoKlare
+.gitleaks.toml   @HeikoKlare
+.gitleaksignore  @HeikoKlare
+
+# Scans and linters skip these folders, so nothing may hide there.
+node_modules/    @HeikoKlare
