@@ -93,8 +93,9 @@ the browser. No token is stored in the browser on that origin (ADR 0003).
 
 ## Hosting
 
-Production is GitHub Pages at the site root. Each PR gets a preview under
-`/preview/pr-<number>/`, removed when the PR closes.
+Production is the GitHub Pages site of this repository, `heikoklare.github.io/orghanize/`.
+The root of `heikoklare.github.io` and all other paths stay free for other pages. Each PR
+gets a preview under `/orghanize/preview/pr-<number>/`, removed when the PR closes.
 
 ## Actions budget
 
