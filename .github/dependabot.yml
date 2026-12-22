@@ -4,6 +4,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7 # new releases may be malicious or broken
     groups:
       actions:
         patterns: ['*']
