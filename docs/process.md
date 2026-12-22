@@ -70,6 +70,7 @@ before reading code. It does not repeat what is found elsewhere:
 - test results: the checks
 - acceptance criteria: the issue
 - review findings: PR comments; only remaining limits go into the description
+- notes that a tool generated it, or links to chat sessions: the commit trailers
 
 ## From story to production
 
