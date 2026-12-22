@@ -17,6 +17,8 @@ define what is built now; do not build spec parts that no assigned issue covers.
   If a wrong guess would be costly or visible, use `needs:assumption` and ask.
 - Report failures with their output. Do not claim a check that you did not run.
 
+`npm run check` runs every check, the same as CI. It must pass before you open a PR.
+
 ## Skills
 
 - `implement-story`: take a story from issue to production
