@@ -21,7 +21,7 @@ There is no project board: labels and milestones hold the state, and a board wou
 second copy to maintain.
 
 A story or bug is ready, and gets `status:ready`, when it has testable acceptance
-criteria and no open question.
+criteria and no open question. For a bug, "What should happen" is the criterion.
 
 Labels show the kind (`type:*`) and state (`status:*`) of an issue, and what a PR needs
 from the owner (`needs:*`, see below). They are defined in `.github/labels.tsv` and
@@ -48,13 +48,14 @@ before reading code. It does not repeat what is found elsewhere:
 ## From story to production
 
 1. Take the `status:ready` issue with the lowest number whose dependencies are closed. If
-   a criterion cannot be tested or contradicts the spec, set `status:blocked` and ask the
-   owner.
-2. Branch from the latest `main` and set `status:in-progress`.
+   a criterion cannot be tested or contradicts the spec, replace the label with
+   `status:blocked` and ask the owner.
+2. Branch from the latest `main` and replace `status:ready` with `status:in-progress`.
 3. Implement with tests. Every acceptance criterion has at least one test. Keep the
    documentation in line with the behaviour.
 4. Run `npm run check` until it passes, and check visible changes as described below.
-5. Open a PR using `.github/pull_request_template.md`. Add `needs:*` labels where the rules below apply.
+5. Open a PR using `.github/pull_request_template.md`. Add `needs:*` labels where the
+   rules below apply.
 6. Someone who did not write the code reviews the PR against the story, the spec and
    the security rules. Resolve every finding, and repeat the review after substantial
    fixes.
