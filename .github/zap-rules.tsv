@@ -3,6 +3,7 @@
 10021	IGNORE	(X-Content-Type-Options header: Pages cannot set it)
 10038	IGNORE	(Content-Security-Policy header: Pages cannot set it; the page contains the policy)
 10049	IGNORE	(Caching headers: Pages cannot set them)
+10055	IGNORE	(Content-Security-Policy details: frame-ancestors only works as a header, which Pages cannot set)
 10063	IGNORE	(Permissions-Policy header: Pages cannot set it)
 10109	IGNORE	(Modern web application: information, not a weakness)
 90004	IGNORE	(Cross-origin isolation headers: Pages cannot set them)
