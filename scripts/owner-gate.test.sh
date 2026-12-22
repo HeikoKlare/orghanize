@@ -13,6 +13,8 @@ check "needs label blocks"                  1 'src/app/a.tsx\n' 'needs:manual-te
 check "needs label with approval passes"    0 'src/app/a.tsx\n' 'needs:manual-test\nowner-approved\n'
 check "workflow change blocks"              1 'src/a.ts\n.github/workflows/ci.yml\n' ''
 check "spec change blocks"                  1 'docs/spec.md\n' ''
+check "new document blocks"                 1 'docs/testing.md\n' ''
+check "contributing guide blocks"           1 'CONTRIBUTING.md\n' ''
 check "manifest change blocks"              1 'package.json\n' ''
 check "test configuration change blocks"    1 'vitest.config.ts\n' ''
 check "protected change with approval"      0 'CLAUDE.md\n' 'owner-approved\n'
