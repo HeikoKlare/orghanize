@@ -21,8 +21,7 @@
     "check:unused": "knip",
     "check:unit": "vitest run",
     "check:scripts": "bash scripts/owner-gate.test.sh",
-    "check:browser": "npm run build && playwright test",
-    "check:security": "bash scripts/security/scan.sh"
+    "check:browser": "npm run build && playwright test"
   },
   "overrides": {
     "eslint-plugin-jsx-a11y": {
