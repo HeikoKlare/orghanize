@@ -98,7 +98,7 @@ export default defineConfig(
   tseslint.configs.strictTypeChecked,
   { languageOptions: { parserOptions: { projectService: true } } },
   {
-    linterOptions: { reportUnusedDisableDirectives: 'error' },
+    linterOptions: { noInlineConfig: true },
     plugins: { orghanize: { rules: { boundaries } } },
     // Names every extension, as ESLint skips .jsx by default.
     files: ['**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}'],
@@ -116,6 +116,29 @@ export default defineConfig(
   {
     files: ['apps/web/**/*.{ts,tsx,jsx}'],
     extends: [jsxA11y.flatConfigs.strict, reactHooks.configs.flat.recommended],
+  },
+  {
+    // Text from GitHub is untrusted, so nothing may bypass React's escaping.
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...[
+          "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+          "Property[key.name='dangerouslySetInnerHTML']",
+          "Property[key.value='dangerouslySetInnerHTML']",
+          'AssignmentExpression > MemberExpression.left[property.name=/^(innerHTML|outerHTML|srcdoc)$/]',
+          'AssignmentExpression > MemberExpression.left[property.value=/^(innerHTML|outerHTML|srcdoc)$/]',
+          'CallExpression[callee.property.name=/^(insertAdjacentHTML|setHTMLUnsafe|parseHTMLUnsafe|createContextualFragment)$/]',
+          'CallExpression[callee.property.value=/^(insertAdjacentHTML|setHTMLUnsafe|parseHTMLUnsafe|createContextualFragment)$/]',
+          "CallExpression[callee.object.name='document'][callee.property.name=/^write(ln)?$/]",
+          "CallExpression[callee.object.name='document'][callee.property.value=/^write(ln)?$/]",
+          "JSXAttribute[name.name='srcDoc']",
+        ].map((selector) => ({
+          selector,
+          message: 'Raw HTML is forbidden (docs/architecture.md).',
+        })),
+      ],
+    },
   },
   {
     files: ['eslint.config.js'],
