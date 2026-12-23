@@ -2,9 +2,7 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "lib": ["ES2024"],
-    "types": ["node"],
-    "allowImportingTsExtensions": true,
-    "erasableSyntaxOnly": true
+    "types": ["node"]
   },
   "include": ["src"]
 }
