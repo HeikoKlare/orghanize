@@ -6,7 +6,8 @@ AI agents, deliver. The rules are the same for both people and agents.
 ## Structure
 
 - **Epic:** an issue labelled `type:epic`, with its stories as sub-issues.
-- **Story:** an issue labelled `type:story` that fits into one PR.
+- **Story:** an issue labelled `type:story` that delivers something usable, in one or more
+  small PRs.
 - **Milestone:** a usable version, made of one or more epics. The first is `MVP`.
 
 What stays true lives in the repository; what gets finished lives in issues. The spec
@@ -47,10 +48,19 @@ states a goal and its reason instead of a user story.
 
 ## Branches and pull requests
 
-Work happens on branches, one story per PR, never directly on `main`. Branches are named
+Work happens on branches, never directly on `main`. Branches are named
 `<type>/<issue>-<short-title>`, for example `feature/10-app-frame`. Types are `feature`,
 `fix`, `chore` and `docs`. The number is left out if there is no issue. Tool-generated
 names such as `claude/...` are not used.
+
+A PR covers one topic of at most one story, ideally in less than 400 changed lines. Tests
+count, `package-lock.json` does not. Above 400 lines CI warns, and the description says
+under "Decisions" why the PR was not split. Above 1,000 lines CI fails, and exceptions
+need the owner.
+
+Split larger stories into PRs that each make sense alone and keep `main` working, for
+example first the data, then its display. A PR may build on the branch of the previous
+one. The last one says `Closes #`, the others say `Part of #`.
 
 Commits made with the help of an AI tool name it in an `Assisted-by:` trailer, for example
 `Assisted-by: Claude <noreply@anthropic.com>`. `Co-Authored-By:` is reserved for people.
