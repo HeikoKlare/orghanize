@@ -28,6 +28,9 @@ jobs:
       # Without --with-deps: the runner has the system packages, and their server is often slow.
       - run: npx playwright install --only-shell chromium
       - run: npm run check
+      - name: Container of the server
+        if: ${{ !cancelled() }}
+        run: scripts/container.test.sh
       - name: Size of the PR
         if: ${{ !cancelled() }}
         run: |

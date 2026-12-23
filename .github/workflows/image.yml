@@ -1,0 +1,62 @@
+name: image
+
+# Publishes the server as a private container image. The NAS fetches it from there, so
+# nothing here needs access to the home network. Never runs for PRs.
+#   main     -> builds the image and tags it as staging
+#   release  -> tags the image of that commit as production, without building it again
+on:
+  push:
+    branches: [main]
+  release:
+    types: [released] # not for pre-releases
+
+permissions: {}
+
+concurrency:
+  group: image-${{ github.event_name }}
+
+env:
+  IMAGE: ghcr.io/heikoklare/orghanize
+  BUILT: ghcr.io/heikoklare/orghanize:sha-${{ github.sha }}
+
+jobs:
+  staging:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --build-arg "VERSION=${GITHUB_SHA::7}" -t "$BUILT" -t "$IMAGE:staging" apps/server
+      - name: Log in to the registry
+        env:
+          TOKEN: ${{ github.token }}
+        run: docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
+      - run: docker push "$BUILT"
+      - run: docker push "$IMAGE:staging"
+
+  production:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      packages: write
+    steps:
+      - name: Log in to the registry
+        env:
+          TOKEN: ${{ github.token }}
+        run: docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
+      # Fails if the commit was never on main, or if its image is not published yet.
+      - name: Tag the tested image as production
+        env:
+          RELEASE: ${{ github.event.release.tag_name }}
+        run: |
+          if [[ ! $RELEASE =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Name the release like v1.2.3, not $RELEASE."
+            exit 1
+          fi
+          docker buildx imagetools create -t "$IMAGE:$RELEASE" -t "$IMAGE:production" "$BUILT"
