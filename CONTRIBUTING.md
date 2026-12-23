@@ -12,8 +12,8 @@ npm run check                     # format, lint, types, tests; CI also runs sec
 npm run format                    # fix formatting
 ```
 
-`npm run collect` writes the data for the app. It needs a GitHub token in the environment
-variable `GITHUB_TOKEN`; one without any permissions is enough.
+`npm run collect -- <GitHub user>` writes the data for the app. It needs a GitHub token in
+the environment variable `GITHUB_TOKEN`; one without any permissions is enough.
 
 To refresh the data on the live site, open the
 [site workflow](https://github.com/HeikoKlare/orghanize/actions/workflows/site.yml) and
