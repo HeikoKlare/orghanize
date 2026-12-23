@@ -1,5 +1,5 @@
 type:epic	5319e7	Group of stories
-type:story	1d76db	Work that fits into one PR
+type:story	1d76db	Delivers something usable
 type:bug	d73a4a	Does not work as specified
 type:chore	c5def5	Maintenance
 status:ready	0e8a16	Can be started
