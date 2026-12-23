@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtempSync, rmSync } from 'node:fs';
+import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
@@ -43,5 +44,15 @@ test('keeps the counter when a new version replaces the old one', async () => {
     const page = await (await fetch(url)).text();
     expect(page).toContain('two');
     expect(page).toContain('<output>1</output>');
+  });
+});
+
+test('stops although a phone has lost its connection in the middle of a request', async () => {
+  await withServer('one', async (url) => {
+    const phone = connect(Number(new URL(url).port), '127.0.0.1');
+    phone.on('error', () => undefined); // the server cuts the connection
+    await once(phone, 'connect');
+    phone.write('GET / HTTP/1.1\r\nHost: ');
+    await (await fetch(url)).text(); // by now the server has seen the first request
   });
 });

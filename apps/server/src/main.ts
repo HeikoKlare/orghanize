@@ -17,4 +17,8 @@ process.once('SIGTERM', () => {
   app.close(() => {
     counter.close();
   });
+  // Connections that were lost in the middle of a request would keep the server running.
+  setTimeout(() => {
+    app.closeAllConnections();
+  }, 1000).unref();
 });
