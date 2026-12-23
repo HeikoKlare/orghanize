@@ -41,19 +41,36 @@ its foundations. Demo mode on Pages continues to use the snapshot.
 | Later: backend | Hono on Node, SQLite, one container |
 | Runtime | Current Node LTS, npm |
 
-One repository with npm workspaces, so that parts can be deployed separately:
+## Modules
 
-```
-packages/core/     data model, contract and pure rules. No I/O, no React
-packages/github/   GitHub queries and mapping to the data model
-apps/collector/    command-line entry point used by the Action
-apps/web/          React user interface
-apps/server/       later: backend
-e2e/               browser tests
+One repository with npm workspaces, so that parts can be deployed separately. An arrow
+means "may import"; dashed parts come later.
+
+```mermaid
+flowchart TD
+  collector["apps/collector"] --> github["packages/github"]
+  collector --> core["packages/core"]
+  server["apps/server"] -.-> github
+  server -.-> core
+  web["apps/web"] --> core
+  github --> core
+  style server stroke-dasharray: 5 5
 ```
 
-`core` imports nothing from the others, and Zod is its only dependency. `web` imports
-only `core`, never `github`. Lint rules enforce this.
+| Module | Task | Main libraries |
+|---|---|---|
+| `packages/core` | Data model, contract and pure rules such as ages. No I/O, no React | Zod |
+| `packages/github` | GitHub queries and mapping to the data model. Lets only public data through | Octokit, Zod |
+| `apps/collector` | Command-line entry point used by the Action. Writes `snapshot.json` | |
+| `apps/web` | User interface. Reads `snapshot.json` over HTTP and checks it against the contract | React, Primer, TanStack |
+| `apps/server` | Later: backend that loads PRs live and stores reminders and tokens. Replaces the collector, except perhaps for the public demo | Hono, SQLite |
+
+`e2e/` holds the browser tests of the built site.
+
+`apps/web` never imports `packages/github`. The two sides only share the contract in
+`core`, so a backend can replace the collector without changes to the page's structure.
+Every import between modules that the diagram does not show fails `npm run check`: the
+allowed ones are listed in `eslint.config.js` and tested in `eslint.config.test.ts`.
 
 ## Quality tooling
 
