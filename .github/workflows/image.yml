@@ -12,8 +12,9 @@ on:
 
 permissions: {}
 
+# Releases one after the other, but every commit on main gets its image.
 concurrency:
-  group: image-${{ github.event_name }}
+  group: image-${{ github.event_name == 'push' && github.sha || 'release' }}
 
 env:
   IMAGE: ghcr.io/heikoklare/orghanize
@@ -31,18 +32,28 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: docker build --build-arg "VERSION=${GITHUB_SHA::7}" -t "$BUILT" -t "$IMAGE:staging" apps/server
+      - run: scripts/container.test.sh
+      - run: docker build --build-arg "VERSION=${GITHUB_SHA::7}" -t "$BUILT" apps/server
       - name: Log in to the registry
         env:
           TOKEN: ${{ github.token }}
         run: docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
       - run: docker push "$BUILT"
-      - run: docker push "$IMAGE:staging"
+      - name: Tag it as staging, unless main has moved on
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [[ $latest == "$GITHUB_SHA" ]]; then
+            docker buildx imagetools create -t "$IMAGE:staging" "$BUILT"
+          else
+            echo "::notice::Staging is left to the newer commit $latest."
+          fi
 
   production:
     if: github.event_name == 'release'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     permissions:
       packages: write
     steps:
@@ -50,7 +61,8 @@ jobs:
         env:
           TOKEN: ${{ github.token }}
         run: docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
-      # Fails if the commit was never on main, or if its image is not published yet.
+      # Waits for the image if the release follows right after the merge. A commit that was
+      # never on main has no image, so it fails.
       - name: Tag the tested image as production
         env:
           RELEASE: ${{ github.event.release.tag_name }}
@@ -59,4 +71,9 @@ jobs:
             echo "::error::Name the release like v1.2.3, not $RELEASE."
             exit 1
           fi
-          docker buildx imagetools create -t "$IMAGE:$RELEASE" -t "$IMAGE:production" "$BUILT"
+          for _ in {1..20}; do
+            docker buildx imagetools create -t "$IMAGE:$RELEASE" -t "$IMAGE:production" "$BUILT" && exit
+            sleep 15
+          done
+          echo "::error::There is no image of commit $GITHUB_SHA. Is it on main?"
+          exit 1
