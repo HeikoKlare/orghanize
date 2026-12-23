@@ -29,10 +29,12 @@ export function createApp({ counter, environment, version }: Options) {
     </style>
   </head>
   <body>
-    <h1>orGHanize ${environment}</h1>
-    <p>Version: ${version}</p>
-    <p>Counter: <output>${String(counter.value())}</output></p>
-    <form method="post" action="/count"><button>Count</button></form>
+    <main>
+      <h1>orGHanize ${environment}</h1>
+      <p>Version: ${version}</p>
+      <p>Counter: <output>${String(counter.value())}</output></p>
+      <form method="post" action="/count"><button>Count</button></form>
+    </main>
   </body>
 </html>
 `;
