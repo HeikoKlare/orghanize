@@ -40,7 +40,7 @@ jobs:
       # The token cannot read pull requests of this private repository, only public ones.
       # No other step gets it.
       - name: Collect the pull requests
-        run: npm run collect
+        run: npm run collect -- "$GITHUB_REPOSITORY_OWNER"
         env:
           GITHUB_TOKEN: ${{ github.token }}
       - run: npm run build
