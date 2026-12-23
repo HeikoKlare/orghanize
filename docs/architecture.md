@@ -15,6 +15,11 @@ The web app loads JSON over HTTP in a documented format (the contract) and does 
 know who produced it. The collector is the first part of a server side: it already
 does all GitHub access.
 
+The contract is defined once, in `packages/core`, and checked on both sides. The `site`
+workflow collects before every build, so app and data are published together. If
+collecting fails, nothing is published and the previous site stays. Previews show the
+same public data as production.
+
 ## Later data flow
 
 ```

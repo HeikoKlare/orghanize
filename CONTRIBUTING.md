@@ -15,6 +15,10 @@ npm run format                    # fix formatting
 `npm run collect -- <GitHub user>` writes the data for the app. It needs a GitHub token in
 the environment variable `GITHUB_TOKEN`; one without any permissions is enough.
 
+To refresh the data on the live site, open the
+[site workflow](https://github.com/HeikoKlare/orghanize/actions/workflows/site.yml) and
+choose "Run workflow" on `main`.
+
 ## Where to find what
 
 - [Product spec](docs/spec.md): what the app does
