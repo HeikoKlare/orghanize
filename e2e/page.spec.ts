@@ -15,3 +15,10 @@ test('the page loads without errors or accessibility violations', async ({ page 
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('the page only runs its own scripts', async ({ page }) => {
+  await page.goto('./');
+
+  const policy = page.locator('meta[http-equiv="Content-Security-Policy"]');
+  await expect(policy).toHaveAttribute('content', /default-src 'none'; script-src 'self';/);
+});
