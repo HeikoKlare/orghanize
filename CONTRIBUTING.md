@@ -12,9 +12,9 @@ npm run check                     # format, lint, types, tests; CI also runs sec
 npm run format                    # fix formatting
 ```
 
-The app shows what `npm run collect` wrote last. It needs a GitHub token in the
-environment variable `GITHUB_TOKEN`; one without any permissions is enough. Without
-collected data, the app shows an error.
+The app shows what `npm run collect -- <GitHub user>` wrote last. It needs a GitHub token
+in the environment variable `GITHUB_TOKEN`; one without any permissions is enough.
+Without collected data, the app shows an error.
 
 To refresh the list on the live site, open the
 [site workflow](https://github.com/HeikoKlare/orghanize/actions/workflows/site.yml) and
