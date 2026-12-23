@@ -28,15 +28,17 @@ jobs:
       # Without --with-deps: the runner has the system packages, and their server is often slow.
       - run: npx playwright install --only-shell chromium
       - run: npm run check
-      - name: At most 400 changed lines
+      - name: Size of the PR
         if: ${{ !cancelled() }}
         run: |
           lines=$(git diff --numstat HEAD^1 HEAD -- . ':!package-lock.json' |
             awk '{ sum += $1 + $2 } END { print sum + 0 }')
           echo "$lines changed lines, without package-lock.json"
-          if (( lines > 400 )); then
-            echo "::error::Split this PR, see docs/process.md. It may have 400 changed lines, not $lines."
+          if (( lines > 1000 )); then
+            echo "::error::Split this PR: $lines changed lines, at most 1000 are allowed (docs/process.md)."
             exit 1
+          elif (( lines > 400 )); then
+            echo "::warning::Split this PR or explain its size: $lines changed lines, the goal is 400 (docs/process.md)."
           fi
 
   security:

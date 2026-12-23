@@ -53,11 +53,14 @@ Work happens on branches, never directly on `main`. Branches are named
 `fix`, `chore` and `docs`. The number is left out if there is no issue. Tool-generated
 names such as `claude/...` are not used.
 
-A PR covers at most one story and has at most 400 changed lines, including tests but not
-`package-lock.json`. CI checks this, and exceptions need the owner. Split larger stories
-into PRs that each make sense alone and keep `main` working, for example first the data,
-then its display. A PR may build on the branch of the previous one. The last one says
-`Closes #`, the others say `Part of #`.
+A PR covers one topic of at most one story, ideally in less than 400 changed lines. Tests
+count, `package-lock.json` does not. Above 400 lines CI warns, and the description says
+under "Decisions" why the PR was not split. Above 1,000 lines CI fails, and exceptions
+need the owner.
+
+Split larger stories into PRs that each make sense alone and keep `main` working, for
+example first the data, then its display. A PR may build on the branch of the previous
+one. The last one says `Closes #`, the others say `Part of #`.
 
 Commits made with the help of an AI tool name it in an `Assisted-by:` trailer, for example
 `Assisted-by: Claude <noreply@anthropic.com>`. `Co-Authored-By:` is reserved for people.
