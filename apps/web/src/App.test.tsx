@@ -114,8 +114,9 @@ test.each([
 
   expect(await screen.findByText(/^Collected Mar 5, 2026, \d/)).toBeTruthy();
   const link = screen.getByRole('link', { name: 'Refresh on GitHub' });
-  expect(link.getAttribute('href')).toBe(
-    'https://github.com/HeikoKlare/orghanize/actions/workflows/site.yml',
+  // Any repository, so that the test still holds if this one is moved.
+  expect(link.getAttribute('href')).toMatch(
+    /^https:\/\/github\.com\/[^/]+\/[^/]+\/actions\/workflows\/site\.yml$/,
   );
 });
 
