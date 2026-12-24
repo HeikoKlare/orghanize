@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { PullRequest } from '@orghanize/core';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { App } from './App.tsx';
 
@@ -36,6 +36,9 @@ function serve(pullRequests: PullRequest[], hoursSinceCollection = 0) {
 
 /** The rows of the table without the header. */
 const findRows = async () => (await screen.findAllByRole('row')).slice(1);
+
+/** The only place that knows the wording, so that a new one cannot hide a wrong warning. */
+const queryOldDataWarning = () => screen.queryByText(/24 hours old/);
 
 test('shows the app name as the page heading', () => {
   serve([]);
@@ -126,14 +129,16 @@ test.each([
 ])('warns if %s is more than 24 hours old', async (_, list) => {
   serve(list, 24.1);
   render(<App />);
-  expect(await screen.findByText('This data is more than 24 hours old')).toBeTruthy();
+  await waitFor(() => {
+    expect(queryOldDataWarning()).toBeTruthy();
+  });
 });
 
 test('does not warn if the data is less than 24 hours old', async () => {
   serve([pullRequest(7, 49)], 23.9);
   render(<App />);
   await findRows();
-  expect(screen.queryByText(/more than 24 hours old/)).toBeNull();
+  expect(queryOldDataWarning()).toBeNull();
 });
 
 test.each([
@@ -150,7 +155,9 @@ test.each([
   vi.setSystemTime(Date.now() + 2 * hour);
   document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
 
-  expect(await screen.findByText('This data is more than 24 hours old')).toBeTruthy();
+  await waitFor(() => {
+    expect(queryOldDataWarning()).toBeTruthy();
+  });
   expect(await findRows()).toHaveLength(1);
 });
 
@@ -159,11 +166,11 @@ test('warns while the page stays visible', async () => {
   serve([pullRequest(7, 49)], 23);
   render(<App />);
   await findRows();
-  expect(screen.queryByText(/more than 24 hours old/)).toBeNull();
+  expect(queryOldDataWarning()).toBeNull();
 
   act(() => {
     vi.advanceTimersByTime(2 * hour);
   });
 
-  expect(screen.getByText('This data is more than 24 hours old')).toBeTruthy();
+  expect(queryOldDataWarning()).toBeTruthy();
 });
