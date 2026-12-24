@@ -6,8 +6,6 @@ x-server: &server
   read_only: true
   cap_drop: [ALL]
   security_opt: ['no-new-privileges:true']
-  healthcheck:
-    interval: ${HEALTH_INTERVAL:-30s}
 
 services:
   staging:

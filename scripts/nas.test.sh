@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 name=orghanize-nas-test-$$
 folder=$(mktemp -d)
-export COMPOSE_PROJECT_NAME=$name STAGING_PORT=18081 PRODUCTION_PORT=18080 IMAGE=localhost:15000/orghanize HEALTH_INTERVAL=1s
+export COMPOSE_PROJECT_NAME=$name STAGING_PORT=18081 PRODUCTION_PORT=18080 IMAGE=localhost:15000/orghanize
 trap 'docker compose -f "$folder/compose.yaml" down --timeout 1 >/dev/null 2>&1
   docker rm -fv "$name" >/dev/null 2>&1
   docker images -q "$IMAGE" | sort -u | xargs -r docker image rm -f >/dev/null 2>&1
@@ -38,6 +38,12 @@ expect() { # <description> <port> <version> <counter>
 }
 
 cp deploy/nas/* "$folder"
+# Compose reads this file as well. It only shortens the waiting.
+cat >"$folder/compose.override.yaml" <<'YAML'
+services:
+  staging: &fast { healthcheck: { interval: 1s, start_period: 20s, start_interval: 200ms } }
+  production: *fast
+YAML
 docker run -d --name "$name" -p 127.0.0.1:15000:5000 registry:2 >/dev/null
 sleep 1
 
