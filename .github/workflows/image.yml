@@ -1,9 +1,12 @@
 name: image
 
-# Publishes the server as a private container image. The NAS fetches it from there, so
-# nothing here needs access to the home network. Never runs for PRs.
-#   main     -> builds the image and tags it as staging
-#   release  -> tags the image of that commit as production, without building it again
+# Publishes the server as a private container image. Never runs for PRs.
+#
+# Every commit on main gets one image with a tag that never changes: sha-<commit>.
+# The other tags only point to one of these images:
+#   staging     the latest commit on main, moves with every merge
+#   production  the latest release, moves with every release
+#   v1.2.3      the image of that release, stays
 on:
   push:
     branches: [main]
@@ -16,6 +19,7 @@ permissions: {}
 concurrency:
   group: image-${{ github.event_name == 'push' && github.sha || 'release' }}
 
+# Available in all steps below as $IMAGE and $BUILT.
 env:
   IMAGE: ghcr.io/heikoklare/orghanize
   BUILT: ghcr.io/heikoklare/orghanize:sha-${{ github.sha }}
@@ -61,9 +65,7 @@ jobs:
         env:
           TOKEN: ${{ github.token }}
         run: docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
-      # Waits for the image if the release follows right after the merge. A commit that was
-      # never on main has no image, so it fails.
-      - name: Tag the tested image as production
+      - name: Check the name of the release
         env:
           RELEASE: ${{ github.event.release.tag_name }}
         run: |
@@ -71,9 +73,17 @@ jobs:
             echo "::error::Name the release like v1.2.3, not $RELEASE."
             exit 1
           fi
+      # If the release follows right after the merge, the staging job is still building.
+      # A commit that was never on main has no image, so this fails after five minutes.
+      - name: Wait until the image of this commit exists
+        run: |
           for _ in {1..20}; do
-            docker buildx imagetools create -t "$IMAGE:$RELEASE" -t "$IMAGE:production" "$BUILT" && exit
+            docker buildx imagetools inspect "$BUILT" && exit
             sleep 15
           done
           echo "::error::There is no image of commit $GITHUB_SHA. Is it on main?"
           exit 1
+      - name: Tag it as production
+        env:
+          RELEASE: ${{ github.event.release.tag_name }}
+        run: docker buildx imagetools create -t "$IMAGE:$RELEASE" -t "$IMAGE:production" "$BUILT"
