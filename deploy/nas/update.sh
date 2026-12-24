@@ -3,7 +3,11 @@
 cd "$(dirname "$0")" || exit 1
 export HOME=/root PATH="$PATH:/usr/local/bin" # scheduled tasks may lack both
 exec 9>lock
-flock -n 9 || { echo "Another script is still running."; exit 0; }
+flock -n -E 75 9 || {
+  [ $? = 75 ] || exit 1
+  echo "Another script is still running."
+  exit 0
+}
 failed=0
 
 for service in staging production; do

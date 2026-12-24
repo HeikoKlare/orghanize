@@ -85,11 +85,29 @@ sleep 1 # the names of the replaced data contain the second
 must restore production "$today"
 replaced=("$folder"/before-restore-production-*.db)
 values=$(for file in "${replaced[@]}"; do
-  docker run --rm -v "$file:/data/orghanize.db:ro" "$IMAGE:v0.0.1" node -p \
+  docker run --rm --user 0 -v "$file:/data/orghanize.db:ro" "$IMAGE:v0.0.1" node -p \
     'new (require("node:sqlite").DatabaseSync)("/data/orghanize.db", { readOnly: true }).prepare("SELECT value FROM counter").get().value' 2>/dev/null
 done)
 [[ $values == $'2\n3' ]] || { echo "FAIL  every restore keeps the replaced data: $values"; exit 1; }
 echo "ok    every restore keeps the replaced data"
+
+printf 'no database' >"$folder/production/backup/damaged.db"
+must_fail "a restore after which the server does not start is reported" restore production damaged
+must restore production "$today"
+expect "and can be repeated with another backup" 18080 one 1
+
+docker compose -f "$folder/compose.yaml" stop staging >/dev/null 2>&1
+echo unfinished >"$folder/staging/orghanize.db-journal"
+must restore staging "$today"
+if [[ -e $folder/staging/orghanize.db-journal ]] || ! grep -q unfinished "$folder"/before-restore-staging-*.db-journal; then
+  echo "FAIL  an unfinished change is set aside with the replaced data"; exit 1
+fi
+expect "an unfinished change does not get into the restored data" 18081 two 1
+
+mkdir "$folder/no-flock"
+printf '#!/bin/sh\nexit 127\n' >"$folder/no-flock/flock"
+chmod +x "$folder/no-flock/flock"
+PATH="$folder/no-flock:$PATH" must_fail "a missing flock is reported" update
 
 flock "$folder/lock" sleep 3 &
 sleep 0.5

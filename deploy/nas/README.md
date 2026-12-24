@@ -91,21 +91,25 @@ table above.
 
 - **Release:** create a release on GitHub with a new tag like `v0.0.1` on `main`. The page
   shows this version a few minutes later.
-- **Go back to an earlier release:** run this by SSH as root:
+- **Updates stop arriving:** choose the task and **Action > View Result**. The usual reason
+  is an expired token; repeat step 2. The server keeps running meanwhile.
+
+For the following, turn SSH on, connect and run `sudo -i` as in step 2. Turn SSH off again
+afterwards.
+
+- **Go back to an earlier release:**
 
   ```
-  echo PRODUCTION_TAG=v0.0.1 > /volume1/docker/orghanize/.env
-  sh /volume1/docker/orghanize/update.sh
+  cd /volume1/docker/orghanize
+  echo PRODUCTION_TAG=v0.0.1 >> .env
+  sh update.sh
   ```
 
-  Delete the file `.env` to follow releases again. For staging, use `STAGING_TAG=` with the
-  version that its page showed, for example `sha-0123456`.
-- **Restore a backup,** here production from Monday, by SSH as root. The replaced data is
-  kept next to the scripts as `before-restore-…db`:
+  To follow releases again, run `sed -i /PRODUCTION_TAG/d .env` and the update. For staging,
+  use `STAGING_TAG` and the version that its page showed, for example `sha-0123456`.
+- **Restore a backup,** here production from Monday. The replaced data is kept next to the
+  scripts as `before-restore-…db`:
 
   ```
   sh /volume1/docker/orghanize/restore.sh production 1
   ```
-
-- **Updates stop arriving:** choose the task and **Action > View Result**. The usual reason
-  is an expired token; repeat step 2. The server keeps running meanwhile.
