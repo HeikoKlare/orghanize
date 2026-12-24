@@ -6,7 +6,7 @@ about hosting is still open (ADR 0003).
 | Installation | Changes with | On the NAS | Address in the VPN |
 |---|---|---|---|
 | Staging | every merge to `main` | port 8081, folder `staging` | `https://<nas>.<tailnet>.ts.net:8443` |
-| Production | every release named like `v1.2.3` | port 8080, folder `production` | `https://<nas>.<tailnet>.ts.net` |
+| Production | every release on GitHub | port 8080, folder `production` | `https://<nas>.<tailnet>.ts.net` |
 
 The NAS asks for new versions every five minutes. GitHub never connects to the NAS, and
 the ports can only be reached from the NAS itself and through the VPN.
@@ -90,7 +90,7 @@ table above.
 ## Daily use
 
 - **Release:** create a release on GitHub with a new tag like `v0.0.1` on `main`. The page
-  shows the commit; the release on GitHub shows the same one.
+  shows this version a few minutes later.
 - **Go back to an earlier release:** run this by SSH as root:
 
   ```
@@ -99,7 +99,8 @@ table above.
   ```
 
   Delete the file `.env` to follow releases again. For staging, use
-  `STAGING_TAG=sha-<full commit>`.
+  `STAGING_TAG=` with the version
+  that its page showed, for example `sha-0123456`.
 - **Restore a backup,** here production from Monday, by SSH as root. The replaced data is
   kept next to the scripts as `before-restore-…db`:
 
