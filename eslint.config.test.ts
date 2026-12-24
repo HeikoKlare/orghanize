@@ -91,3 +91,11 @@ test('accessibility rules are active in the web app', async () => {
   const code = 'export const a = <img src="a.png" />;';
   expect(await violations('apps/web/src/a.tsx', code, 'jsx-a11y/alt-text')).toBe(1);
 });
+
+test('only stable Primer components are allowed', async () => {
+  const rule = 'no-restricted-imports';
+  const code = (path: string) => `import { Banner } from '${path}';`;
+  expect(await violations('apps/web/src/a.tsx', code('@primer/react/experimental'), rule)).toBe(1);
+  expect(await violations('apps/web/src/a.tsx', code('@primer/react/deprecated'), rule)).toBe(1);
+  expect(await violations('apps/web/src/a.tsx', code('@primer/react'), rule)).toBe(0);
+});

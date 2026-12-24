@@ -5,6 +5,7 @@ name: site
 on:
   push:
     branches: [main]
+  workflow_dispatch: # refreshes the list on demand
   pull_request:
     types: [opened, reopened, synchronize]
   # Removes the preview. Unlike pull_request, it also runs for PRs with merge conflicts.
@@ -19,8 +20,10 @@ concurrency:
 
 jobs:
   build:
-    # Dependabot gets no permission to publish.
-    if: github.event.action != 'closed' && github.event.pull_request.user.login != 'dependabot[bot]'
+    # Dependabot gets no permission to publish. A manual run may only publish main.
+    if: >-
+      github.event.action != 'closed' && github.event.pull_request.user.login != 'dependabot[bot]' &&
+      (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -34,6 +37,12 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # The token cannot read pull requests of this private repository, only public ones.
+      # No other step gets it.
+      - name: Collect the pull requests
+        run: npm run collect -- "$GITHUB_REPOSITORY_OWNER"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - run: npm run build
       - name: Search the built site for tokens (Gitleaks)
         run: >
@@ -68,14 +77,14 @@ jobs:
           name: site
           path: site
       - name: Publish production
-        if: github.event_name == 'push'
+        if: ${{ !github.event.pull_request }}
         uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
         with:
           folder: site
           clean-exclude: preview/
           force: false
       - name: Publish or remove the preview
-        if: github.event_name != 'push'
+        if: github.event.pull_request
         uses: rossjrw/pr-preview-action@873417d2df72380da1f3978378fb58560bcde976 # v1.8.2
         with:
           source-dir: site
