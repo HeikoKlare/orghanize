@@ -21,10 +21,10 @@ afterAll(() => {
   rmSync(data, { recursive: true });
 });
 
-/** Runs a version of the image with the data of the previous ones. */
-async function start(version: keyof typeof versions) {
+/** Runs a version of the image, with the shared data or with a new volume of its own. */
+async function start(version: keyof typeof versions, volume: 'shared' | 'new' = 'shared') {
   const container = await versions[version]
-    .withBindMounts([{ source: data, target: '/data' }])
+    .withBindMounts(volume === 'shared' ? [{ source: data, target: '/data' }] : [])
     .withExposedPorts(8080)
     .withWaitStrategy(Wait.forHealthCheck())
     .start();
@@ -33,7 +33,7 @@ async function start(version: keyof typeof versions) {
 }
 
 test('runs without root and stops before Docker has to kill it', async () => {
-  const { container } = await start('one');
+  const { container } = await start('one', 'new');
   expect((await container.exec(['id', '-u'])).output.trim()).toBe('1000');
 
   const before = Date.now();

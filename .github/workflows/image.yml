@@ -28,7 +28,7 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
-      # staging and production move to the newest image. The others stay, to go back to them.
+      # staging and production move to the image published last. The others stay, to go back to them.
       # The tag with the highest priority is the version that the page shows.
       - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         id: meta
