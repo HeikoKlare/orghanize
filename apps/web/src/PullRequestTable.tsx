@@ -1,5 +1,6 @@
-import { formatAge, type PullRequest } from '@orghanize/core';
+import type { PullRequest } from '@orghanize/core';
 import { Link } from '@primer/react';
+import { Age } from './Age.tsx';
 import styles from './PullRequestTable.module.css';
 
 interface Props {
@@ -29,7 +30,9 @@ export function PullRequestTable({ pullRequests, now }: Props) {
               </Link>
             </td>
             <td>{repository}</td>
-            <td className={styles.age}>{formatAge(new Date(createdAt), now)}</td>
+            <td className={styles.age}>
+              <Age since={new Date(createdAt)} now={now} />
+            </td>
           </tr>
         ))}
       </tbody>
