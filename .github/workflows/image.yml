@@ -1,0 +1,49 @@
+name: image
+
+# Publishes the server as a private container image. Never runs for PRs.
+on:
+  push:
+    branches: [main]
+  release:
+    types: [released] # not for pre-releases
+
+permissions: {}
+
+concurrency:
+  group: image-${{ github.event_name }}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      # staging and production move to the image published last. The others stay, to go back to them.
+      # The tag with the highest priority is the version that the page shows.
+      - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        id: meta
+        with:
+          images: ghcr.io/heikoklare/orghanize
+          flavor: latest=false
+          tags: |
+            type=raw,value=staging,enable=${{ github.event_name == 'push' }}
+            type=sha,priority=300,enable=${{ github.event_name == 'push' }}
+            type=raw,value=production,enable=${{ github.event_name == 'release' }}
+            type=ref,event=tag
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: apps/server
+          build-args: VERSION=${{ steps.meta.outputs.version }}
+          labels: ${{ steps.meta.outputs.labels }}
+          tags: ${{ steps.meta.outputs.tags }}
+          push: true
