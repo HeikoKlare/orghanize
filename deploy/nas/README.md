@@ -98,9 +98,8 @@ table above.
   sh /volume1/docker/orghanize/update.sh
   ```
 
-  Delete the file `.env` to follow releases again. For staging, use
-  `STAGING_TAG=` with the version
-  that its page showed, for example `sha-0123456`.
+  Delete the file `.env` to follow releases again. For staging, use `STAGING_TAG=` with the
+  version that its page showed, for example `sha-0123456`.
 - **Restore a backup,** here production from Monday, by SSH as root. The replaced data is
   kept next to the scripts as `before-restore-…db`:
 
