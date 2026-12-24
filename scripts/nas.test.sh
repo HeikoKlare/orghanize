@@ -99,7 +99,7 @@ echo "ok    an update does not disturb another script"
 wait
 
 rm "$folder/.env"
-docker build --quiet -t "$IMAGE:production" - >/dev/null <<<"FROM $IMAGE:v0.0.1
-CMD [\"false\"]"
+printf 'FROM %s\nCMD ["false"]\n' "$IMAGE:v0.0.1" |
+  docker build --quiet -t "$IMAGE:production" - >/dev/null
 docker push --quiet "$IMAGE:production" >/dev/null
 must_fail "a version that does not start is reported" update
