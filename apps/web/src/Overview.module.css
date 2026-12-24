@@ -1,0 +1,5 @@
+.empty {
+  padding: var(--base-size-32) 0;
+  font-weight: var(--base-text-weight-semibold);
+  text-align: center;
+}
