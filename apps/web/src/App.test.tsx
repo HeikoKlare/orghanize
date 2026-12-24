@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { PullRequest } from '@orghanize/core';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { App } from './App.tsx';
 
@@ -21,8 +21,10 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
 });
 afterEach(() => {
+  // Before the cleanup, as nothing listens to it afterwards.
+  window.dispatchEvent(new Event('online'));
   cleanup();
-  vi.restoreAllMocks();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   fetchMock.mockReset();
 });
@@ -133,16 +135,34 @@ test('does not warn if the data is less than 24 hours old', async () => {
   expect(screen.queryByText(/more than 24 hours old/)).toBeNull();
 });
 
-test('warns if the page stayed open and loading newer data fails', async () => {
+test.each([
+  ['loading newer data fails', 'online'],
+  ['the device is offline', 'offline'],
+])('warns when the user returns to old data and %s', async (_, connection) => {
+  vi.useFakeTimers({ toFake: ['Date'] });
   serve([pullRequest(7, 49)], 23);
   render(<App />);
   await findRows();
 
   fetchMock.mockImplementation(() => Promise.resolve(new Response('', { status: 503 })));
-  const later = Date.now() + 2 * hour;
-  vi.spyOn(Date, 'now').mockReturnValue(later);
-  window.dispatchEvent(new Event('visibilitychange'));
+  window.dispatchEvent(new Event(connection));
+  vi.setSystemTime(Date.now() + 2 * hour);
+  document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
 
   expect(await screen.findByText('This data is more than 24 hours old')).toBeTruthy();
   expect(await findRows()).toHaveLength(1);
+});
+
+test('warns while the page stays visible', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+  serve([pullRequest(7, 49)], 23);
+  render(<App />);
+  await findRows();
+  expect(screen.queryByText(/more than 24 hours old/)).toBeNull();
+
+  act(() => {
+    vi.advanceTimersByTime(2 * hour);
+  });
+
+  expect(screen.getByText('This data is more than 24 hours old')).toBeTruthy();
 });
