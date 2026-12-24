@@ -46,16 +46,18 @@ Needs a computer, except for step 5.
 
 ### 3. Updates and backups
 
-In **Control Panel > Task Scheduler**, create two tasks with **Create > Scheduled Task >
+In **Control Panel > Task Scheduler**, first choose a folder under **Settings > Save output
+results**, or errors stay invisible. Then create two tasks with **Create > Scheduled Task >
 User-defined script**, both with the user **root**:
 
 | Task | Schedule | Script |
 |---|---|---|
 | orGHanize update | daily, repeated every 5 minutes, all day | `sh /volume1/docker/orghanize/update.sh` |
-| orGHanize backup | daily at 03:10 | `sh /volume1/docker/orghanize/backup.sh` |
+| orGHanize backup | daily at 03:12 | `sh /volume1/docker/orghanize/backup.sh` |
 
-Select the update task and choose **Run** once to try it. Emails about abnormal ends are
-useful for the backup; for the update, turn them on only after the first release.
+Select the update task and choose **Run** once to try it. Turn on emails about
+abnormal ends only after the first release: until then, both tasks report that production is
+missing.
 
 The backups lie in `staging/backup` and `production/backup`, one file per weekday, where 0
 is Sunday. They are on the same disks, so include `docker/orghanize` in the backup of the
@@ -89,11 +91,17 @@ table above.
 
 - **Release:** create a release on GitHub with a new tag like `v0.0.1` on `main`. The page
   shows the commit; the release on GitHub shows the same one.
-- **Go back to an earlier release:** create the file `docker/orghanize/.env` with the line
-  `PRODUCTION_TAG=v0.0.1` and run the update task. Delete the file to follow releases again.
-  For staging, use `STAGING_TAG=sha-<full commit>`.
+- **Go back to an earlier release:** run this by SSH as root:
+
+  ```
+  echo PRODUCTION_TAG=v0.0.1 > /volume1/docker/orghanize/.env
+  sh /volume1/docker/orghanize/update.sh
+  ```
+
+  Delete the file `.env` to follow releases again. For staging, use
+  `STAGING_TAG=sha-<full commit>`.
 - **Restore a backup,** here production from Monday, by SSH as root. The replaced data is
-  kept as `before-restore.db`:
+  kept next to the scripts as `before-restore-…db`:
 
   ```
   sh /volume1/docker/orghanize/restore.sh production 1

@@ -2,13 +2,15 @@
 # Fetches new images and restarts what has changed. The NAS runs this every few minutes.
 cd "$(dirname "$0")" || exit 1
 export HOME=/root PATH="$PATH:/usr/local/bin" # scheduled tasks may lack both
+exec 9>lock
+flock -n 9 || { echo "Another script is still running."; exit 0; }
 failed=0
 
 for service in staging production; do
   # The server runs as user 1000, not as root.
   mkdir -p "$service" && chown 1000:1000 "$service" && chmod 700 "$service" &&
     docker compose pull --quiet "$service" &&
-    docker compose up --detach "$service" || failed=1
+    docker compose up --detach --wait --wait-timeout 120 "$service" || failed=1
 done
 
 # Removes replaced images of this project only.
