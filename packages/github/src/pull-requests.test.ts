@@ -101,6 +101,21 @@ test('fails if GitHub returns fewer results than it found', async () => {
   await expect(fetchOpenPullRequests('octocat', 'test-token')).rejects.toThrow('3 of 4');
 });
 
+test('fails if a pull request may be missing because another one was closed meanwhile', async () => {
+  const page = (issueCount: number, number: number, hasNextPage: boolean) =>
+    HttpResponse.json({
+      data: {
+        search: { issueCount, pageInfo: { hasNextPage, endCursor: '1' }, nodes: [node(number)] },
+      },
+    });
+  server.use(
+    http.post(endpoint, () => page(3, 1, true), { once: true }),
+    http.post(endpoint, () => page(2, 3, false)),
+  );
+
+  await expect(fetchOpenPullRequests('octocat', 'test-token')).rejects.toThrow('2 of 3');
+});
+
 test('accepts a pull request that is opened during the collection', async () => {
   respondWith([[node(1), node(2)], [node(3)]], 2);
 
