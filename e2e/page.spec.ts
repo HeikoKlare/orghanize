@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test as base, type Page } from '@playwright/test';
-import { testSnapshot } from './snapshot.ts';
+import { ago, testSnapshot } from './snapshot.ts';
 
 /** Fails every test in which the page reports an error, such as a blocked script or style. */
 const test = base.extend<{ failOnPageErrors: undefined }>({
@@ -74,12 +74,24 @@ test('the exact date can be opened with a tap or the keyboard', async ({ page, h
 });
 
 test('the page says so if there is no open pull request', async ({ page }) => {
-  await open(page, { pullRequests: [] });
+  await open(page, { ...testSnapshot, pullRequests: [] });
 
   await expect(page.getByText('No open pull requests')).toBeVisible();
   await expectNoSidewaysScrolling(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`the warning about old data is accessible in ${colorScheme} mode`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await open(page, { ...testSnapshot, collectedAt: ago(25) });
+
+    await expect(page.getByText('This data is more than 24 hours old')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Refresh on GitHub' })).toBeVisible();
+    await expectNoSidewaysScrolling(page);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  });
+}
 
 test('the page only runs its own scripts', async ({ page }) => {
   await open(page);

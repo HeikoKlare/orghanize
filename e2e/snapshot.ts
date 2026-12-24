@@ -1,6 +1,6 @@
 import type { Snapshot } from '@orghanize/core';
 
-const ago = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
+export const ago = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
 
 const pullRequest = (repository: string, number: number, title: string, createdAt: string) => ({
   repository,
@@ -12,6 +12,7 @@ const pullRequest = (repository: string, number: number, title: string, createdA
 
 /** Invented pull requests, including texts that are hard to display. */
 export const testSnapshot: Snapshot = {
+  collectedAt: ago(0.5),
   pullRequests: [
     pullRequest('octo-org/tools', 7, 'Add a list of open pull requests', ago(47.5)),
     pullRequest('octo-org/tools', 12, 'Fix typo', ago(1.5)),
