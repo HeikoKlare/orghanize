@@ -1,6 +1,7 @@
 import { snapshotSchema } from '@orghanize/core';
-import { Banner, Blankslate } from '@primer/react/experimental';
+import { Banner } from '@primer/react';
 import { useQuery } from '@tanstack/react-query';
+import styles from './Overview.module.css';
 import { PullRequestTable } from './PullRequestTable.tsx';
 
 async function loadSnapshot() {
@@ -18,11 +19,7 @@ export function Overview() {
   });
 
   if (data?.pullRequests.length === 0) {
-    return (
-      <Blankslate>
-        <Blankslate.Heading>No open pull requests</Blankslate.Heading>
-      </Blankslate>
-    );
+    return <p className={styles.empty}>No open pull requests</p>;
   }
   if (data) {
     return <PullRequestTable pullRequests={data.pullRequests} now={new Date(dataUpdatedAt)} />;
