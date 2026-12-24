@@ -1,0 +1,103 @@
+# Running the server on the NAS
+
+A trial (#43) with invented data, written for a Synology DS923+ with DSM 7. The decision
+about hosting is still open (ADR 0003).
+
+| Installation | Changes with | On the NAS | Address in the VPN |
+|---|---|---|---|
+| Staging | every merge to `main` | port 8081, folder `staging` | `https://<nas>.<tailnet>.ts.net:8443` |
+| Production | every release named like `v1.2.3` | port 8080, folder `production` | `https://<nas>.<tailnet>.ts.net` |
+
+The NAS asks for new versions every five minutes. GitHub never connects to the NAS, and
+the ports can only be reached from the NAS itself and through the VPN.
+
+## One-time setup
+
+Needs a computer, except for step 5.
+
+### 1. Files
+
+1. Install **Container Manager** from the Package Center. It creates the shared folder `docker`.
+2. Download `compose.yaml`, `update.sh`, `backup.sh` and `restore.sh` from this folder on GitHub.
+3. In File Station, create the folder `docker/orghanize` and upload the four files into it.
+
+### 2. Access to the images
+
+1. [Create a classic token](https://github.com/settings/tokens/new?scopes=read:packages&description=orGHanize%20NAS)
+   with only the scope `read:packages`. The registry does not accept fine-grained tokens.
+   Give it an expiry date and note it in your calendar.
+2. In DSM, turn on SSH under **Control Panel > Terminal & SNMP**.
+3. Connect with `ssh <DSM admin>@<address of the NAS>` and run:
+
+   ```
+   sudo -i
+   docker login ghcr.io -u HeikoKlare
+   ```
+
+   Paste the token when asked for the password; it stays invisible. Docker stores it
+   unencrypted in `/root/.docker/config.json`, which only administrators can read.
+4. Start staging, still in the same window:
+
+   ```
+   sh /volume1/docker/orghanize/update.sh
+   ```
+
+   Until there is a first release, it reports an error for production. That is expected.
+
+### 3. Updates and backups
+
+In **Control Panel > Task Scheduler**, create two tasks with **Create > Scheduled Task >
+User-defined script**, both with the user **root**:
+
+| Task | Schedule | Script |
+|---|---|---|
+| orGHanize update | daily, repeated every 5 minutes, all day | `sh /volume1/docker/orghanize/update.sh` |
+| orGHanize backup | daily at 03:10 | `sh /volume1/docker/orghanize/backup.sh` |
+
+Select the update task and choose **Run** once to try it. Emails about abnormal ends are
+useful for the backup; for the update, turn them on only after the first release.
+
+The backups lie in `staging/backup` and `production/backup`, one file per weekday, where 0
+is Sunday. They are on the same disks, so include `docker/orghanize` in the backup of the
+NAS, for example with Hyper Backup.
+
+### 4. VPN on the NAS
+
+1. Install **Tailscale** from the Package Center and sign in.
+2. In the [Tailscale console](https://login.tailscale.com/admin/machines), give the NAS a
+   neutral name: names of machines with HTTPS are published in a public list of
+   certificates. Then disable its key expiry, or it drops out after 180 days.
+3. In the SSH window, as root:
+
+   ```
+   tailscale serve --bg --https=443 8080
+   tailscale serve --bg --https=8443 8081
+   tailscale serve status
+   ```
+
+   The first command may show a link to turn on HTTPS. If `tailscale` is not found, use
+   `/var/packages/Tailscale/target/bin/tailscale`. Never use `tailscale funnel`: it would
+   open the page to the internet.
+4. Turn SSH off again.
+
+### 5. VPN on the phone
+
+Install the Tailscale app, sign in with the same account and open the address from the
+table above.
+
+## Daily use
+
+- **Release:** create a release on GitHub with a new tag like `v0.0.1` on `main`. The page
+  shows the commit; the release on GitHub shows the same one.
+- **Go back to an earlier release:** create the file `docker/orghanize/.env` with the line
+  `PRODUCTION_TAG=v0.0.1` and run the update task. Delete the file to follow releases again.
+  For staging, use `STAGING_TAG=sha-<full commit>`.
+- **Restore a backup,** here production from Monday, by SSH as root. The replaced data is
+  kept as `before-restore.db`:
+
+  ```
+  sh /volume1/docker/orghanize/restore.sh production 1
+  ```
+
+- **Updates stop arriving:** choose the task and **Action > View Result**. The usual reason
+  is an expired token; repeat step 2. The server keeps running meanwhile.
