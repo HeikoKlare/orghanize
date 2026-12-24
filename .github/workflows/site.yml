@@ -5,6 +5,8 @@ name: site
 on:
   push:
     branches: [main]
+  schedule: # refreshes the list during the day, in UTC. Not at minute 0, when GitHub is busiest
+    - cron: '17 5-20 * * *'
   workflow_dispatch: # refreshes the list on demand
   pull_request:
     types: [opened, reopened, synchronize]

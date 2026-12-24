@@ -53,6 +53,8 @@ export async function fetchOpenPullRequests(login: string, token: string): Promi
     },
   });
   const pullRequests: PullRequest[] = [];
+  let found = 0;
+  let received = 0;
   let cursor: string | null = null;
   do {
     const response: unknown = await authorizedGraphql(query, { searchQuery, cursor });
@@ -65,6 +67,9 @@ export async function fetchOpenPullRequests(login: string, token: string): Promi
     if (pageInfo.hasNextPage && !pageInfo.endCursor) {
       throw new Error('GitHub announced a next page of pull requests, but not how to get it.');
     }
+    // The number changes if a pull request is opened or closed in the meantime.
+    found = Math.max(found, issueCount);
+    received += nodes.length;
     for (const { repository, ...pullRequest } of nodes) {
       // The search already asks for public ones only. The result gets published, so check again.
       if (repository.visibility !== 'PUBLIC') continue;
@@ -72,5 +77,8 @@ export async function fetchOpenPullRequests(login: string, token: string): Promi
     }
     cursor = pageInfo.hasNextPage ? pageInfo.endCursor : null;
   } while (cursor);
+  if (received < found) {
+    throw new Error(`GitHub returned only ${String(received)} of ${String(found)} pull requests.`);
+  }
   return pullRequests;
 }

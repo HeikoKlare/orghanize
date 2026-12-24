@@ -95,6 +95,18 @@ test('fails instead of returning a part if GitHub has more results than it hands
   await expect(fetchOpenPullRequests('octocat', 'test-token')).rejects.toThrow('1001');
 });
 
+test('fails if GitHub returns fewer results than it found', async () => {
+  respondWith([[node(1), node(2)], [node(3)]], 4);
+
+  await expect(fetchOpenPullRequests('octocat', 'test-token')).rejects.toThrow('3 of 4');
+});
+
+test('accepts a pull request that is opened during the collection', async () => {
+  respondWith([[node(1), node(2)], [node(3)]], 2);
+
+  expect(await fetchOpenPullRequests('octocat', 'test-token')).toHaveLength(3);
+});
+
 test('fails if GitHub withholds a result', async () => {
   respondWith([[node(1), null]]);
 
