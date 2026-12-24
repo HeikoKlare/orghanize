@@ -9,6 +9,7 @@ npm ci
 npx playwright install chromium   # once, unless a browser is already installed
 npm run dev                       # start the app
 npm run check                     # format, lint, types, tests; CI also runs security scans
+npm run check:container           # tests the server's image, needs Docker
 npm run format                    # fix formatting
 ```
 

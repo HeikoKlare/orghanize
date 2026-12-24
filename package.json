@@ -20,7 +20,8 @@
     "check:lint": "eslint . --max-warnings 0",
     "check:types": "tsc -p . && npm exec --workspaces -- tsc -p .",
     "check:unused": "knip",
-    "check:unit": "vitest run",
+    "check:unit": "vitest run --project unit",
+    "check:container": "vitest run --project container",
     "check:scripts": "bash scripts/owner-gate.test.sh",
     "check:browser": "npm run build && playwright test"
   },
@@ -43,6 +44,7 @@
     "knip": "^6.57.0",
     "msw": "^3.0.13",
     "prettier": "^3.10.3",
+    "testcontainers": "^12.2.3",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.77.0",
     "vitest": "^5.1.2"

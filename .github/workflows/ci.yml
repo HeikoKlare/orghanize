@@ -30,7 +30,7 @@ jobs:
       - run: npm run check
       - name: Container of the server
         if: ${{ !cancelled() }}
-        run: scripts/container.test.sh
+        run: npm run check:container
       - name: Size of the PR
         if: ${{ !cancelled() }}
         run: |

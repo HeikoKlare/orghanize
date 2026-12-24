@@ -1,12 +1,6 @@
 name: image
 
 # Publishes the server as a private container image. Never runs for PRs.
-#
-# Every commit on main gets one image with a tag that never changes: sha-<commit>.
-# The other tags only point to one of these images:
-#   staging     the latest commit on main, moves with every merge
-#   production  the latest release, moves with every release
-#   v1.2.3      the image of that release, stays
 on:
   push:
     branches: [main]
@@ -15,18 +9,11 @@ on:
 
 permissions: {}
 
-# Releases one after the other, but every commit on main gets its image.
 concurrency:
-  group: image-${{ github.event_name == 'push' && github.sha || 'release' }}
-
-# Available in all steps below as $IMAGE and $BUILT.
-env:
-  IMAGE: ghcr.io/heikoklare/orghanize
-  BUILT: ghcr.io/heikoklare/orghanize:sha-${{ github.sha }}
+  group: image-${{ github.event_name }}
 
 jobs:
-  staging:
-    if: github.event_name == 'push'
+  publish:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -36,54 +23,27 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: scripts/container.test.sh
-      - run: docker build --build-arg "VERSION=${GITHUB_SHA::7}" -t "$BUILT" apps/server
-      - name: Log in to the registry
-        env:
-          TOKEN: ${{ github.token }}
-        run: docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
-      - run: docker push "$BUILT"
-      - name: Tag it as staging, unless main has moved on
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
-          if [[ $latest == "$GITHUB_SHA" ]]; then
-            docker buildx imagetools create -t "$IMAGE:staging" "$BUILT"
-          else
-            echo "::notice::Staging is left to the newer commit $latest."
-          fi
-
-  production:
-    if: github.event_name == 'release'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      packages: write
-    steps:
-      - name: Log in to the registry
-        env:
-          TOKEN: ${{ github.token }}
-        run: docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
-      - name: Check the name of the release
-        env:
-          RELEASE: ${{ github.event.release.tag_name }}
-        run: |
-          if [[ ! $RELEASE =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::Name the release like v1.2.3, not $RELEASE."
-            exit 1
-          fi
-      # If the release follows right after the merge, the staging job is still building.
-      # A commit that was never on main has no image, so this fails after five minutes.
-      - name: Wait until the image of this commit exists
-        run: |
-          for _ in {1..20}; do
-            docker buildx imagetools inspect "$BUILT" && exit
-            sleep 15
-          done
-          echo "::error::There is no image of commit $GITHUB_SHA. Is it on main?"
-          exit 1
-      - name: Tag it as production
-        env:
-          RELEASE: ${{ github.event.release.tag_name }}
-        run: docker buildx imagetools create -t "$IMAGE:$RELEASE" -t "$IMAGE:production" "$BUILT"
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      # staging and production move to the newest image. The others stay, to go back to them.
+      # The tag with the highest priority is the version that the page shows.
+      - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        id: meta
+        with:
+          images: ghcr.io/heikoklare/orghanize
+          flavor: latest=false
+          tags: |
+            type=raw,value=staging,enable=${{ github.event_name == 'push' }}
+            type=sha,priority=300,enable=${{ github.event_name == 'push' }}
+            type=raw,value=production,enable=${{ github.event_name == 'release' }}
+            type=ref,event=tag
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: apps/server
+          build-args: VERSION=${{ steps.meta.outputs.version }}
+          labels: ${{ steps.meta.outputs.labels }}
+          tags: ${{ steps.meta.outputs.tags }}
+          push: true
