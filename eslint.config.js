@@ -116,6 +116,19 @@ export default defineConfig(
   {
     files: ['apps/web/**/*.{ts,tsx,jsx}'],
     extends: [jsxA11y.flatConfigs.strict, reactHooks.configs.flat.recommended],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@primer/react/*'],
+              message: 'Use the stable components from @primer/react.',
+            },
+          ],
+        },
+      ],
+    },
   },
   {
     // Text from GitHub is untrusted, so nothing may bypass React's escaping.

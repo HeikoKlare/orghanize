@@ -9,6 +9,10 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@orghanize/core": "^0.0.0",
+    "@primer/primitives": "^11.10.1",
+    "@primer/react": "^38.50.0",
+    "@tanstack/react-query": "^5.108.9",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
