@@ -59,11 +59,9 @@ test('shows title, number, repository and ages, linked to GitHub', async () => {
   expect(within(row).getByText('octo-org/tools')).toBeTruthy();
   const cells = within(row).getAllByRole('cell');
   expect(cells.slice(2).map((cell) => cell.textContent)).toEqual(['4 days', '2 days']);
-  const headings = screen.getAllByRole('columnheader');
-  expect(headings.slice(2).map((heading) => heading.textContent)).toEqual([
-    'Open since',
-    'Ready since',
-  ]);
+  const headings = screen.getAllByRole('columnheader').map((heading) => heading.textContent);
+  expect(headings[2]).toContain('Open since');
+  expect(headings[3]).toContain('Ready since');
 });
 
 test('shows "Draft" instead of how long a draft has been ready', async () => {
@@ -117,6 +115,61 @@ test('shows the pull request first that has been ready longest, and drafts last'
     'Change 3 #3',
     'Change 1 #1',
   ]);
+});
+
+const shownNumbers = async () =>
+  (await findRows()).map((row) =>
+    Number(/#(\d+)$/.exec(within(row).getByRole('link').textContent)?.[1]),
+  );
+
+test.each([
+  ['Pull request', 'ascending', [2, 3, 1, 4]],
+  ['Repository', 'ascending', [3, 1, 4, 2]],
+  ['Open since', 'descending', [3, 1, 4, 2]],
+  ['Ready since', 'descending', [1, 2, 4, 3]],
+])('sorts by "%s", first %s and then the other way round', async (heading, first, numbers) => {
+  serve([
+    { ...pullRequest(1, 300, 200), title: 'beta', repository: 'octo-org/b' },
+    { ...pullRequest(2, 100, 90), title: 'Alpha', repository: 'octo-org/c' },
+    { ...pullRequest(3, 400, 10), title: 'Alpine', repository: 'octo-org/A' },
+    { ...pullRequest(4, 200, 50), title: 'Gamma', repository: 'octo-org/b' },
+  ]);
+  render(<App />);
+  await findRows();
+  // Sorted by something else first, as one of the columns is the default.
+  fireEvent.click(
+    screen.getByRole('button', { name: heading === 'Repository' ? 'Open since' : 'Repository' }),
+  );
+
+  const button = screen.getByRole('button', { name: heading });
+  const column = screen.getByRole('columnheader', { name: heading });
+  expect(column.getAttribute('aria-sort')).toBeNull();
+
+  fireEvent.click(button);
+  expect(await shownNumbers()).toEqual(numbers);
+  expect(column.getAttribute('aria-sort')).toBe(first);
+
+  fireEvent.click(button);
+  // Pull requests 1 and 4 share a repository, so they stay oldest first.
+  const reversed = heading === 'Repository' ? [2, 1, 4, 3] : numbers.toReversed();
+  expect(await shownNumbers()).toEqual(reversed);
+  expect(column.getAttribute('aria-sort')).toBe(first === 'ascending' ? 'descending' : 'ascending');
+});
+
+test('keeps drafts last if those ready for the shortest time come first', async () => {
+  serve([
+    pullRequest(1, 300, null),
+    pullRequest(2, 200, 5),
+    pullRequest(3, 400, null),
+    pullRequest(4, 100),
+  ]);
+  render(<App />);
+  await findRows();
+  const column = screen.getByRole('columnheader', { name: 'Ready since' });
+  expect(column.getAttribute('aria-sort')).toBe('descending');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Ready since' }));
+  expect(await shownNumbers()).toEqual([2, 4, 3, 1]);
 });
 
 test('says so if there is no open pull request', async () => {
