@@ -22,17 +22,24 @@ function node(number: number, visibility = 'PUBLIC') {
     title: `Change ${String(number)}`,
     url: `https://github.com/octo-org/tools/pull/${String(number)}`,
     createdAt: '2026-12-01T12:00:00Z',
+    isDraft: false,
+    timelineItems: { nodes: [] as { createdAt: string }[] },
     repository: { nameWithOwner: 'octo-org/tools', visibility },
   };
 }
 
+interface GraphqlRequest {
+  query: string;
+  variables: Record<string, unknown>;
+}
+
 /** Answers with one page after the other and records what was asked. */
 function respondWith(pages: unknown[][], issueCount = pages.flat().length) {
-  const requests: { variables: Record<string, unknown>; authorization: string | null }[] = [];
+  const requests: (GraphqlRequest & { authorization: string | null })[] = [];
   server.use(
-    http.post<never, { variables: Record<string, unknown> }>(endpoint, async ({ request }) => {
-      const { variables } = await request.json();
-      requests.push({ variables, authorization: request.headers.get('authorization') });
+    http.post<never, GraphqlRequest>(endpoint, async ({ request }) => {
+      const { query, variables } = await request.json();
+      requests.push({ query, variables, authorization: request.headers.get('authorization') });
       const index = variables.cursor ? Number(variables.cursor) : 0;
       const hasNextPage = index + 1 < pages.length;
       const pageInfo = { hasNextPage, endCursor: String(index + 1) };
@@ -52,8 +59,32 @@ test('maps a pull request to the data model', async () => {
       url: 'https://github.com/octo-org/tools/pull/7',
       repository: 'octo-org/tools',
       createdAt: '2026-12-01T12:00:00Z',
+      readySince: '2026-12-01T12:00:00Z',
     },
   ]);
+});
+
+const switchedToReady = { nodes: [{ createdAt: '2026-12-05T12:00:00Z' }] };
+
+test.each([
+  ['its creation if it never was a draft', {}, '2026-12-01T12:00:00Z'],
+  ['its switch from draft to ready', { timelineItems: switchedToReady }, '2026-12-05T12:00:00Z'],
+  ['never if it is a draft', { isDraft: true }, null],
+  ['never if it became a draft again', { isDraft: true, timelineItems: switchedToReady }, null],
+])('a pull request is ready since %s', async (_, change, readySince) => {
+  respondWith([[{ ...node(7), ...change }]]);
+
+  const [pullRequest] = await fetchOpenPullRequests('octocat', 'test-token');
+
+  expect(pullRequest?.readySince).toBe(readySince);
+});
+
+test('asks only for the latest switch from draft to ready', async () => {
+  const requests = respondWith([[]]);
+
+  await fetchOpenPullRequests('octocat', 'test-token');
+
+  expect(requests[0]?.query).toContain('timelineItems(itemTypes: READY_FOR_REVIEW_EVENT, last: 1)');
 });
 
 test('collects all pages of results', async () => {

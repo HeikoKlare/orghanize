@@ -6,13 +6,15 @@ import { App } from './App.tsx';
 
 const hour = 60 * 60 * 1000;
 
-function pullRequest(number: number, hoursOpen: number) {
+function pullRequest(number: number, hoursOpen: number, hoursReady: number | null = hoursOpen) {
+  const ago = (hours: number) => new Date(Date.now() - hours * hour).toISOString();
   return {
     number,
     title: `Change ${String(number)}`,
     url: `https://github.com/octo-org/tools/pull/${String(number)}`,
     repository: 'octo-org/tools',
-    createdAt: new Date(Date.now() - hoursOpen * hour).toISOString(),
+    createdAt: ago(hoursOpen),
+    readySince: hoursReady === null ? null : ago(hoursReady),
   };
 }
 
@@ -46,8 +48,8 @@ test('shows the app name as the page heading', () => {
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('orGHanize');
 });
 
-test('shows title, number, repository and age, linked to GitHub', async () => {
-  serve([pullRequest(7, 49)]);
+test('shows title, number, repository and ages, linked to GitHub', async () => {
+  serve([pullRequest(7, 100, 49)]);
   render(<App />);
 
   const [row] = await findRows();
@@ -55,17 +57,33 @@ test('shows title, number, repository and age, linked to GitHub', async () => {
   const link = within(row).getByRole('link', { name: 'Change 7 #7' });
   expect(link.getAttribute('href')).toBe('https://github.com/octo-org/tools/pull/7');
   expect(within(row).getByText('octo-org/tools')).toBeTruthy();
-  expect(within(row).getByRole('button', { name: '2 days' })).toBeTruthy();
+  const cells = within(row).getAllByRole('cell');
+  expect(cells.slice(2).map((cell) => cell.textContent)).toEqual(['4 days', '2 days']);
+  const headings = screen.getAllByRole('columnheader');
+  expect(headings.slice(2).map((heading) => heading.textContent)).toEqual([
+    'Open since',
+    'Ready since',
+  ]);
+});
+
+test('shows "Draft" instead of how long a draft has been ready', async () => {
+  serve([pullRequest(7, 100, null)]);
+  render(<App />);
+
+  const [row] = await findRows();
+  if (!row) throw new Error('No row');
+  const cells = within(row).getAllByRole('cell');
+  expect(cells.slice(2).map((cell) => cell.textContent)).toEqual(['4 days', 'Draft']);
 });
 
 test('shows ages under 48 hours in hours', async () => {
-  serve([pullRequest(7, 47)]);
+  serve([pullRequest(7, 100, 47)]);
   render(<App />);
   expect(await screen.findByRole('button', { name: '47 hours' })).toBeTruthy();
 });
 
 test('shows the exact date on hover, and on tap until the next tap', async () => {
-  serve([{ ...pullRequest(7, 0), createdAt: '2026-03-05T12:00:00Z' }]);
+  serve([{ ...pullRequest(7, 0, null), createdAt: '2026-03-05T12:00:00Z' }]);
   render(<App />);
 
   const age = await screen.findByRole('button', { name: /days$/ });
@@ -81,12 +99,24 @@ test('shows the exact date on hover, and on tap until the next tap', async () =>
   expect(screen.queryByText(/Mar 5, 2026/)).toBeNull();
 });
 
-test('shows the oldest pull request first', async () => {
-  serve([pullRequest(1, 5), pullRequest(2, 100), pullRequest(3, 50)]);
+test('shows the pull request first that has been ready longest, and drafts last', async () => {
+  serve([
+    pullRequest(1, 300, null),
+    pullRequest(2, 200, 5),
+    pullRequest(3, 400, null),
+    pullRequest(4, 100),
+    pullRequest(5, 500, 50),
+  ]);
   render(<App />);
 
   const links = (await findRows()).map((row) => within(row).getByRole('link').textContent);
-  expect(links).toEqual(['Change 2 #2', 'Change 3 #3', 'Change 1 #1']);
+  expect(links).toEqual([
+    'Change 4 #4',
+    'Change 5 #5',
+    'Change 2 #2',
+    'Change 3 #3',
+    'Change 1 #1',
+  ]);
 });
 
 test('says so if there is no open pull request', async () => {

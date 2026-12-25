@@ -2,25 +2,33 @@ import type { Snapshot } from '@orghanize/core';
 
 export const ago = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
 
-const pullRequest = (repository: string, number: number, title: string, createdAt: string) => ({
+const pullRequest = (
+  repository: string,
+  number: number,
+  title: string,
+  createdAt: string,
+  readySince: string | null = createdAt,
+) => ({
   repository,
   number,
   title,
   url: `https://github.com/${repository}/pull/${String(number)}`,
   createdAt,
+  readySince,
 });
 
 /** Invented pull requests, including texts that are hard to display. */
 export const testSnapshot: Snapshot = {
   collectedAt: ago(0.5),
   pullRequests: [
-    pullRequest('octo-org/tools', 7, 'Add a list of open pull requests', ago(47.5)),
-    pullRequest('octo-org/tools', 12, 'Fix typo', ago(1.5)),
+    pullRequest('octo-org/tools', 7, 'Add a list of open pull requests', ago(47.5), ago(3.5)),
+    pullRequest('octo-org/tools', 12, 'Fix typo', ago(1.5), null),
     pullRequest(
       'an-organization-with-a-long-name/a-repository.with.an.even.longer.name-and-more',
       123456,
       'Replace AbstractSingletonProxyFactoryBeanConfigurationInitializerRegistrationStrategy',
       ago(400 * 24),
+      ago(120 * 24),
     ),
     pullRequest(
       'octocat/hello-world',

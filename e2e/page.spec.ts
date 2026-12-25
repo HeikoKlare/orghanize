@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test as base, type Page } from '@playwright/test';
+import { expect, test as base, type Locator, type Page } from '@playwright/test';
 import { ago, testSnapshot } from './snapshot.ts';
 
 /** Fails every test in which the page reports an error, such as a blocked script or style. */
@@ -27,6 +27,14 @@ async function open(page: Page, snapshot: unknown = testSnapshot) {
   await page.goto('./');
 }
 
+/** Finds the cell by its column heading, so that tests do not depend on the order of columns. */
+async function cellIn(row: Locator, heading: string) {
+  await expect(row).toBeVisible();
+  const headings = await row.page().getByRole('columnheader').allTextContents();
+  expect(headings).toContain(heading);
+  return row.getByRole('cell').nth(headings.indexOf(heading));
+}
+
 async function expectNoSidewaysScrolling(page: Page) {
   const { scrollWidth, clientWidth } = await page.evaluate(() => {
     const { scrollWidth, clientWidth } = document.documentElement;
@@ -48,7 +56,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
 }
 
-test('each entry links to GitHub and shows the repository and the age', async ({ page }) => {
+test('each entry links to GitHub and shows the repository and the ages', async ({ page }) => {
   await open(page);
 
   const row = page.getByRole('row').filter({ hasText: 'Add a list of open pull requests' });
@@ -60,17 +68,40 @@ test('each entry links to GitHub and shows the repository and the age', async ({
     'Add a list of open pull requests #7',
     'octo-org/tools',
     '47 hours',
+    '3 hours',
   ]);
+});
+
+test('the entry that has been ready longest comes first and drafts come last', async ({ page }) => {
+  await open(page);
+
+  const rows = page.getByRole('row');
+  await expect(rows.nth(1)).toContainText('#1347');
+  await expect(rows.nth(2)).toContainText('#123456');
+  await expect(rows.last()).toContainText('#12');
+  await expect(rows.last()).toContainText('Draft');
 });
 
 test('the exact date can be opened with a tap or the keyboard', async ({ page, hasTouch }) => {
   await open(page);
 
   const row = page.getByRole('row').filter({ hasText: '#1347' });
-  const age = row.getByRole('button');
+  const cell = await cellIn(row, 'Open since');
+  const age = cell.getByRole('button');
   if (hasTouch) await age.tap();
   else await age.press('Enter');
-  await expect(row.getByText('Mar 5, 2026')).toBeVisible();
+  await expect(cell.getByText('Mar 5, 2026')).toBeVisible();
+});
+
+test('both ages are labelled where the column headings are hidden', async ({ page }) => {
+  await open(page);
+
+  const isPhone = page.viewportSize()?.width === 360;
+  for (const heading of ['Open since', 'Ready since']) {
+    const cell = await cellIn(page.getByRole('row').nth(1), heading);
+    const label = isPhone ? `"${heading} "` : 'none';
+    await expect(cell).toHaveCSS('content', label, { pseudo: 'before' });
+  }
 });
 
 test('the page says so if there is no open pull request', async ({ page }) => {

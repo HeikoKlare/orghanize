@@ -31,7 +31,7 @@
   min-width: 11rem;
 }
 
-/* On a phone each pull request becomes a block: title first, repository and age below. */
+/* On a phone each pull request becomes a block: title, repository, then both ages. */
 @media (max-width: 767px) {
   .table,
   .table tbody {
@@ -49,7 +49,7 @@
 
   .table tbody tr {
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: 1fr 1fr;
     column-gap: var(--base-size-16);
     padding: var(--base-size-12) 0;
     border-bottom: 1px solid var(--borderColor-muted);
@@ -60,12 +60,19 @@
     border-bottom: 0;
   }
 
-  .table .title {
+  .table .title,
+  .table .repository {
     grid-column: 1 / -1;
   }
 
   .table .age {
     min-width: 0;
-    text-align: right;
+  }
+
+  /* Replaces the hidden column heading, also for screen readers that ignore it in this layout. */
+  .table .age::before {
+    content: attr(data-label) ' ';
+    color: var(--fgColor-muted);
+    font-size: var(--text-body-size-small);
   }
 }
