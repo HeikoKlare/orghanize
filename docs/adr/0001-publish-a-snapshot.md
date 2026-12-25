@@ -9,8 +9,8 @@ a Pages site is readable by every visitor, wherever it is hidden in the code.
 workflow automatically, and publishes only the result. No token is created, stored
 or shipped, so the site needs no sign-in.
 
-**Consequences.** Data is up to an hour old during the day and older overnight. The
-site can only show public data. The same model later accepts live data.
+**Consequences.** Data is only as current as the last collection. The site can only show
+public data. The same model later accepts live data.
 
 **Rejected.** A sign-in in front of the site: GitHub Pages runs no server code to
 check it, and GitHub's sign-in flow needs a secret kept on a server.

@@ -130,8 +130,9 @@ public before anyone has reviewed the PR.
 ## Actions budget
 
 GitHub Pro includes 3,000 minutes per month for private repositories, and each job
-is rounded up to full minutes. A collection every 30 minutes around the clock is
-1,440 runs per month, so at least half the budget. The MVP therefore collects
-hourly from 05:00 to 20:00 UTC (about 480 runs), plus on every release and on demand.
+is rounded up to full minutes. A refresh takes up to five: two jobs of the `site` workflow
+and three of GitHub's own Pages deployment, if GitHub bills those. Every hour during the
+day would need up to 2,400 minutes per month. The MVP therefore collects every 12 hours, at
+05:17 and 17:17 UTC, which needs up to 300, plus on every release and on demand.
 Checks, security scans and the preview take about five more minutes per push to a PR. Set
 a spending limit so that exceeding the budget stops jobs instead of costing money.
