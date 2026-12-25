@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test as base, type Page } from '@playwright/test';
+import { expect, test as base, type Locator, type Page } from '@playwright/test';
 import { ago, testSnapshot } from './snapshot.ts';
 
 /** Fails every test in which the page reports an error, such as a blocked script or style. */
@@ -25,6 +25,14 @@ async function open(page: Page, snapshot: unknown = testSnapshot) {
     (route) => route.fulfill({ json: snapshot }),
   );
   await page.goto('./');
+}
+
+/** Finds the cell by its column heading, so that tests do not depend on the order of columns. */
+async function cellIn(row: Locator, heading: string) {
+  await expect(row).toBeVisible();
+  const headings = await row.page().getByRole('columnheader').allTextContents();
+  expect(headings).toContain(heading);
+  return row.getByRole('cell').nth(headings.indexOf(heading));
 }
 
 async function expectNoSidewaysScrolling(page: Page) {
@@ -78,20 +86,22 @@ test('the exact date can be opened with a tap or the keyboard', async ({ page, h
   await open(page);
 
   const row = page.getByRole('row').filter({ hasText: '#1347' });
-  const age = row.getByRole('button').first();
+  const cell = await cellIn(row, 'Open since');
+  const age = cell.getByRole('button');
   if (hasTouch) await age.tap();
   else await age.press('Enter');
-  await expect(row.getByText('Mar 5, 2026')).toBeVisible();
+  await expect(cell.getByText('Mar 5, 2026')).toBeVisible();
 });
 
 test('both ages are labelled where the column headings are hidden', async ({ page }) => {
   await open(page);
 
   const isPhone = page.viewportSize()?.width === 360;
-  const cells = page.getByRole('row').nth(1).getByRole('cell');
-  const before = { pseudo: 'before' } as const;
-  await expect(cells.nth(2)).toHaveCSS('content', isPhone ? '"Open since "' : 'none', before);
-  await expect(cells.nth(3)).toHaveCSS('content', isPhone ? '"Ready since "' : 'none', before);
+  for (const heading of ['Open since', 'Ready since']) {
+    const cell = await cellIn(page.getByRole('row').nth(1), heading);
+    const label = isPhone ? `"${heading} "` : 'none';
+    await expect(cell).toHaveCSS('content', label, { pseudo: 'before' });
+  }
 });
 
 test('the page says so if there is no open pull request', async ({ page }) => {
