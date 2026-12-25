@@ -39,6 +39,13 @@ function serve(pullRequests: PullRequest[], hoursSinceCollection = 0) {
 /** The rows of the table without the header. */
 const findRows = async () => (await screen.findAllByRole('row')).slice(1);
 
+/** The text below a column heading, wherever that column is. */
+function textIn(row: HTMLElement, heading: string) {
+  const headings = screen.getAllByRole('columnheader');
+  const index = headings.indexOf(screen.getByRole('columnheader', { name: heading }));
+  return within(row).getAllByRole('cell')[index]?.textContent;
+}
+
 /** The only place that knows the wording, so that a new one cannot hide a wrong warning. */
 const queryOldDataWarning = () => screen.queryByText(/24 hours old/);
 
@@ -56,12 +63,9 @@ test('shows title, number, repository and ages, linked to GitHub', async () => {
   if (!row) throw new Error('No row');
   const link = within(row).getByRole('link', { name: 'Change 7 #7' });
   expect(link.getAttribute('href')).toBe('https://github.com/octo-org/tools/pull/7');
-  expect(within(row).getByText('octo-org/tools')).toBeTruthy();
-  const cells = within(row).getAllByRole('cell');
-  expect(cells.slice(2).map((cell) => cell.textContent)).toEqual(['4 days', '2 days']);
-  const headings = screen.getAllByRole('columnheader').map((heading) => heading.textContent);
-  expect(headings[2]).toContain('Open since');
-  expect(headings[3]).toContain('Ready since');
+  expect(textIn(row, 'Repository')).toBe('octo-org/tools');
+  expect(textIn(row, 'Open since')).toBe('4 days');
+  expect(textIn(row, 'Ready since')).toBe('2 days');
 });
 
 test('shows "Draft" instead of how long a draft has been ready', async () => {
@@ -70,8 +74,8 @@ test('shows "Draft" instead of how long a draft has been ready', async () => {
 
   const [row] = await findRows();
   if (!row) throw new Error('No row');
-  const cells = within(row).getAllByRole('cell');
-  expect(cells.slice(2).map((cell) => cell.textContent)).toEqual(['4 days', 'Draft']);
+  expect(textIn(row, 'Open since')).toBe('4 days');
+  expect(textIn(row, 'Ready since')).toBe('Draft');
 });
 
 test('shows ages under 48 hours in hours', async () => {

@@ -66,12 +66,9 @@ test('each entry links to GitHub and shows the repository and the ages', async (
     'href',
     'https://github.com/octo-org/tools/pull/7',
   );
-  await expect(row.getByRole('cell')).toHaveText([
-    'Add a list of open pull requests #7',
-    'octo-org/tools',
-    '47 hours',
-    '3 hours',
-  ]);
+  await expect(await cellIn(row, 'Repository')).toHaveText('octo-org/tools');
+  await expect(await cellIn(row, 'Open since')).toHaveText('47 hours');
+  await expect(await cellIn(row, 'Ready since')).toHaveText('3 hours');
 });
 
 test('the entry that has been ready longest comes first and drafts come last', async ({ page }) => {
