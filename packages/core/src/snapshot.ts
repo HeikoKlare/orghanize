@@ -11,7 +11,10 @@ const pullRequestSchema = z.object({
 });
 
 /** The contract between whoever collects the data and the web app. */
-export const snapshotSchema = z.object({ pullRequests: z.array(pullRequestSchema) });
+export const snapshotSchema = z.object({
+  collectedAt: z.iso.datetime(),
+  pullRequests: z.array(pullRequestSchema),
+});
 
 export type PullRequest = z.infer<typeof pullRequestSchema>;
 export type Snapshot = z.infer<typeof snapshotSchema>;

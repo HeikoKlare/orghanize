@@ -40,7 +40,8 @@ Ages under 48 hours are shown in hours, others in days. The two-day waiting rule
 common in open source therefore stays readable to the hour.
 
 The page shows when its data was collected, and warns when that is more than 24
-hours ago.
+hours ago. Until a backend loads the data live, a link next to that time leads to the
+GitHub workflow where people with access to the repository can refresh the list.
 
 **Ready since.** The time of the latest "ready for review" event. If there is none
 and the PR is not a draft, the creation time.

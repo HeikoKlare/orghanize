@@ -1,8 +1,10 @@
 import { snapshotSchema } from '@orghanize/core';
 import { Banner } from '@primer/react';
 import { useQuery } from '@tanstack/react-query';
+import { Freshness } from './Freshness.tsx';
 import styles from './Overview.module.css';
 import { PullRequestTable } from './PullRequestTable.tsx';
+import { useNow } from './use-now.ts';
 
 async function loadSnapshot() {
   // GitHub Pages lets browsers reuse files for ten minutes, which would hide a refresh.
@@ -12,17 +14,24 @@ async function loadSnapshot() {
 }
 
 export function Overview() {
-  const { data, isError, dataUpdatedAt } = useQuery({
+  const now = useNow();
+  const { data, isError } = useQuery({
     queryKey: ['snapshot'],
     queryFn: loadSnapshot,
     retry: false,
   });
 
-  if (data?.pullRequests.length === 0) {
-    return <p className={styles.empty}>No open pull requests</p>;
-  }
   if (data) {
-    return <PullRequestTable pullRequests={data.pullRequests} now={new Date(dataUpdatedAt)} />;
+    return (
+      <>
+        <Freshness collectedAt={new Date(data.collectedAt)} now={now} />
+        {data.pullRequests.length === 0 ? (
+          <p className={styles.empty}>No open pull requests</p>
+        ) : (
+          <PullRequestTable pullRequests={data.pullRequests} now={now} />
+        )}
+      </>
+    );
   }
   if (isError) {
     return (

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { formatAge } from './age.ts';
+import { formatAge, isOutdated } from './age.ts';
 
 const since = new Date('2026-12-01T12:00:00Z');
 const minutes = (count: number) => new Date(since.getTime() + count * 60_000);
@@ -22,4 +22,14 @@ test.each([
 
 test('a clock that is behind does not lead to a negative age', () => {
   expect(formatAge(since, minutes(-90))).toBe('0 hours');
+});
+
+test.each([
+  [0, false],
+  [24 * 60, false],
+  [24 * 60 + 1, true],
+  [72 * 60, true],
+  [-90, false],
+])('data collected %i minutes ago is outdated: %s', (count, outdated) => {
+  expect(isOutdated(since, minutes(count))).toBe(outdated);
 });
