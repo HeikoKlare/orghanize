@@ -84,6 +84,16 @@ test('the exact date can be opened with a tap or the keyboard', async ({ page, h
   await expect(row.getByText('Mar 5, 2026')).toBeVisible();
 });
 
+test('both ages are labelled where the column headings are hidden', async ({ page }) => {
+  await open(page);
+
+  const isPhone = page.viewportSize()?.width === 360;
+  const cells = page.getByRole('row').nth(1).getByRole('cell');
+  const before = { pseudo: 'before' } as const;
+  await expect(cells.nth(2)).toHaveCSS('content', isPhone ? '"Open since "' : 'none', before);
+  await expect(cells.nth(3)).toHaveCSS('content', isPhone ? '"Ready since "' : 'none', before);
+});
+
 test('the page says so if there is no open pull request', async ({ page }) => {
   await open(page, { ...testSnapshot, pullRequests: [] });
 
