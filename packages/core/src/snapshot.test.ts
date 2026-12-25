@@ -9,18 +9,25 @@ const pullRequest = {
   createdAt: '2026-12-01T12:00:00Z',
 };
 
+const collectedAt = '2026-12-24T12:00:00Z';
+
 test('accepts a list of pull requests', () => {
-  const snapshot = { pullRequests: [pullRequest] };
+  const snapshot = { collectedAt, pullRequests: [pullRequest] };
   expect(snapshotSchema.parse(snapshot)).toEqual(snapshot);
 });
 
 test('accepts an empty list', () => {
-  expect(snapshotSchema.parse({ pullRequests: [] })).toEqual({ pullRequests: [] });
+  const snapshot = { collectedAt, pullRequests: [] };
+  expect(snapshotSchema.parse(snapshot)).toEqual(snapshot);
 });
 
 test('removes fields that are not part of the format', () => {
-  const snapshot = { pullRequests: [{ ...pullRequest, secret: 'x' }], secret: 'x' };
-  expect(snapshotSchema.parse(snapshot)).toEqual({ pullRequests: [pullRequest] });
+  const snapshot = {
+    collectedAt,
+    pullRequests: [{ ...pullRequest, secret: 'x' }],
+    secret: 'x',
+  };
+  expect(snapshotSchema.parse(snapshot)).toEqual({ collectedAt, pullRequests: [pullRequest] });
 });
 
 test.each([
@@ -31,10 +38,14 @@ test.each([
   ['a number that is not positive', { number: 0 }],
   ['a missing title', { title: undefined }],
 ])('rejects %s', (_, change) => {
-  const snapshot = { pullRequests: [{ ...pullRequest, ...change }] };
+  const snapshot = { collectedAt, pullRequests: [{ ...pullRequest, ...change }] };
   expect(snapshotSchema.safeParse(snapshot).success).toBe(false);
 });
 
 test('rejects data without a list', () => {
-  expect(snapshotSchema.safeParse({}).success).toBe(false);
+  expect(snapshotSchema.safeParse({ collectedAt }).success).toBe(false);
+});
+
+test.each([undefined, 'yesterday'])('rejects %s as the time of collection', (time) => {
+  expect(snapshotSchema.safeParse({ collectedAt: time, pullRequests: [] }).success).toBe(false);
 });

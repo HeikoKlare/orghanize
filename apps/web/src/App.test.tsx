@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import type { Snapshot } from '@orghanize/core';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import type { PullRequest } from '@orghanize/core';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { App } from './App.tsx';
 
@@ -21,26 +21,33 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
 });
 afterEach(() => {
+  // Before the cleanup, as nothing listens to it afterwards.
+  window.dispatchEvent(new Event('online'));
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   fetchMock.mockReset();
 });
 
-function serve(snapshot: Snapshot) {
-  fetchMock.mockImplementation(() => Promise.resolve(Response.json(snapshot)));
+function serve(pullRequests: PullRequest[], hoursSinceCollection = 0) {
+  const collectedAt = new Date(Date.now() - hoursSinceCollection * hour).toISOString();
+  fetchMock.mockImplementation(() => Promise.resolve(Response.json({ collectedAt, pullRequests })));
 }
 
 /** The rows of the table without the header. */
 const findRows = async () => (await screen.findAllByRole('row')).slice(1);
 
+/** The only place that knows the wording, so that a new one cannot hide a wrong warning. */
+const queryOldDataWarning = () => screen.queryByText(/24 hours old/);
+
 test('shows the app name as the page heading', () => {
-  serve({ pullRequests: [] });
+  serve([]);
   render(<App />);
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('orGHanize');
 });
 
 test('shows title, number, repository and age, linked to GitHub', async () => {
-  serve({ pullRequests: [pullRequest(7, 49)] });
+  serve([pullRequest(7, 49)]);
   render(<App />);
 
   const [row] = await findRows();
@@ -52,13 +59,13 @@ test('shows title, number, repository and age, linked to GitHub', async () => {
 });
 
 test('shows ages under 48 hours in hours', async () => {
-  serve({ pullRequests: [pullRequest(7, 47)] });
+  serve([pullRequest(7, 47)]);
   render(<App />);
   expect(await screen.findByRole('button', { name: '47 hours' })).toBeTruthy();
 });
 
 test('shows the exact date on hover, and on tap until the next tap', async () => {
-  serve({ pullRequests: [{ ...pullRequest(7, 0), createdAt: '2026-03-05T12:00:00Z' }] });
+  serve([{ ...pullRequest(7, 0), createdAt: '2026-03-05T12:00:00Z' }]);
   render(<App />);
 
   const age = await screen.findByRole('button', { name: /days$/ });
@@ -75,7 +82,7 @@ test('shows the exact date on hover, and on tap until the next tap', async () =>
 });
 
 test('shows the oldest pull request first', async () => {
-  serve({ pullRequests: [pullRequest(1, 5), pullRequest(2, 100), pullRequest(3, 50)] });
+  serve([pullRequest(1, 5), pullRequest(2, 100), pullRequest(3, 50)]);
   render(<App />);
 
   const links = (await findRows()).map((row) => within(row).getByRole('link').textContent);
@@ -83,7 +90,7 @@ test('shows the oldest pull request first', async () => {
 });
 
 test('says so if there is no open pull request', async () => {
-  serve({ pullRequests: [] });
+  serve([]);
   render(<App />);
   expect(await screen.findByText('No open pull requests')).toBeTruthy();
   expect(screen.queryByRole('table')).toBeNull();
@@ -91,10 +98,79 @@ test('says so if there is no open pull request', async () => {
 
 test.each([
   ['missing', () => new Response('Not found', { status: 404 })],
-  ['invalid', () => Response.json({ pullRequests: [{ title: 'Change' }] })],
+  ['invalid', () => Response.json({ collectedAt: new Date(), pullRequests: [{}] })],
 ])('does not claim that there are no pull requests if the data is %s', async (_, respond) => {
   fetchMock.mockImplementation(() => Promise.resolve(respond()));
   render(<App />);
   expect((await screen.findByRole('alert')).textContent).toContain('could not be loaded');
   expect(screen.queryByText('No open pull requests')).toBeNull();
+});
+
+test.each([
+  ['a list', [pullRequest(7, 49)]],
+  ['an empty list', []],
+])('shows when %s was collected and links to where it can be refreshed', async (_, list) => {
+  fetchMock.mockImplementation(() =>
+    Promise.resolve(Response.json({ collectedAt: '2026-03-05T12:00:00Z', pullRequests: list })),
+  );
+  render(<App />);
+
+  expect(await screen.findByText(/^Collected Mar 5, 2026, \d/)).toBeTruthy();
+  const link = screen.getByRole('link', { name: 'Refresh on GitHub' });
+  // Any repository, so that the test still holds if this one is moved.
+  expect(link.getAttribute('href')).toMatch(
+    /^https:\/\/github\.com\/[^/]+\/[^/]+\/actions\/workflows\/site\.yml$/,
+  );
+});
+
+test.each([
+  ['a list', [pullRequest(7, 49)]],
+  ['an empty list', []],
+])('warns if %s is more than 24 hours old', async (_, list) => {
+  serve(list, 24.1);
+  render(<App />);
+  await waitFor(() => {
+    expect(queryOldDataWarning()).toBeTruthy();
+  });
+});
+
+test('does not warn if the data is less than 24 hours old', async () => {
+  serve([pullRequest(7, 49)], 23.9);
+  render(<App />);
+  await findRows();
+  expect(queryOldDataWarning()).toBeNull();
+});
+
+test.each([
+  ['loading newer data fails', 'online'],
+  ['the device is offline', 'offline'],
+])('warns when the user returns to old data and %s', async (_, connection) => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  serve([pullRequest(7, 49)], 23);
+  render(<App />);
+  await findRows();
+
+  fetchMock.mockImplementation(() => Promise.resolve(new Response('', { status: 503 })));
+  window.dispatchEvent(new Event(connection));
+  vi.setSystemTime(Date.now() + 2 * hour);
+  document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+
+  await waitFor(() => {
+    expect(queryOldDataWarning()).toBeTruthy();
+  });
+  expect(await findRows()).toHaveLength(1);
+});
+
+test('warns while the page stays visible', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+  serve([pullRequest(7, 49)], 23);
+  render(<App />);
+  await findRows();
+  expect(queryOldDataWarning()).toBeNull();
+
+  act(() => {
+    vi.advanceTimersByTime(2 * hour);
+  });
+
+  expect(queryOldDataWarning()).toBeTruthy();
 });
