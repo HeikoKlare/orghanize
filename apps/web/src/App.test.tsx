@@ -156,6 +156,23 @@ test.each([
   expect(column.getAttribute('aria-sort')).toBe(first === 'ascending' ? 'descending' : 'ascending');
 });
 
+test('keeps the chosen order when newer data arrives', async () => {
+  serve([pullRequest(1, 10), pullRequest(2, 30)]);
+  render(<App />);
+  await findRows();
+  const button = screen.getByRole('button', { name: 'Open since' });
+  fireEvent.click(button);
+  fireEvent.click(button);
+  expect(await shownNumbers()).toEqual([1, 2]);
+
+  serve([pullRequest(1, 10), pullRequest(2, 30), pullRequest(3, 20)]);
+  document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+
+  await waitFor(async () => {
+    expect(await shownNumbers()).toEqual([1, 3, 2]);
+  });
+});
+
 test('keeps drafts last if those ready for the shortest time come first', async () => {
   serve([
     pullRequest(1, 300, null),

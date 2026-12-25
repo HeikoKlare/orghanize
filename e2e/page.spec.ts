@@ -95,7 +95,7 @@ test('the exact date can be opened with a tap or the keyboard', async ({ page, h
   await expect(cell.getByText('Mar 5, 2026')).toBeVisible();
 });
 
-test('both ages are labelled where the column headings are hidden', async ({ page }) => {
+test('both ages are labelled where the column headings are not above them', async ({ page }) => {
   await open(page);
 
   const isPhone = page.viewportSize()?.width === 360;
@@ -108,15 +108,14 @@ test('both ages are labelled where the column headings are hidden', async ({ pag
 
 test('the list can be sorted with a tap or the keyboard', async ({ page, hasTouch }) => {
   await open(page);
-  const heading = page.getByRole('button', { name: 'Open since' });
+  const heading = page.getByRole('button', { name: 'Repository' });
   const firstEntry = page.getByRole('row').nth(1);
   const change = () => (hasTouch ? heading.tap() : heading.press('Enter'));
 
   await change();
   await expect(firstEntry).toContainText('#123456');
   await change();
-  await expect(firstEntry).toContainText('#12');
-  await expect(firstEntry).toContainText('Fix typo');
+  await expect(firstEntry).toContainText('#1347');
   await expect(heading).toBeInViewport();
   await expectNoSidewaysScrolling(page);
 });
