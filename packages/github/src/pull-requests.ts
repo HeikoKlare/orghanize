@@ -16,6 +16,10 @@ const query = `
           title
           url
           createdAt
+          isDraft
+          timelineItems(itemTypes: READY_FOR_REVIEW_EVENT, last: 1) {
+            nodes { ... on ReadyForReviewEvent { createdAt } }
+          }
           repository { nameWithOwner visibility }
         }
       }
@@ -33,6 +37,8 @@ const responseSchema = z.object({
         title: z.string(),
         url: z.string(),
         createdAt: z.string(),
+        isDraft: z.boolean(),
+        timelineItems: z.object({ nodes: z.array(z.object({ createdAt: z.string() })) }),
         repository: z.object({ nameWithOwner: z.string(), visibility: z.string() }),
       }),
     ),
@@ -70,10 +76,15 @@ export async function fetchOpenPullRequests(login: string, token: string): Promi
     // The number changes if a pull request is opened or closed in the meantime.
     found = Math.max(found, issueCount);
     received += nodes.length;
-    for (const { repository, ...pullRequest } of nodes) {
+    for (const { repository, isDraft, timelineItems, ...pullRequest } of nodes) {
       // The search already asks for public ones only. The result gets published, so check again.
       if (repository.visibility !== 'PUBLIC') continue;
-      pullRequests.push({ ...pullRequest, repository: repository.nameWithOwner });
+      const latestSwitchToReady = timelineItems.nodes[0]?.createdAt;
+      pullRequests.push({
+        ...pullRequest,
+        repository: repository.nameWithOwner,
+        readySince: isDraft ? null : (latestSwitchToReady ?? pullRequest.createdAt),
+      });
     }
     cursor = pageInfo.hasNextPage ? pageInfo.endCursor : null;
   } while (cursor);

@@ -13,6 +13,7 @@ const pullRequest = {
   url: 'https://github.com/octo-org/tools/pull/7',
   repository: 'octo-org/tools',
   createdAt: '2026-12-01T12:00:00Z',
+  readySince: '2026-12-01T12:00:00Z',
 };
 
 let folder: string;

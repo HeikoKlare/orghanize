@@ -7,12 +7,18 @@ const pullRequest = {
   url: 'https://github.com/octo-org/tools/pull/7',
   repository: 'octo-org/tools',
   createdAt: '2026-12-01T12:00:00Z',
+  readySince: '2026-12-03T12:00:00Z',
 };
 
 const collectedAt = '2026-12-24T12:00:00Z';
 
 test('accepts a list of pull requests', () => {
   const snapshot = { collectedAt, pullRequests: [pullRequest] };
+  expect(snapshotSchema.parse(snapshot)).toEqual(snapshot);
+});
+
+test('accepts a draft, which is not ready', () => {
+  const snapshot = { collectedAt, pullRequests: [{ ...pullRequest, readySince: null }] };
   expect(snapshotSchema.parse(snapshot)).toEqual(snapshot);
 });
 
@@ -35,6 +41,8 @@ test.each([
   ['an unencrypted link', { url: 'http://github.com/octo-org/tools/pull/7' }],
   ['a repository without owner', { repository: 'tools' }],
   ['a date that is none', { createdAt: 'yesterday' }],
+  ['a date of readiness that is none', { readySince: 'yesterday' }],
+  ['a missing date of readiness', { readySince: undefined }],
   ['a number that is not positive', { number: 0 }],
   ['a missing title', { title: undefined }],
 ])('rejects %s', (_, change) => {

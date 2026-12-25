@@ -8,6 +8,8 @@ const pullRequestSchema = z.object({
   /** `owner/name` */
   repository: z.string().regex(/^[^/]+\/[^/]+$/),
   createdAt: z.iso.datetime(),
+  /** `null` for drafts */
+  readySince: z.iso.datetime().nullable(),
 });
 
 /** The contract between whoever collects the data and the web app. */

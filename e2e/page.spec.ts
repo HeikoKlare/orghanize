@@ -48,7 +48,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
 }
 
-test('each entry links to GitHub and shows the repository and the age', async ({ page }) => {
+test('each entry links to GitHub and shows the repository and the ages', async ({ page }) => {
   await open(page);
 
   const row = page.getByRole('row').filter({ hasText: 'Add a list of open pull requests' });
@@ -60,14 +60,25 @@ test('each entry links to GitHub and shows the repository and the age', async ({
     'Add a list of open pull requests #7',
     'octo-org/tools',
     '47 hours',
+    '3 hours',
   ]);
+});
+
+test('the entry that has been ready longest comes first and drafts come last', async ({ page }) => {
+  await open(page);
+
+  const rows = page.getByRole('row');
+  await expect(rows.nth(1)).toContainText('#1347');
+  await expect(rows.nth(2)).toContainText('#123456');
+  await expect(rows.last()).toContainText('#12');
+  await expect(rows.last()).toContainText('Draft');
 });
 
 test('the exact date can be opened with a tap or the keyboard', async ({ page, hasTouch }) => {
   await open(page);
 
   const row = page.getByRole('row').filter({ hasText: '#1347' });
-  const age = row.getByRole('button');
+  const age = row.getByRole('button').first();
   if (hasTouch) await age.tap();
   else await age.press('Enter');
   await expect(row.getByText('Mar 5, 2026')).toBeVisible();
