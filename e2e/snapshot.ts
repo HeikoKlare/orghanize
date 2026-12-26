@@ -15,6 +15,7 @@ const pullRequest = (
   url: `https://github.com/${repository}/pull/${String(number)}`,
   createdAt,
   readySince,
+  humanReview: null,
 });
 
 /** Invented pull requests, including texts that are hard to display. */

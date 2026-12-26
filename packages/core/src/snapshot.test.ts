@@ -8,6 +8,7 @@ const pullRequest = {
   repository: 'octo-org/tools',
   createdAt: '2026-12-01T12:00:00Z',
   readySince: '2026-12-03T12:00:00Z',
+  humanReview: { state: 'approved', reviewers: ['ann'], outdated: false },
 };
 
 const collectedAt = '2026-12-24T12:00:00Z';
@@ -19,6 +20,11 @@ test('accepts a list of pull requests', () => {
 
 test('accepts a draft, which is not ready', () => {
   const snapshot = { collectedAt, pullRequests: [{ ...pullRequest, readySince: null }] };
+  expect(snapshotSchema.parse(snapshot)).toEqual(snapshot);
+});
+
+test('accepts a pull request without a review', () => {
+  const snapshot = { collectedAt, pullRequests: [{ ...pullRequest, humanReview: null }] };
   expect(snapshotSchema.parse(snapshot)).toEqual(snapshot);
 });
 
@@ -43,6 +49,9 @@ test.each([
   ['a date that is none', { createdAt: 'yesterday' }],
   ['a date of readiness that is none', { readySince: 'yesterday' }],
   ['a missing date of readiness', { readySince: undefined }],
+  ['a missing review', { humanReview: undefined }],
+  ['an unknown review state', { humanReview: { ...pullRequest.humanReview, state: 'maybe' } }],
+  ['a review without reviewers', { humanReview: { ...pullRequest.humanReview, reviewers: [] } }],
   ['a number that is not positive', { number: 0 }],
   ['a missing title', { title: undefined }],
 ])('rejects %s', (_, change) => {

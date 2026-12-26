@@ -14,6 +14,7 @@ const pullRequest = {
   repository: 'octo-org/tools',
   createdAt: '2026-12-01T12:00:00Z',
   readySince: '2026-12-01T12:00:00Z',
+  humanReview: null,
 };
 
 let folder: string;

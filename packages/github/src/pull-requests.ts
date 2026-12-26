@@ -1,5 +1,5 @@
 import { graphql } from '@octokit/graphql';
-import type { PullRequest } from '@orghanize/core';
+import { summarizeHumanReviews, type PullRequest, type Review } from '@orghanize/core';
 import { z } from 'zod';
 
 /** GitHub's search never hands out more results than this, however many pages are requested. */
@@ -20,12 +20,41 @@ const query = `
           timelineItems(itemTypes: READY_FOR_REVIEW_EVENT, last: 1) {
             nodes { ... on ReadyForReviewEvent { createdAt } }
           }
+          headRefOid
+          author { login }
+          opinions: reviews(states: [APPROVED, CHANGES_REQUESTED, DISMISSED], last: 100) {
+            nodes { ...review }
+          }
+          comments: reviews(states: COMMENTED, last: 100) {
+            nodes { ...review }
+          }
           repository { nameWithOwner visibility }
         }
       }
     }
   }
+  fragment review on PullRequestReview {
+    author { __typename login }
+    state
+    submittedAt
+    commit { oid }
+  }
 `;
+
+const reviewStates = {
+  APPROVED: 'approved',
+  CHANGES_REQUESTED: 'changes-requested',
+  COMMENTED: 'commented',
+  DISMISSED: 'dismissed',
+} as const;
+
+const reviewSchema = z.object({
+  // Accounts that no longer exist are missing.
+  author: z.object({ __typename: z.string(), login: z.string() }).nullable(),
+  state: z.enum(['APPROVED', 'CHANGES_REQUESTED', 'COMMENTED', 'DISMISSED']),
+  submittedAt: z.iso.datetime().transform((text) => new Date(text)),
+  commit: z.object({ oid: z.string() }).nullable(),
+});
 
 const responseSchema = z.object({
   search: z.object({
@@ -39,11 +68,31 @@ const responseSchema = z.object({
         createdAt: z.string(),
         isDraft: z.boolean(),
         timelineItems: z.object({ nodes: z.array(z.object({ createdAt: z.string() })) }),
+        headRefOid: z.string(),
+        author: z.object({ login: z.string() }),
+        opinions: z.object({ nodes: z.array(reviewSchema) }),
+        comments: z.object({ nodes: z.array(reviewSchema) }),
         repository: z.object({ nameWithOwner: z.string(), visibility: z.string() }),
       }),
     ),
   }),
 });
+
+/** Keeps only reviews by people other than the author of the pull request. */
+function toHumanReviews(reviews: z.infer<typeof reviewSchema>[], pullRequestAuthor: string) {
+  return reviews.flatMap(({ author, state, submittedAt, commit }): Review[] =>
+    author?.__typename === 'User' && author.login !== pullRequestAuthor
+      ? [
+          {
+            reviewer: author.login,
+            state: reviewStates[state],
+            submittedAt,
+            commit: commit?.oid ?? null,
+          },
+        ]
+      : [],
+  );
+}
 
 /**
  * Returns every open pull request of the user in public repositories, drafts included.
@@ -76,14 +125,22 @@ export async function fetchOpenPullRequests(login: string, token: string): Promi
     // The number changes if a pull request is opened or closed in the meantime.
     found = Math.max(found, issueCount);
     received += nodes.length;
-    for (const { repository, isDraft, timelineItems, ...pullRequest } of nodes) {
+    for (const node of nodes) {
+      const { number, title, url, createdAt, repository, isDraft, timelineItems } = node;
       // The search already asks for public ones only. The result gets published, so check again.
       if (repository.visibility !== 'PUBLIC') continue;
       const latestSwitchToReady = timelineItems.nodes[0]?.createdAt;
       pullRequests.push({
-        ...pullRequest,
+        number,
+        title,
+        url,
+        createdAt,
         repository: repository.nameWithOwner,
-        readySince: isDraft ? null : (latestSwitchToReady ?? pullRequest.createdAt),
+        readySince: isDraft ? null : (latestSwitchToReady ?? createdAt),
+        humanReview: summarizeHumanReviews(
+          toHumanReviews([...node.opinions.nodes, ...node.comments.nodes], node.author.login),
+          node.headRefOid,
+        ),
       });
     }
     cursor = pageInfo.hasNextPage ? pageInfo.endCursor : null;
