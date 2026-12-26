@@ -1,4 +1,4 @@
-import type { HumanReview, Snapshot } from '@orghanize/core';
+import type { HumanReviewSummary, Snapshot } from '@orghanize/core';
 
 export const ago = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
 
@@ -8,7 +8,7 @@ const pullRequest = (
   title: string,
   createdAt: string,
   readySince: string | null = createdAt,
-  humanReview: HumanReview | null = null,
+  humanReview: HumanReviewSummary | null = null,
 ) => ({
   repository,
   number,

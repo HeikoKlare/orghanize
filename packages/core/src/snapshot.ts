@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const humanReviewSchema = z.object({
+const humanReviewSummarySchema = z.object({
   state: z.enum(['changes-requested', 'approved', 'commented']),
   /** The people whose reviews led to the state. */
   reviewers: z.array(z.string().min(1)).min(1),
@@ -19,7 +19,7 @@ const pullRequestSchema = z.object({
   /** `null` for drafts */
   readySince: z.iso.datetime().nullable(),
   /** `null` if no review by a person counts */
-  humanReview: humanReviewSchema.nullable(),
+  humanReview: humanReviewSummarySchema.nullable(),
 });
 
 /** The contract between whoever collects the data and the web app. */
@@ -28,6 +28,6 @@ export const snapshotSchema = z.object({
   pullRequests: z.array(pullRequestSchema),
 });
 
-export type HumanReview = z.infer<typeof humanReviewSchema>;
+export type HumanReviewSummary = z.infer<typeof humanReviewSummarySchema>;
 export type PullRequest = z.infer<typeof pullRequestSchema>;
 export type Snapshot = z.infer<typeof snapshotSchema>;
