@@ -4,7 +4,7 @@ import type { HumanReview } from './snapshot.ts';
 export interface Review {
   reviewer: string;
   state: 'approved' | 'changes-requested' | 'commented' | 'dismissed';
-  submittedAt: string;
+  submittedAt: Date;
   /** The commit that was reviewed, or `null` if it no longer exists. */
   commit: string | null;
 }
@@ -14,9 +14,7 @@ const priority = ['changes-requested', 'approved', 'commented'] as const;
 
 /** Combines all reviews into one state, or `null` if none of them counts. */
 export function summarizeHumanReviews(reviews: Review[], headCommit: string): HumanReview | null {
-  const oldestFirst = reviews.toSorted(
-    (a, b) => Date.parse(a.submittedAt) - Date.parse(b.submittedAt),
-  );
+  const oldestFirst = reviews.toSorted((a, b) => a.submittedAt.getTime() - b.submittedAt.getTime());
   const comments = oldestFirst.filter(({ state }) => state === 'commented');
   // Dismissed reviews also replace older ones, which would otherwise count again.
   const latestOpinions = oldestFirst.filter(

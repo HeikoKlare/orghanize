@@ -7,7 +7,7 @@ const reviews = (...list: [reviewer: string, state: Review['state'], commit?: st
     reviewer,
     state,
     commit,
-    submittedAt: `2026-12-${String(index + 10)}T12:00:00Z`,
+    submittedAt: new Date(`2026-12-${String(index + 10)}T12:00:00Z`),
   }));
 
 const summarize = (...list: Parameters<typeof reviews>) =>
