@@ -1,3 +1,4 @@
 export { formatAge, isOutdated } from './age.ts';
-export { summarizeHumanReviews, type Review } from './summarize-human-reviews.ts';
+export type { Review } from './review.ts';
 export { snapshotSchema, type HumanReview, type PullRequest, type Snapshot } from './snapshot.ts';
+export { summarizeHumanReviews } from './summarize-human-reviews.ts';
