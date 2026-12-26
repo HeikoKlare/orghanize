@@ -28,12 +28,11 @@ export function summarizeHumanReviews(reviews: Review[], headCommit: string): Hu
   );
   for (const state of priority) {
     const deciding = [...latestOpinions, ...comments].filter((review) => review.state === state);
-    const latest = deciding.at(-1);
-    if (latest) {
+    if (deciding.length > 0) {
       return {
         state,
         reviewers: [...new Set(deciding.map(({ reviewer }) => reviewer))],
-        outdated: latest.commit !== headCommit,
+        outdated: deciding.every(({ commit }) => commit !== headCommit),
       };
     }
   }

@@ -79,9 +79,10 @@ test.each(['approved', 'changes-requested', 'commented'] as const)(
   },
 );
 
-test('the latest review behind the state decides whether it is outdated', () => {
+test('the state is outdated only if every review behind it is', () => {
   expect(summarize(['ann', 'approved', 'older'], ['bob', 'approved'])?.outdated).toBe(false);
-  expect(summarize(['ann', 'approved'], ['bob', 'approved', 'older'])?.outdated).toBe(true);
+  expect(summarize(['ann', 'approved'], ['bob', 'approved', 'older'])?.outdated).toBe(false);
+  expect(summarize(['ann', 'approved', 'older'], ['bob', 'approved', 'old'])?.outdated).toBe(true);
 });
 
 test('a review that does not decide the state does not affect whether it is outdated', () => {
