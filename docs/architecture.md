@@ -90,6 +90,9 @@ allowed ones are listed in `eslint.config.js` and tested in `eslint.config.test.
 | Test strength | Stryker mutation testing on `packages/core`, weekly |
 | Same environment everywhere | Devcontainer based on the Playwright image |
 
+Tests find elements as a user does, by heading, label or text, not by position. Only a
+test about the order itself uses positions. Moving a column must not break other tests.
+
 Testcontainers is not used in the MVP: there is no service to start. With a backend,
 it runs the real container against a fake GitHub server.
 
