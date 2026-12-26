@@ -1,4 +1,4 @@
-import type { Snapshot } from '@orghanize/core';
+import type { HumanReview, Snapshot } from '@orghanize/core';
 
 export const ago = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
 
@@ -8,6 +8,7 @@ const pullRequest = (
   title: string,
   createdAt: string,
   readySince: string | null = createdAt,
+  humanReview: HumanReview | null = null,
 ) => ({
   repository,
   number,
@@ -15,14 +16,18 @@ const pullRequest = (
   url: `https://github.com/${repository}/pull/${String(number)}`,
   createdAt,
   readySince,
-  humanReview: null,
+  humanReview,
 });
 
 /** Invented pull requests, including texts that are hard to display. */
 export const testSnapshot: Snapshot = {
   collectedAt: ago(0.5),
   pullRequests: [
-    pullRequest('octo-org/tools', 7, 'Add a list of open pull requests', ago(47.5), ago(3.5)),
+    pullRequest('octo-org/tools', 7, 'Add a list of open pull requests', ago(47.5), ago(3.5), {
+      state: 'approved',
+      reviewers: ['octocat', 'hubot-the-human'],
+      outdated: false,
+    }),
     pullRequest('octo-org/tools', 12, 'Fix typo', ago(1.5), null),
     pullRequest(
       'an-organization-with-a-long-name/a-repository.with.an.even.longer.name-and-more',
@@ -30,6 +35,11 @@ export const testSnapshot: Snapshot = {
       'Replace AbstractSingletonProxyFactoryBeanConfigurationInitializerRegistrationStrategy',
       ago(400 * 24),
       ago(120 * 24),
+      {
+        state: 'changes-requested',
+        reviewers: ['a-reviewer-with-a-very-long-name-of-39-chars', 'octocat', 'monalisa'],
+        outdated: true,
+      },
     ),
     pullRequest(
       'octocat/hello-world',
@@ -37,6 +47,13 @@ export const testSnapshot: Snapshot = {
       'Explain in the documentation how the configuration of several instances works together, including the order in which it is read',
       '2026-03-05T12:00:00Z',
     ),
-    pullRequest('octocat/hello-world', 1350, '<img src=x onerror=alert(1)> & "quotes"', ago(49)),
+    pullRequest(
+      'octocat/hello-world',
+      1350,
+      '<img src=x onerror=alert(1)> & "quotes"',
+      ago(49),
+      ago(49),
+      { state: 'commented', reviewers: ['monalisa'], outdated: true },
+    ),
   ],
 };

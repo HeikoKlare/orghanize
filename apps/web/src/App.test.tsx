@@ -122,6 +122,43 @@ test('shows the pull request first that has been ready longest, and drafts last'
   ]);
 });
 
+const humanReview = (
+  state: 'changes-requested' | 'approved' | 'commented',
+  reviewers = ['ann'],
+  outdated = false,
+) => ({ state, reviewers, outdated });
+
+test.each([
+  [humanReview('changes-requested'), 'Changes requested'],
+  [humanReview('approved'), 'Approved'],
+  [humanReview('commented'), 'Commented'],
+  [null, 'None'],
+  [humanReview('approved', ['ann'], true), 'Approved, outdated'],
+])('shows the human review %j as "%s"', async (review, text) => {
+  serve([{ ...pullRequest(7, 49), humanReview: review }]);
+  render(<App />);
+
+  const [row] = await findRows();
+  if (!row) throw new Error('No row');
+  expect(textIn(row, 'Human review')).toBe(text);
+});
+
+test('shows the names of the reviewers on hover, and on tap until the next tap', async () => {
+  serve([{ ...pullRequest(7, 49), humanReview: humanReview('approved', ['ann', 'bob']) }]);
+  render(<App />);
+
+  const state = await screen.findByRole('button', { name: 'Approved' });
+  expect(state.title).toBe('ann, bob');
+  expect(screen.queryByText('ann, bob')).toBeNull();
+
+  fireEvent.click(state);
+  expect(screen.getByText('ann, bob')).toBeTruthy();
+  expect(state.getAttribute('aria-expanded')).toBe('true');
+
+  fireEvent.click(state);
+  expect(screen.queryByText('ann, bob')).toBeNull();
+});
+
 const shownNumbers = async () =>
   (await findRows()).map((row) =>
     Number(/#(\d+)$/.exec(within(row).getByRole('link').textContent)?.[1]),
@@ -132,12 +169,28 @@ test.each([
   ['Repository', 'ascending', [3, 1, 4, 2]],
   ['Open since', 'descending', [3, 1, 4, 2]],
   ['Ready since', 'descending', [1, 2, 4, 3]],
+  ['Human review', 'ascending', [4, 2, 1, 3]],
 ])('sorts by "%s", first %s and then the other way round', async (heading, first, numbers) => {
   serve([
-    { ...pullRequest(1, 300, 200), title: 'beta', repository: 'octo-org/b' },
-    { ...pullRequest(2, 100, 90), title: 'Alpha', repository: 'octo-org/c' },
+    {
+      ...pullRequest(1, 300, 200),
+      title: 'beta',
+      repository: 'octo-org/b',
+      humanReview: humanReview('commented'),
+    },
+    {
+      ...pullRequest(2, 100, 90),
+      title: 'Alpha',
+      repository: 'octo-org/c',
+      humanReview: humanReview('approved'),
+    },
     { ...pullRequest(3, 400, 10), title: 'Alpine', repository: 'octo-org/A' },
-    { ...pullRequest(4, 200, 50), title: 'Gamma', repository: 'octo-org/b' },
+    {
+      ...pullRequest(4, 200, 50),
+      title: 'Gamma',
+      repository: 'octo-org/b',
+      humanReview: humanReview('changes-requested'),
+    },
   ]);
   render(<App />);
   await findRows();
