@@ -37,7 +37,7 @@ export const testSnapshot: Snapshot = {
       ago(120 * 24),
       {
         state: 'changes-requested',
-        reviewers: ['a-reviewer-with-a-very-long-name-of-39-chars', 'octocat', 'monalisa'],
+        reviewers: ['areviewernamethatisexactly39letterslong', 'octocat', 'monalisa'],
         outdated: true,
       },
     ),
