@@ -24,6 +24,10 @@ function node(number: number, visibility = 'PUBLIC') {
     createdAt: '2026-12-01T12:00:00Z',
     isDraft: false,
     timelineItems: { nodes: [] as { createdAt: string }[] },
+    headRefOid: 'head',
+    author: { login: 'octocat' },
+    opinions: { nodes: [] as object[] },
+    comments: { nodes: [] as object[] },
     repository: { nameWithOwner: 'octo-org/tools', visibility },
   };
 }
@@ -60,8 +64,70 @@ test('maps a pull request to the data model', async () => {
       repository: 'octo-org/tools',
       createdAt: '2026-12-01T12:00:00Z',
       readySince: '2026-12-01T12:00:00Z',
+      humanReview: null,
     },
   ]);
+});
+
+const review = (login: string, state: string, type = 'User', oid = 'head') => ({
+  author: { __typename: type, login },
+  state,
+  submittedAt: '2026-12-06T12:00:00Z',
+  commit: { oid },
+});
+
+async function fetchHumanReview(opinions: object[], comments: object[] = []) {
+  respondWith([[{ ...node(7), opinions: { nodes: opinions }, comments: { nodes: comments } }]]);
+  const [pullRequest] = await fetchOpenPullRequests('octocat', 'test-token');
+  return pullRequest?.humanReview;
+}
+
+test.each([
+  ['APPROVED', 'approved'],
+  ['CHANGES_REQUESTED', 'changes-requested'],
+])('maps the review %s to the state "%s" with its reviewer', async (state, expected) => {
+  expect(await fetchHumanReview([review('ann', state)])).toEqual({
+    state: expected,
+    reviewers: ['ann'],
+    outdated: false,
+  });
+});
+
+test('a comment counts if nobody approved or requested changes', async () => {
+  const comments = [review('ann', 'COMMENTED')];
+  expect((await fetchHumanReview([], comments))?.state).toBe('commented');
+  expect((await fetchHumanReview([review('bob', 'APPROVED')], comments))?.state).toBe('approved');
+});
+
+test('a dismissed review does not count', async () => {
+  expect(await fetchHumanReview([review('ann', 'DISMISSED')])).toBeNull();
+});
+
+test.each([
+  ['of a bot', review('copilot-pull-request-reviewer', 'COMMENTED', 'Bot')],
+  ['of the author', review('octocat', 'COMMENTED')],
+  ['of an account that no longer exists', { ...review('', 'COMMENTED'), author: null }],
+])('a review %s does not count', async (_, ignored) => {
+  expect(await fetchHumanReview([], [ignored])).toBeNull();
+  expect(await fetchHumanReview([{ ...ignored, state: 'APPROVED' }])).toBeNull();
+});
+
+test('a review of an older or vanished commit is outdated', async () => {
+  const older = review('ann', 'APPROVED', 'User', 'older');
+  expect((await fetchHumanReview([older]))?.outdated).toBe(true);
+  expect((await fetchHumanReview([{ ...older, commit: null }]))?.outdated).toBe(true);
+});
+
+test('asks for comments separately, so that many of them cannot hide an approval', async () => {
+  const requests = respondWith([[]]);
+
+  await fetchOpenPullRequests('octocat', 'test-token');
+
+  const query = requests[0]?.query;
+  expect(query).toContain(
+    'opinions: reviews(states: [APPROVED, CHANGES_REQUESTED, DISMISSED], last: 100)',
+  );
+  expect(query).toContain('comments: reviews(states: COMMENTED, last: 100)');
 });
 
 const switchedToReady = { nodes: [{ createdAt: '2026-12-05T12:00:00Z' }] };

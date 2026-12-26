@@ -15,6 +15,7 @@ function pullRequest(number: number, hoursOpen: number, hoursReady: number | nul
     repository: 'octo-org/tools',
     createdAt: ago(hoursOpen),
     readySince: hoursReady === null ? null : ago(hoursReady),
+    humanReview: null,
   };
 }
 
