@@ -31,8 +31,10 @@ async function open(page: Page, snapshot: unknown = testSnapshot) {
 async function cellIn(row: Locator, heading: string) {
   await expect(row).toBeVisible();
   const headings = await row.page().getByRole('columnheader').allTextContents();
-  expect(headings).toContain(heading);
-  return row.getByRole('cell').nth(headings.indexOf(heading));
+  // The heading may be followed by an arrow for the sort direction.
+  const index = headings.findIndex((text) => text.startsWith(heading));
+  expect(index).not.toBe(-1);
+  return row.getByRole('cell').nth(index);
 }
 
 async function expectNoSidewaysScrolling(page: Page) {
@@ -50,7 +52,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
     await expect(page).toHaveTitle('orGHanize');
     await expect(page.getByRole('row')).toHaveCount(testSnapshot.pullRequests.length + 1);
-    for (const age of await page.getByRole('button').all()) await age.click();
+    for (const age of await page.getByRole('cell').getByRole('button').all()) await age.click();
     await expectNoSidewaysScrolling(page);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   });
@@ -64,12 +66,9 @@ test('each entry links to GitHub and shows the repository and the ages', async (
     'href',
     'https://github.com/octo-org/tools/pull/7',
   );
-  await expect(row.getByRole('cell')).toHaveText([
-    'Add a list of open pull requests #7',
-    'octo-org/tools',
-    '47 hours',
-    '3 hours',
-  ]);
+  await expect(await cellIn(row, 'Repository')).toHaveText('octo-org/tools');
+  await expect(await cellIn(row, 'Open since')).toHaveText('47 hours');
+  await expect(await cellIn(row, 'Ready since')).toHaveText('3 hours');
 });
 
 test('the entry that has been ready longest comes first and drafts come last', async ({ page }) => {
@@ -93,7 +92,7 @@ test('the exact date can be opened with a tap or the keyboard', async ({ page, h
   await expect(cell.getByText('Mar 5, 2026')).toBeVisible();
 });
 
-test('both ages are labelled where the column headings are hidden', async ({ page }) => {
+test('both ages are labelled where the column headings are not above them', async ({ page }) => {
   await open(page);
 
   const isPhone = page.viewportSize()?.width === 360;
@@ -102,6 +101,20 @@ test('both ages are labelled where the column headings are hidden', async ({ pag
     const label = isPhone ? `"${heading} "` : 'none';
     await expect(cell).toHaveCSS('content', label, { pseudo: 'before' });
   }
+});
+
+test('the list can be sorted with a tap or the keyboard', async ({ page, hasTouch }) => {
+  await open(page);
+  const heading = page.getByRole('button', { name: 'Repository' });
+  const firstEntry = page.getByRole('row').nth(1);
+  const change = () => (hasTouch ? heading.tap() : heading.press('Enter'));
+
+  await change();
+  await expect(firstEntry).toContainText('#123456');
+  await change();
+  await expect(firstEntry).toContainText('#1347');
+  await expect(heading).toBeInViewport();
+  await expectNoSidewaysScrolling(page);
 });
 
 test('the page says so if there is no open pull request', async ({ page }) => {

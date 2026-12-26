@@ -1,36 +1,88 @@
 import type { PullRequest } from '@orghanize/core';
 import { Link } from '@primer/react';
+import {
+  createColumnHelper,
+  createSortedRowModel,
+  rowSortingFeature,
+  sortFn_text,
+  tableFeatures,
+  useTable,
+} from '@tanstack/react-table';
+import { useMemo } from 'react';
 import { Age } from './Age.tsx';
 import styles from './PullRequestTable.module.css';
+import { SortableHeading } from './SortableHeading.tsx';
 
 interface Props {
   pullRequests: PullRequest[];
   now: Date;
 }
 
-/** Longest ready first, drafts last. Drafts among themselves: oldest first. */
-function compareReadiness(a: PullRequest, b: PullRequest): number {
-  if (a.readySince && b.readySince) return Date.parse(a.readySince) - Date.parse(b.readySince);
-  if (a.readySince) return -1;
-  if (b.readySince) return 1;
-  return Date.parse(a.createdAt) - Date.parse(b.createdAt);
-}
+const features = tableFeatures({
+  rowSortingFeature,
+  sortedRowModel: createSortedRowModel(),
+  sortFns: { text: sortFn_text },
+});
+
+/** Greater for older dates, as the page shows them as ages. */
+const ageOf = (date: string) => -Date.parse(date);
+
+const column = createColumnHelper<typeof features, PullRequest>();
+
+/** What the columns are sorted by, in the order in which they are shown. */
+const columns = column.columns([
+  column.accessor('title', { header: 'Pull request', sortFn: 'text' }),
+  column.accessor('repository', { header: 'Repository', sortFn: 'text' }),
+  column.accessor(({ createdAt }) => ageOf(createdAt), {
+    id: 'openSince',
+    header: 'Open since',
+    sortDescFirst: true,
+  }),
+  column.accessor(({ readySince }) => (readySince ? ageOf(readySince) : undefined), {
+    id: 'readySince',
+    header: 'Ready since',
+    sortDescFirst: true,
+    // Drafts have no value and come last in both directions.
+    sortUndefined: 'last',
+  }),
+]);
+
+const initialState = { sorting: [{ id: 'readySince', desc: true }] };
 
 export function PullRequestTable({ pullRequests, now }: Props) {
+  // Pull requests that are equal in the sorted column stay in this order.
+  const oldestFirst = useMemo(
+    () => pullRequests.toSorted((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt)),
+    [pullRequests],
+  );
+  const table = useTable({
+    features,
+    columns,
+    data: oldestFirst,
+    getRowId: ({ url }) => url,
+    initialState,
+    enableSortingRemoval: false,
+    enableMultiSort: false,
+  });
   return (
     <table className={styles.table}>
       <thead>
         <tr>
-          <th>Pull request</th>
-          <th>Repository</th>
-          <th>Open since</th>
-          <th>Ready since</th>
+          {table.getFlatHeaders().map((header) => (
+            <SortableHeading
+              key={header.id}
+              direction={header.column.getIsSorted()}
+              onSort={header.column.getToggleSortingHandler()}
+            >
+              <table.FlexRender header={header} />
+            </SortableHeading>
+          ))}
         </tr>
       </thead>
       <tbody>
-        {pullRequests
-          .toSorted(compareReadiness)
-          .map(({ url, title, number, repository, createdAt, readySince }) => (
+        {table
+          .getRowModel()
+          .rows.map(({ original: { url, title, number, repository, createdAt, readySince } }) => (
             <tr key={url}>
               <td className={styles.title}>
                 <Link href={url}>
