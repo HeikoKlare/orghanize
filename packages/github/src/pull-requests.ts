@@ -52,7 +52,7 @@ const reviewSchema = z.object({
   // Accounts that no longer exist are missing.
   author: z.object({ __typename: z.string(), login: z.string() }).nullable(),
   state: z.enum(['APPROVED', 'CHANGES_REQUESTED', 'COMMENTED', 'DISMISSED']),
-  submittedAt: z.string(),
+  submittedAt: z.iso.datetime().transform((text) => new Date(text)),
   commit: z.object({ oid: z.string() }).nullable(),
 });
 
