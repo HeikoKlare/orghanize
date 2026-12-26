@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { summarizeHumanReviews, type Review } from './human-review.ts';
+import { summarizeHumanReviews, type Review } from './summarize-human-reviews.ts';
 
 /** Reviews of the latest commit, each submitted one day after the previous one. */
 const reviews = (...list: [reviewer: string, state: Review['state'], commit?: string | null][]) =>
