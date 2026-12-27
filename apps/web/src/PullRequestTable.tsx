@@ -10,6 +10,7 @@ import {
 } from '@tanstack/react-table';
 import { useMemo } from 'react';
 import { Age } from './Age.tsx';
+import { HumanReviewState } from './HumanReviewState.tsx';
 import styles from './PullRequestTable.module.css';
 import { SortableHeading } from './SortableHeading.tsx';
 
@@ -26,6 +27,9 @@ const features = tableFeatures({
 
 /** Greater for older dates, as the page shows them as ages. */
 const ageOf = (date: string) => -Date.parse(date);
+
+/** From what needs work to what nobody has looked at, as in the spec. */
+const reviewOrder = ['changes-requested', 'approved', 'commented', undefined];
 
 const column = createColumnHelper<typeof features, PullRequest>();
 
@@ -44,6 +48,11 @@ const columns = column.columns([
     sortDescFirst: true,
     // Drafts have no value and come last in both directions.
     sortUndefined: 'last',
+  }),
+  column.accessor(({ humanReview }) => reviewOrder.indexOf(humanReview?.state), {
+    id: 'humanReview',
+    header: 'Human review',
+    sortDescFirst: false,
   }),
 ]);
 
@@ -82,22 +91,29 @@ export function PullRequestTable({ pullRequests, now }: Props) {
       <tbody>
         {table
           .getRowModel()
-          .rows.map(({ original: { url, title, number, repository, createdAt, readySince } }) => (
-            <tr key={url}>
-              <td className={styles.title}>
-                <Link href={url}>
-                  {title} <span className={styles.number}>#{number}</span>
-                </Link>
-              </td>
-              <td className={styles.repository}>{repository}</td>
-              <td className={styles.age} data-label="Open since">
-                <Age since={new Date(createdAt)} now={now} />
-              </td>
-              <td className={styles.age} data-label="Ready since">
-                {readySince ? <Age since={new Date(readySince)} now={now} /> : 'Draft'}
-              </td>
-            </tr>
-          ))}
+          .rows.map(
+            ({
+              original: { url, title, number, repository, createdAt, readySince, humanReview },
+            }) => (
+              <tr key={url}>
+                <td className={styles.title}>
+                  <Link href={url}>
+                    {title} <span className={styles.number}>#{number}</span>
+                  </Link>
+                </td>
+                <td className={styles.repository}>{repository}</td>
+                <td className={styles.age} data-label="Open since">
+                  <Age since={new Date(createdAt)} now={now} />
+                </td>
+                <td className={styles.age} data-label="Ready since">
+                  {readySince ? <Age since={new Date(readySince)} now={now} /> : 'Draft'}
+                </td>
+                <td className={styles.review} data-label="Human review">
+                  <HumanReviewState review={humanReview} />
+                </td>
+              </tr>
+            ),
+          )}
       </tbody>
     </table>
   );

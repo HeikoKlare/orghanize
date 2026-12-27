@@ -52,9 +52,21 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
     await expect(page).toHaveTitle('orGHanize');
     await expect(page.getByRole('row')).toHaveCount(testSnapshot.pullRequests.length + 1);
-    for (const age of await page.getByRole('cell').getByRole('button').all()) await age.click();
+    for (const button of await page.getByRole('cell').getByRole('button').all()) {
+      await button.click();
+    }
     await expectNoSidewaysScrolling(page);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  });
+}
+
+for (const width of [768, 1012]) {
+  test(`the list fits a window that is ${String(width)} pixels wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page);
+
+    await expect(page.getByRole('row')).toHaveCount(testSnapshot.pullRequests.length + 1);
+    await expectNoSidewaysScrolling(page);
   });
 }
 
@@ -92,11 +104,24 @@ test('the exact date can be opened with a tap or the keyboard', async ({ page, h
   await expect(cell.getByText('Mar 5, 2026')).toBeVisible();
 });
 
-test('both ages are labelled where the column headings are not above them', async ({ page }) => {
+test('the reviewers can be opened with a tap or the keyboard', async ({ page, hasTouch }) => {
+  await open(page);
+
+  const row = page.getByRole('row').filter({ hasText: '#123456' });
+  const cell = await cellIn(row, 'Human review');
+  const state = cell.getByRole('button', { name: 'Changes requested, outdated' });
+  if (hasTouch) await state.tap();
+  else await state.press('Enter');
+  await expect(cell.getByText('octocat, monalisa')).toBeVisible();
+});
+
+test('ages and review are labelled where the column headings are not above them', async ({
+  page,
+}) => {
   await open(page);
 
   const isPhone = page.viewportSize()?.width === 360;
-  for (const heading of ['Open since', 'Ready since']) {
+  for (const heading of ['Open since', 'Ready since', 'Human review']) {
     const cell = await cellIn(page.getByRole('row').nth(1), heading);
     const label = isPhone ? `"${heading} "` : 'none';
     await expect(cell).toHaveCSS('content', label, { pseudo: 'before' });

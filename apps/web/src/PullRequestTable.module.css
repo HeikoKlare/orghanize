@@ -31,8 +31,12 @@
   min-width: 11rem;
 }
 
-/* On a phone each pull request becomes a block: title, repository, then both ages. */
-@media (max-width: 767px) {
+.review {
+  min-width: 13rem;
+}
+
+/* On a phone or tablet each pull request becomes a block: title, repository, both ages, then the review. */
+@media (max-width: 1011px) {
   .table,
   .table tbody {
     display: block;
@@ -52,7 +56,7 @@
 
   .table thead tr::before {
     content: 'Sort by';
-    grid-row: 1 / span 2;
+    grid-row: 1 / span 3;
     padding: var(--base-size-8) 0;
     color: var(--fgColor-muted);
     font-size: var(--text-body-size-small);
@@ -76,16 +80,19 @@
   }
 
   .table .title,
-  .table .repository {
+  .table .repository,
+  .table .review {
     grid-column: 1 / -1;
   }
 
-  .table .age {
+  .table .age,
+  .table .review {
     min-width: 0;
   }
 
-  /* Replaces the column heading, which is not above the age here. */
-  .table .age::before {
+  /* Replaces the column heading, which is not above the value here. */
+  .table .age::before,
+  .table .review::before {
     content: attr(data-label) ' ';
     color: var(--fgColor-muted);
     font-size: var(--text-body-size-small);
