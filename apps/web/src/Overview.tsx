@@ -64,7 +64,9 @@ function PullRequests({ pullRequests, now }: { pullRequests: PullRequest[]; now:
         deselected={deselected}
         onChange={setDeselected}
       />
-      {selected.length === 0 && <p className={styles.empty}>No repository selected</p>}
+      <div role="status">
+        {selected.length === 0 && <p className={styles.empty}>No repository selected</p>}
+      </div>
       {/* Only hidden, so that it keeps the chosen order. */}
       <div hidden={selected.length === 0}>
         <PullRequestTable pullRequests={selected} now={now} />

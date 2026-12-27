@@ -23,7 +23,6 @@ export function RepositoryTable({ pullRequests, deselected, onChange }: Props) {
     <section className={styles.repositories}>
       <div className={styles.actions}>
         <Button
-          size="small"
           onClick={() => {
             onChange(new Set());
           }}
@@ -31,7 +30,6 @@ export function RepositoryTable({ pullRequests, deselected, onChange }: Props) {
           Select all
         </Button>
         <Button
-          size="small"
           onClick={() => {
             onChange(new Set([...deselected, ...repositories.map(({ repository }) => repository)]));
           }}

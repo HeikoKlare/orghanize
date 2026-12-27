@@ -437,15 +437,17 @@ test('says so if no repository is selected, and can select all again', async () 
   serve(twoRepositories);
   render(<App />);
   const tools = await findCheckbox('octo-org/tools');
-  expect(screen.queryByText('No repository selected')).toBeNull();
+  // Exists before its text, as screen readers may miss a new element.
+  const status = screen.getByRole('status');
+  expect(status.textContent).toBe('');
 
   click('Select none');
-  expect(screen.getByText('No repository selected')).toBeTruthy();
+  expect(status.textContent).toBe('No repository selected');
   expect(screen.queryByRole('table', { name: 'Pull requests' })).toBeNull();
   expect(tools.checked).toBe(false);
 
   click('Select all');
-  expect(screen.queryByText('No repository selected')).toBeNull();
+  expect(status.textContent).toBe('');
   expect(await shownNumbers()).toEqual([1, 2, 3]);
 });
 
@@ -511,7 +513,7 @@ test('remembers a deselected repository while it has no pull requests', async ()
   expect((await findCheckbox('octo-org/tools')).checked).toBe(false);
 });
 
-test.each(['not JSON', '{"octo-org/tools":true}', '[1]'])(
+test.each(['not JSON', '{"octo-org/tools":true}', '["octo-org/tools",1]'])(
   'selects all repositories if the stored selection is %s',
   async (stored) => {
     serve(twoRepositories);
