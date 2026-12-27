@@ -77,6 +77,10 @@ flowchart TD
 Every import between modules that the diagram does not show fails `npm run check`: the
 allowed ones are listed in `eslint.config.js` and tested in `eslint.config.test.ts`.
 
+Before reading anything out of a text or relying on a name, look for a field in GitHub's
+published API schema. If there is none, keep what is expected in one file of its own, with
+the steps to adapt it, and show anything else as unknown.
+
 ## Quality tooling
 
 | Purpose | Tool |
