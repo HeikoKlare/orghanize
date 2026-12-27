@@ -1,6 +1,5 @@
 import { expect, test } from 'vitest';
-import type { HumanReview } from './review.ts';
-import { summarizeHumanReviews } from './summarize-human-reviews.ts';
+import { summarizeHumanReviews, type HumanReview } from './human-review.ts';
 
 /** Reviews of the latest commit, each submitted one day after the previous one. */
 const reviews = (

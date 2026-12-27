@@ -1,4 +1,4 @@
-import type { PullRequest } from '@orghanize/core';
+import { copilotReviewStates, humanReviewStates, type PullRequest } from '@orghanize/core';
 import { Link } from '@primer/react';
 import {
   createColumnHelper,
@@ -29,17 +29,9 @@ const features = tableFeatures({
 /** Greater for older dates, as the page shows them as ages. */
 const ageOf = (date: string) => -Date.parse(date);
 
-/** From what needs work to what nobody has looked at, as in the spec. */
-const humanReviewOrder = ['changes-requested', 'approved', 'commented', undefined];
-
-/** From what needs work to what tells nothing. */
-const copilotReviewOrder = [
-  'changes-recommended',
-  'human-review-required',
-  'approved',
-  'unrecognized',
-  undefined,
-];
+/** Pull requests without a review come after all others. */
+const orderOf = <State,>(states: readonly State[], review: { state: State } | null) =>
+  review ? states.indexOf(review.state) : states.length;
 
 const column = createColumnHelper<typeof features, PullRequest>();
 
@@ -59,12 +51,12 @@ const columns = column.columns([
     // Drafts have no value and come last in both directions.
     sortUndefined: 'last',
   }),
-  column.accessor(({ humanReview }) => humanReviewOrder.indexOf(humanReview?.state), {
+  column.accessor(({ humanReview }) => orderOf(humanReviewStates, humanReview), {
     id: 'humanReview',
     header: 'Human review',
     sortDescFirst: false,
   }),
-  column.accessor(({ copilotReview }) => copilotReviewOrder.indexOf(copilotReview?.state), {
+  column.accessor(({ copilotReview }) => orderOf(copilotReviewStates, copilotReview), {
     id: 'copilotReview',
     header: 'Copilot review',
     sortDescFirst: false,

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { examples } from './copilot-review.examples.ts';
-import { recognizeCopilotState } from './copilot-review.ts';
+import { recognizeCopilotState } from './copilot-reviews.ts';
 
 const recognize = (body: string, state = 'COMMENTED') => recognizeCopilotState(state, body);
 

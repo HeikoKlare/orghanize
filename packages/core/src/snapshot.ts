@@ -1,18 +1,6 @@
 import { z } from 'zod';
-
-const humanReviewSummarySchema = z.object({
-  state: z.enum(['changes-requested', 'approved', 'commented']),
-  /** The people whose reviews led to the state. */
-  reviewers: z.array(z.string().min(1)).min(1),
-  /** Whether commits were pushed after the deciding review. */
-  outdated: z.boolean(),
-});
-
-const copilotReviewSummarySchema = z.object({
-  state: z.enum(['changes-recommended', 'human-review-required', 'approved', 'unrecognized']),
-  /** Whether commits were pushed after the review. */
-  outdated: z.boolean(),
-});
+import { copilotReviewSummarySchema } from './reviews/copilot-review.ts';
+import { humanReviewSummarySchema } from './reviews/human-review.ts';
 
 const pullRequestSchema = z.object({
   number: z.int().positive(),
@@ -36,7 +24,5 @@ export const snapshotSchema = z.object({
   pullRequests: z.array(pullRequestSchema),
 });
 
-export type CopilotReviewSummary = z.infer<typeof copilotReviewSummarySchema>;
-export type HumanReviewSummary = z.infer<typeof humanReviewSummarySchema>;
 export type PullRequest = z.infer<typeof pullRequestSchema>;
 export type Snapshot = z.infer<typeof snapshotSchema>;

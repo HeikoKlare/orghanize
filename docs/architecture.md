@@ -84,7 +84,7 @@ that GitHub may change without notice:
 
 | What | Defined in | If it changes |
 |---|---|---|
-| Result of a Copilot review, a heading in its text | `packages/github/src/copilot-review-format.ts`, with steps to adapt it | Reviews with a new wording show "Unknown result" |
+| Result of a Copilot review, a heading in its text | `packages/github/src/reviews/copilot-review-format.ts`, with steps to adapt it | Reviews with a new wording show "Unknown result" |
 
 ## Quality tooling
 

@@ -8,15 +8,15 @@ import type { CopilotReview } from '@orghanize/core';
  * "unrecognized", which the page shows as "Unknown result", until this file is adapted:
  *
  * 1. Copy the beginning of a new public review to `copilot-review.examples.ts`, and add it to the
- *    first test in `copilot-review.test.ts`.
+ *    first test in `copilot-reviews.test.ts`.
  * 2. Add its new lines below, exactly as they are, including symbols. Keep the old ones, as older
  *    reviews stay as they are.
  *
- * If the result is no longer a line of its own, `copilot-review.ts` has to change as well. A new
- * kind of result also needs a new state, starting in the spec and in `snapshot.ts`.
+ * If the result is no longer a line of its own, `copilot-reviews.ts` has to change as well. A new
+ * kind of result also needs a new state, starting in the spec and in `copilot-review.ts` of `core`.
  *
- * If GitHub adds a field for the result, add it to the query in `pull-requests.ts`, use it in
- * `copilot-review.ts` and delete this file.
+ * If GitHub adds a field for the result, add it to the query in `review.ts`, use it in
+ * `copilot-reviews.ts` and delete this file.
  *
  * Last checked in December 2026. The format exists since September 2026.
  */

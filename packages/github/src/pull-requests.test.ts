@@ -2,7 +2,7 @@ import { inspect } from 'node:util';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, expect, test } from 'vitest';
-import { examples } from './copilot-review.examples.ts';
+import { examples } from './reviews/copilot-review.examples.ts';
 import { fetchOpenPullRequests } from './pull-requests.ts';
 
 const endpoint = 'https://api.github.com/graphql';

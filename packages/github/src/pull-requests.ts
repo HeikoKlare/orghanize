@@ -1,13 +1,9 @@
 import { graphql } from '@octokit/graphql';
-import {
-  summarizeCopilotReviews,
-  summarizeHumanReviews,
-  type CopilotReview,
-  type PullRequest,
-  type HumanReview,
-} from '@orghanize/core';
+import { summarizeCopilotReviews, summarizeHumanReviews, type PullRequest } from '@orghanize/core';
 import { z } from 'zod';
-import { recognizeCopilotState } from './copilot-review.ts';
+import { toCopilotReviews } from './reviews/copilot-reviews.ts';
+import { toHumanReviews } from './reviews/human-reviews.ts';
+import { reviewFragment, reviewSchema } from './reviews/review.ts';
 
 /** GitHub's search never hands out more results than this, however many pages are requested. */
 const searchLimit = 1000;
@@ -40,32 +36,8 @@ const query = `
       }
     }
   }
-  fragment review on PullRequestReview {
-    author { __typename login }
-    state
-    body
-    isCopilotCodeReview
-    submittedAt
-    commit { oid }
-  }
+  ${reviewFragment}
 `;
-
-const reviewStates = {
-  APPROVED: 'approved',
-  CHANGES_REQUESTED: 'changes-requested',
-  COMMENTED: 'commented',
-  DISMISSED: 'dismissed',
-} as const;
-
-const reviewSchema = z.object({
-  // Accounts that no longer exist are missing.
-  author: z.object({ __typename: z.string(), login: z.string() }).nullable(),
-  state: z.enum(['APPROVED', 'CHANGES_REQUESTED', 'COMMENTED', 'DISMISSED']),
-  body: z.string(),
-  isCopilotCodeReview: z.boolean(),
-  submittedAt: z.iso.datetime().transform((text) => new Date(text)),
-  commit: z.object({ oid: z.string() }).nullable(),
-});
 
 const responseSchema = z.object({
   search: z.object({
@@ -88,33 +60,6 @@ const responseSchema = z.object({
     ),
   }),
 });
-
-/** Keeps only reviews by people other than the author of the pull request. */
-function toHumanReviews(reviews: z.infer<typeof reviewSchema>[], pullRequestAuthor: string) {
-  return reviews.flatMap(({ author, state, submittedAt, commit }): HumanReview[] =>
-    author?.__typename === 'User' && author.login !== pullRequestAuthor
-      ? [
-          {
-            reviewer: author.login,
-            state: reviewStates[state],
-            submittedAt,
-            commit: commit?.oid ?? null,
-          },
-        ]
-      : [],
-  );
-}
-
-/** Keeps only reviews by Copilot and reads their results. */
-function toCopilotReviews(reviews: z.infer<typeof reviewSchema>[]) {
-  return reviews
-    .filter(({ isCopilotCodeReview }) => isCopilotCodeReview)
-    .map(({ state, body, submittedAt, commit }): CopilotReview => ({
-      state: recognizeCopilotState(state, body),
-      submittedAt,
-      commit: commit?.oid ?? null,
-    }));
-}
 
 /**
  * Returns every open pull request of the user in public repositories, drafts included.
