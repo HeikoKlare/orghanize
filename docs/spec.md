@@ -71,7 +71,8 @@ so it is read from the heading at the start of the review's text:
 | Grey | Reviewed, but the state could not be recognised | Anything else, such as reviews before September 2026 |
 | Empty | No Copilot review | |
 
-Where a repository allows Copilot to approve, its formal approval is green as well.
+Where a repository allows Copilot to approve, its formal approval is green as well. A
+dismissed review still shows what its heading says.
 
 Colour is never the only signal: each state also has text. An unrecognised state
 must appear as grey, never as a guess. If commits were pushed after the review, it

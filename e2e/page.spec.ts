@@ -128,16 +128,37 @@ test('ages and reviews are labelled where the column headings are not above them
   }
 });
 
-test('each state of a Copilot review has its own colour', async ({ page }) => {
+test('each result of a Copilot review has the colour of its meaning', async ({ page }) => {
   await open(page);
 
-  const colors = new Set<string>();
-  const states = ['Approval', 'Changes recommended', 'Human review required', 'Unknown result'];
-  for (const text of states) {
+  for (const [text, color] of [
+    ['Approval', 'success'],
+    ['Changes recommended', 'attention'],
+    ['Human review required', 'accent'],
+    ['Unknown result', 'muted'],
+  ] as const) {
     const state = page.getByRole('cell').getByText(text, { exact: true });
-    colors.add(await state.evaluate((element) => getComputedStyle(element).color));
+    const expected = await state.evaluate((element, name) => {
+      const sample = element.parentElement?.appendChild(document.createElement('span'));
+      if (!sample) throw new Error('No parent');
+      sample.style.color = `var(--fgColor-${name})`;
+      const { color } = getComputedStyle(sample);
+      sample.remove();
+      return color;
+    }, color);
+    await expect(state).toHaveCSS('color', expected);
   }
-  expect(colors.size).toBe(states.length);
+});
+
+test('without a Copilot review there is no label without a value', async ({ page }) => {
+  await open(page);
+
+  const cell = page.getByRole('row').filter({ hasText: 'Fix typo' }).locator('td').last();
+  await expect(cell).toHaveAttribute('data-label', 'Copilot review');
+  await expect(cell).toHaveCSS(
+    'display',
+    page.viewportSize()?.width === 360 ? 'none' : 'table-cell',
+  );
 });
 
 test('the list can be sorted with a tap or the keyboard', async ({ page, hasTouch }) => {

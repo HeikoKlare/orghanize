@@ -33,3 +33,8 @@ test.each([
 test('a formal approval is one, whatever its text says', () => {
   expect(recognize('', 'APPROVED')).toBe('approved');
 });
+
+test('a dismissed approval still shows what Copilot said', () => {
+  expect(recognize(examples.approval, 'DISMISSED')).toBe('approved');
+  expect(recognize('', 'DISMISSED')).toBe('unrecognized');
+});
