@@ -4,7 +4,7 @@ import {
   summarizeHumanReviews,
   type CopilotReview,
   type PullRequest,
-  type Review,
+  type HumanReview,
 } from '@orghanize/core';
 import { z } from 'zod';
 import { recognizeCopilotState } from './copilot-review.ts';
@@ -91,7 +91,7 @@ const responseSchema = z.object({
 
 /** Keeps only reviews by people other than the author of the pull request. */
 function toHumanReviews(reviews: z.infer<typeof reviewSchema>[], pullRequestAuthor: string) {
-  return reviews.flatMap(({ author, state, submittedAt, commit }): Review[] =>
+  return reviews.flatMap(({ author, state, submittedAt, commit }): HumanReview[] =>
     author?.__typename === 'User' && author.login !== pullRequestAuthor
       ? [
           {

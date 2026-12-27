@@ -30,10 +30,10 @@ const features = tableFeatures({
 const ageOf = (date: string) => -Date.parse(date);
 
 /** From what needs work to what nobody has looked at, as in the spec. */
-const reviewOrder = ['changes-requested', 'approved', 'commented', undefined];
+const humanReviewOrder = ['changes-requested', 'approved', 'commented', undefined];
 
 /** From what needs work to what tells nothing. */
-const copilotOrder = [
+const copilotReviewOrder = [
   'changes-recommended',
   'human-review-required',
   'approved',
@@ -59,12 +59,12 @@ const columns = column.columns([
     // Drafts have no value and come last in both directions.
     sortUndefined: 'last',
   }),
-  column.accessor(({ humanReview }) => reviewOrder.indexOf(humanReview?.state), {
+  column.accessor(({ humanReview }) => humanReviewOrder.indexOf(humanReview?.state), {
     id: 'humanReview',
     header: 'Human review',
     sortDescFirst: false,
   }),
-  column.accessor(({ copilotReview }) => copilotOrder.indexOf(copilotReview?.state), {
+  column.accessor(({ copilotReview }) => copilotReviewOrder.indexOf(copilotReview?.state), {
     id: 'copilotReview',
     header: 'Copilot review',
     sortDescFirst: false,

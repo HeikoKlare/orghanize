@@ -1,4 +1,4 @@
-import type { CopilotReviewSummary } from '@orghanize/core';
+import type { CopilotReview } from '@orghanize/core';
 
 /**
  * How the text of a Copilot review shows its result. This is the only place that knows it.
@@ -26,7 +26,7 @@ export const copilotReviewFormat = {
   /** Lines that may come between the marker and the result. */
   titles: ['## Copilot review overview'],
   /** The line with the result, and what it means. */
-  results: new Map<string | undefined, CopilotReviewSummary['state']>([
+  results: new Map<string | undefined, CopilotReview['state']>([
     ['### 🟢 Approval recommended', 'approved'],
     ['### 🟡 Changes recommended', 'changes-recommended'],
     ['### 🔵 Needs a closer look', 'human-review-required'],

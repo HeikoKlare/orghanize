@@ -1,4 +1,4 @@
-import type { Review } from './review.ts';
+import type { HumanReview } from './review.ts';
 import type { HumanReviewSummary } from './snapshot.ts';
 
 /** The first of these that any reviewer has decides. */
@@ -6,7 +6,7 @@ const priority = ['changes-requested', 'approved', 'commented'] as const;
 
 /** Combines all reviews into one state, or `null` if none of them counts. */
 export function summarizeHumanReviews(
-  reviews: Review[],
+  reviews: HumanReview[],
   headCommit: string,
 ): HumanReviewSummary | null {
   const oldestFirst = reviews.toSorted((a, b) => a.submittedAt.getTime() - b.submittedAt.getTime());
