@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { examples } from './copilot-review.examples.ts';
 import { recognizeCopilotState } from './copilot-review.ts';
 
-const recognize = (body: string, state = 'COMMENTED') => recognizeCopilotState({ state, body });
+const recognize = (body: string, state = 'COMMENTED') => recognizeCopilotState(state, body);
 
 test.each([
   ['an approval', examples.approval, 'approved'],

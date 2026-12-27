@@ -1,7 +1,8 @@
 import { graphql } from '@octokit/graphql';
 import {
+  summarizeCopilotReviews,
   summarizeHumanReviews,
-  type CopilotReviewSummary,
+  type CopilotReview,
   type PullRequest,
   type Review,
 } from '@orghanize/core';
@@ -104,18 +105,15 @@ function toHumanReviews(reviews: z.infer<typeof reviewSchema>[], pullRequestAuth
   );
 }
 
-/** Summarises the latest review by Copilot, or returns `null` if there is none. */
-function summarizeCopilotReviews(
-  reviews: z.infer<typeof reviewSchema>[],
-  headCommit: string,
-): CopilotReviewSummary | null {
-  const latest = reviews
+/** Keeps only reviews by Copilot and reads their results. */
+function toCopilotReviews(reviews: z.infer<typeof reviewSchema>[]) {
+  return reviews
     .filter(({ isCopilotCodeReview }) => isCopilotCodeReview)
-    .toSorted((a, b) => a.submittedAt.getTime() - b.submittedAt.getTime())
-    .at(-1);
-  return latest
-    ? { state: recognizeCopilotState(latest), outdated: latest.commit?.oid !== headCommit }
-    : null;
+    .map(({ state, body, submittedAt, commit }): CopilotReview => ({
+      state: recognizeCopilotState(state, body),
+      submittedAt,
+      commit: commit?.oid ?? null,
+    }));
 }
 
 /**
@@ -166,7 +164,7 @@ export async function fetchOpenPullRequests(login: string, token: string): Promi
           toHumanReviews(reviews, node.author.login),
           node.headRefOid,
         ),
-        copilotReview: summarizeCopilotReviews(reviews, node.headRefOid),
+        copilotReview: summarizeCopilotReviews(toCopilotReviews(reviews), node.headRefOid),
       });
     }
     cursor = pageInfo.hasNextPage ? pageInfo.endCursor : null;

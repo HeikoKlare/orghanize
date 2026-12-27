@@ -136,19 +136,6 @@ async function fetchCopilotReview(comments: object[], opinions: object[] = []) {
   return pullRequest?.copilotReview;
 }
 
-test('the latest Copilot review counts, whatever the order', async () => {
-  const older = copilotReview(examples.changes, 5);
-  const newer = copilotReview(examples.humanReview, 6);
-  const expected = { state: 'human-review-required', outdated: false };
-  expect(await fetchCopilotReview([older, newer])).toEqual(expected);
-  expect(await fetchCopilotReview([newer, older])).toEqual(expected);
-});
-
-test('an unrecognised Copilot review is not replaced by an older one', async () => {
-  const reviews = [copilotReview(examples.approval, 5), copilotReview('Something new', 6)];
-  expect((await fetchCopilotReview(reviews))?.state).toBe('unrecognized');
-});
-
 test('a formal approval by Copilot counts like its other reviews', async () => {
   const comment = copilotReview(examples.changes, 5);
   const approval = (day: number) => copilotReview('', day, { state: 'APPROVED' });

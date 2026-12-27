@@ -1,5 +1,5 @@
 export { formatAge, isOutdated } from './age.ts';
-export type { Review } from './review.ts';
+export type { CopilotReview, Review } from './review.ts';
 export {
   snapshotSchema,
   type CopilotReviewSummary,
@@ -7,4 +7,5 @@ export {
   type PullRequest,
   type Snapshot,
 } from './snapshot.ts';
+export { summarizeCopilotReviews } from './summarize-copilot-reviews.ts';
 export { summarizeHumanReviews } from './summarize-human-reviews.ts';
