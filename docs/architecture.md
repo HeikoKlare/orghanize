@@ -79,8 +79,12 @@ allowed ones are listed in `eslint.config.js` and tested in `eslint.config.test.
 
 ## Undocumented formats
 
-Everything else uses documented fields of GitHub's API. These parts depend on something
-that GitHub may change without notice:
+Use documented, public interfaces instead of extracting information from texts, names or
+pages, which can change without notice. Check the published schema or documentation before
+deciding that there is none.
+
+If extraction is the only way, keep what is expected in one file of its own, with the steps
+to adapt it. Show anything that does not match as unknown, and list the format here:
 
 | What | Defined in | If it changes |
 |---|---|---|
