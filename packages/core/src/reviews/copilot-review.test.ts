@@ -1,6 +1,5 @@
 import { expect, test } from 'vitest';
-import type { CopilotReview } from './review.ts';
-import { summarizeCopilotReviews } from './summarize-copilot-reviews.ts';
+import { summarizeCopilotReviews, type CopilotReview } from './copilot-review.ts';
 
 const review = (
   day: number,
