@@ -15,6 +15,7 @@ const pullRequest = {
   createdAt: '2026-12-01T12:00:00Z',
   readySince: '2026-12-01T12:00:00Z',
   humanReview: null,
+  copilotReview: null,
 };
 
 let folder: string;

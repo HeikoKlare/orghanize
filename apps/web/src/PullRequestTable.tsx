@@ -10,6 +10,7 @@ import {
 } from '@tanstack/react-table';
 import { useMemo } from 'react';
 import { Age } from './Age.tsx';
+import { CopilotReviewState } from './CopilotReviewState.tsx';
 import { HumanReviewState } from './HumanReviewState.tsx';
 import styles from './PullRequestTable.module.css';
 import { SortableHeading } from './SortableHeading.tsx';
@@ -30,6 +31,15 @@ const ageOf = (date: string) => -Date.parse(date);
 
 /** From what needs work to what nobody has looked at, as in the spec. */
 const reviewOrder = ['changes-requested', 'approved', 'commented', undefined];
+
+/** From what needs work to what tells nothing. */
+const copilotOrder = [
+  'changes-recommended',
+  'human-review-required',
+  'approved',
+  'unrecognized',
+  undefined,
+];
 
 const column = createColumnHelper<typeof features, PullRequest>();
 
@@ -52,6 +62,11 @@ const columns = column.columns([
   column.accessor(({ humanReview }) => reviewOrder.indexOf(humanReview?.state), {
     id: 'humanReview',
     header: 'Human review',
+    sortDescFirst: false,
+  }),
+  column.accessor(({ copilotReview }) => copilotOrder.indexOf(copilotReview?.state), {
+    id: 'copilotReview',
+    header: 'Copilot review',
     sortDescFirst: false,
   }),
 ]);
@@ -93,7 +108,16 @@ export function PullRequestTable({ pullRequests, now }: Props) {
           .getRowModel()
           .rows.map(
             ({
-              original: { url, title, number, repository, createdAt, readySince, humanReview },
+              original: {
+                url,
+                title,
+                number,
+                repository,
+                createdAt,
+                readySince,
+                humanReview,
+                copilotReview,
+              },
             }) => (
               <tr key={url}>
                 <td className={styles.title}>
@@ -110,6 +134,9 @@ export function PullRequestTable({ pullRequests, now }: Props) {
                 </td>
                 <td className={styles.review} data-label="Human review">
                   <HumanReviewState review={humanReview} />
+                </td>
+                <td className={styles.review} data-label="Copilot review">
+                  {copilotReview && <CopilotReviewState review={copilotReview} />}
                 </td>
               </tr>
             ),

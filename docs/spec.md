@@ -60,15 +60,18 @@ The names of the reviewers behind the state are available on hover or tap. If co
 were pushed after the deciding review, the state is marked "outdated". If several
 reviews lead to the state, one for the current commits is enough to keep it current.
 
-**Copilot review.** The state of the latest Copilot review:
+**Copilot review.** The state of the latest Copilot review. GitHub offers no field for it,
+so it is read from the heading at the start of the review's text:
 
-| Shown as | Meaning |
-|---|---|
-| Green | Approval |
-| Yellow | Changes recommended |
-| Blue | Human review required |
-| Grey | Reviewed, but the state could not be recognised |
-| Empty | No Copilot review |
+| Shown as | Meaning | Heading |
+|---|---|---|
+| Green | Approval | 🟢 Approval recommended |
+| Yellow | Changes recommended | 🟡 Changes recommended |
+| Blue | Human review required | 🔵 Needs a closer look |
+| Grey | Reviewed, but the state could not be recognised | Anything else, such as reviews before September 2026 |
+| Empty | No Copilot review | |
+
+Where a repository allows Copilot to approve, its formal approval is green as well.
 
 Colour is never the only signal: each state also has text. An unrecognised state
 must appear as grey, never as a guess. If commits were pushed after the review, it

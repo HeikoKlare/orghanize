@@ -35,8 +35,8 @@
   min-width: 13rem;
 }
 
-/* On a phone or tablet each pull request becomes a block: title, repository, both ages, then the review. */
-@media (max-width: 1011px) {
+/* On anything narrower than a usual desktop window each pull request becomes a block: title, repository, both ages, then the reviews. */
+@media (max-width: 1279px) {
   .table,
   .table tbody {
     display: block;
@@ -88,6 +88,11 @@
   .table .age,
   .table .review {
     min-width: 0;
+  }
+
+  /* Without a review there is nothing to label. */
+  .table .review:empty {
+    display: none;
   }
 
   /* Replaces the column heading, which is not above the value here. */

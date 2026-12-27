@@ -60,7 +60,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
 }
 
-for (const width of [768, 1012]) {
+for (const width of [768, 1279, 1280]) {
   test(`the list fits a window that is ${String(width)} pixels wide`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await open(page);
@@ -115,17 +115,29 @@ test('the reviewers can be opened with a tap or the keyboard', async ({ page, ha
   await expect(cell.getByText('octocat, monalisa')).toBeVisible();
 });
 
-test('ages and review are labelled where the column headings are not above them', async ({
+test('ages and reviews are labelled where the column headings are not above them', async ({
   page,
 }) => {
   await open(page);
 
   const isPhone = page.viewportSize()?.width === 360;
-  for (const heading of ['Open since', 'Ready since', 'Human review']) {
+  for (const heading of ['Open since', 'Ready since', 'Human review', 'Copilot review']) {
     const cell = await cellIn(page.getByRole('row').nth(1), heading);
     const label = isPhone ? `"${heading} "` : 'none';
     await expect(cell).toHaveCSS('content', label, { pseudo: 'before' });
   }
+});
+
+test('each state of a Copilot review has its own colour', async ({ page }) => {
+  await open(page);
+
+  const colors = new Set<string>();
+  const states = ['Approval', 'Changes recommended', 'Human review required', 'Unknown result'];
+  for (const text of states) {
+    const state = page.getByRole('cell').getByText(text, { exact: true });
+    colors.add(await state.evaluate((element) => getComputedStyle(element).color));
+  }
+  expect(colors.size).toBe(states.length);
 });
 
 test('the list can be sorted with a tap or the keyboard', async ({ page, hasTouch }) => {

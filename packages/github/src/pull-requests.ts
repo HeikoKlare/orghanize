@@ -1,6 +1,12 @@
 import { graphql } from '@octokit/graphql';
-import { summarizeHumanReviews, type PullRequest, type Review } from '@orghanize/core';
+import {
+  summarizeHumanReviews,
+  type CopilotReviewSummary,
+  type PullRequest,
+  type Review,
+} from '@orghanize/core';
 import { z } from 'zod';
+import { recognizeCopilotState } from './copilot-review.ts';
 
 /** GitHub's search never hands out more results than this, however many pages are requested. */
 const searchLimit = 1000;
@@ -36,6 +42,7 @@ const query = `
   fragment review on PullRequestReview {
     author { __typename login }
     state
+    body
     submittedAt
     commit { oid }
   }
@@ -52,6 +59,7 @@ const reviewSchema = z.object({
   // Accounts that no longer exist are missing.
   author: z.object({ __typename: z.string(), login: z.string() }).nullable(),
   state: z.enum(['APPROVED', 'CHANGES_REQUESTED', 'COMMENTED', 'DISMISSED']),
+  body: z.string(),
   submittedAt: z.iso.datetime().transform((text) => new Date(text)),
   commit: z.object({ oid: z.string() }).nullable(),
 });
@@ -94,6 +102,23 @@ function toHumanReviews(reviews: z.infer<typeof reviewSchema>[], pullRequestAuth
   );
 }
 
+/** Summarises the latest review by Copilot, or returns `null` if there is none. */
+function summarizeCopilotReviews(
+  reviews: z.infer<typeof reviewSchema>[],
+  headCommit: string,
+): CopilotReviewSummary | null {
+  const latest = reviews
+    .filter(
+      ({ author }) =>
+        author?.__typename === 'Bot' && author.login === 'copilot-pull-request-reviewer',
+    )
+    .toSorted((a, b) => a.submittedAt.getTime() - b.submittedAt.getTime())
+    .at(-1);
+  return latest
+    ? { state: recognizeCopilotState(latest), outdated: latest.commit?.oid !== headCommit }
+    : null;
+}
+
 /**
  * Returns every open pull request of the user in public repositories, drafts included.
  * Fails rather than returning only a part of them.
@@ -129,6 +154,7 @@ export async function fetchOpenPullRequests(login: string, token: string): Promi
       const { number, title, url, createdAt, repository, isDraft, timelineItems } = node;
       // The search already asks for public ones only. The result gets published, so check again.
       if (repository.visibility !== 'PUBLIC') continue;
+      const reviews = [...node.opinions.nodes, ...node.comments.nodes];
       const latestSwitchToReady = timelineItems.nodes[0]?.createdAt;
       pullRequests.push({
         number,
@@ -138,9 +164,10 @@ export async function fetchOpenPullRequests(login: string, token: string): Promi
         repository: repository.nameWithOwner,
         readySince: isDraft ? null : (latestSwitchToReady ?? createdAt),
         humanReview: summarizeHumanReviews(
-          toHumanReviews([...node.opinions.nodes, ...node.comments.nodes], node.author.login),
+          toHumanReviews(reviews, node.author.login),
           node.headRefOid,
         ),
+        copilotReview: summarizeCopilotReviews(reviews, node.headRefOid),
       });
     }
     cursor = pageInfo.hasNextPage ? pageInfo.endCursor : null;
