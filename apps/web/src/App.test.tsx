@@ -30,6 +30,8 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  localStorage.clear();
   fetchMock.mockReset();
 });
 
@@ -38,13 +40,17 @@ function serve(pullRequests: PullRequest[], hoursSinceCollection = 0) {
   fetchMock.mockImplementation(() => Promise.resolve(Response.json({ collectedAt, pullRequests })));
 }
 
-/** The rows of the table without the header. */
-const findRows = async () => (await screen.findAllByRole('row')).slice(1);
+const findPullRequests = async () =>
+  within(await screen.findByRole('table', { name: 'Pull requests' }));
+
+/** The rows of the pull request table without the header. */
+const findRows = async () => (await findPullRequests()).getAllByRole('row').slice(1);
 
 /** The text below a column heading, wherever that column is. */
 function textIn(row: HTMLElement, heading: string) {
-  const headings = screen.getAllByRole('columnheader');
-  const index = headings.indexOf(screen.getByRole('columnheader', { name: heading }));
+  const table = within(screen.getByRole('table', { name: 'Pull requests' }));
+  const headings = table.getAllByRole('columnheader');
+  const index = headings.indexOf(table.getByRole('columnheader', { name: heading }));
   return within(row).getAllByRole('cell')[index]?.textContent;
 }
 
@@ -234,14 +240,14 @@ test.each([
     },
   ]);
   render(<App />);
-  await findRows();
+  const table = await findPullRequests();
   // Sorted by something else first, as one of the columns is the default.
   fireEvent.click(
     screen.getByRole('button', { name: heading === 'Repository' ? 'Open since' : 'Repository' }),
   );
 
   const button = screen.getByRole('button', { name: heading });
-  const column = screen.getByRole('columnheader', { name: heading });
+  const column = table.getByRole('columnheader', { name: heading });
   expect(column.getAttribute('aria-sort')).toBeNull();
 
   fireEvent.click(button);
@@ -372,4 +378,163 @@ test('warns while the page stays visible', async () => {
   });
 
   expect(queryOldDataWarning()).toBeTruthy();
+});
+
+const inRepository = (repository: string, number: number, hoursOpen = 100) => ({
+  ...pullRequest(number, hoursOpen),
+  repository,
+});
+
+const twoRepositories = [
+  inRepository('octo-org/tools', 1, 400),
+  inRepository('octo-org/app', 2, 300),
+  inRepository('octo-org/tools', 3, 200),
+];
+
+const findCheckbox = (repository: string) =>
+  screen.findByRole<HTMLInputElement>('checkbox', { name: repository });
+
+const click = (button: string) => {
+  fireEvent.click(screen.getByRole('button', { name: button }));
+};
+
+test('lists every repository with its number of pull requests, all selected', async () => {
+  serve(twoRepositories);
+  render(<App />);
+
+  const table = within(await screen.findByRole('table', { name: 'Repositories' }));
+  const rows = table.getAllByRole('row').slice(1);
+  expect(
+    rows.map((row) =>
+      within(row)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ),
+  ).toEqual([
+    ['octo-org/app', '1'],
+    ['octo-org/tools', '2'],
+  ]);
+  for (const box of table.getAllByRole<HTMLInputElement>('checkbox')) {
+    expect(box.checked).toBe(true);
+  }
+});
+
+test('hides the pull requests of a deselected repository until it is selected again', async () => {
+  serve(twoRepositories);
+  render(<App />);
+  const tools = await findCheckbox('octo-org/tools');
+
+  fireEvent.click(tools);
+  expect(tools.checked).toBe(false);
+  expect(await shownNumbers()).toEqual([2]);
+
+  fireEvent.click(tools);
+  expect(tools.checked).toBe(true);
+  expect(await shownNumbers()).toEqual([1, 2, 3]);
+});
+
+test('says so if no repository is selected, and can select all again', async () => {
+  serve(twoRepositories);
+  render(<App />);
+  const tools = await findCheckbox('octo-org/tools');
+  expect(screen.queryByText('No repository selected')).toBeNull();
+
+  click('Select none');
+  expect(screen.getByText('No repository selected')).toBeTruthy();
+  expect(screen.queryByRole('table', { name: 'Pull requests' })).toBeNull();
+  expect(tools.checked).toBe(false);
+
+  click('Select all');
+  expect(screen.queryByText('No repository selected')).toBeNull();
+  expect(await shownNumbers()).toEqual([1, 2, 3]);
+});
+
+test('keeps the chosen order while no repository is selected', async () => {
+  serve(twoRepositories);
+  render(<App />);
+  await findRows();
+  click('Open since');
+  click('Open since');
+  expect(await shownNumbers()).toEqual([3, 2, 1]);
+
+  click('Select none');
+  fireEvent.click(await findCheckbox('octo-org/tools'));
+
+  expect(await shownNumbers()).toEqual([3, 1]);
+});
+
+/** Like a new visit in the same browser: only what the browser stores is kept. */
+function reload() {
+  cleanup();
+  render(<App />);
+}
+
+test('keeps the selection after reloading the page', async () => {
+  serve(twoRepositories);
+  render(<App />);
+  fireEvent.click(await findCheckbox('octo-org/tools'));
+
+  reload();
+  expect((await findCheckbox('octo-org/tools')).checked).toBe(false);
+  expect(await shownNumbers()).toEqual([2]);
+
+  click('Select all');
+  reload();
+  expect(await shownNumbers()).toEqual([1, 2, 3]);
+});
+
+test('selects a repository that appears later', async () => {
+  serve(twoRepositories);
+  render(<App />);
+  await findRows();
+  click('Select none');
+
+  serve([...twoRepositories, inRepository('octo-org/new', 4)]);
+  reload();
+
+  expect((await findCheckbox('octo-org/new')).checked).toBe(true);
+  expect(await shownNumbers()).toEqual([4]);
+});
+
+test('remembers a deselected repository while it has no pull requests', async () => {
+  serve(twoRepositories);
+  render(<App />);
+  fireEvent.click(await findCheckbox('octo-org/tools'));
+
+  serve([inRepository('octo-org/app', 2)]);
+  reload();
+  await findRows();
+  click('Select none');
+
+  serve(twoRepositories);
+  reload();
+  expect((await findCheckbox('octo-org/tools')).checked).toBe(false);
+});
+
+test.each(['not JSON', '{"octo-org/tools":true}', '[1]'])(
+  'selects all repositories if the stored selection is %s',
+  async (stored) => {
+    serve(twoRepositories);
+    render(<App />);
+    fireEvent.click(await findCheckbox('octo-org/tools'));
+    const key = localStorage.key(0);
+    if (key === null) throw new Error('Nothing stored');
+    localStorage.setItem(key, stored);
+
+    reload();
+    expect(await shownNumbers()).toEqual([1, 2, 3]);
+  },
+);
+
+test('the selection works without being stored if the browser blocks that', async () => {
+  const block = () => {
+    throw new DOMException('Blocked', 'SecurityError');
+  };
+  vi.spyOn(Storage.prototype, 'getItem').mockImplementation(block);
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(block);
+  serve(twoRepositories);
+  render(<App />);
+
+  fireEvent.click(await findCheckbox('octo-org/tools'));
+  expect(await shownNumbers()).toEqual([2]);
 });

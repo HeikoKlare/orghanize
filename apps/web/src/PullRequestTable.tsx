@@ -81,7 +81,7 @@ export function PullRequestTable({ pullRequests, now }: Props) {
     enableMultiSort: false,
   });
   return (
-    <table className={styles.table}>
+    <table className={styles.table} aria-label="Pull requests">
       <thead>
         <tr>
           {table.getFlatHeaders().map((header) => (

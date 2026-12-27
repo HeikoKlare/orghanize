@@ -11,4 +11,5 @@ export {
   type HumanReview,
   type HumanReviewSummary,
 } from './reviews/human-review.ts';
+export { countByRepository, deselectedRepositoriesSchema } from './repositories.ts';
 export { snapshotSchema, type PullRequest, type Snapshot } from './snapshot.ts';
