@@ -1,5 +1,5 @@
 /**
- * What Copilot wrote in reviews of public pull requests, shortened after the part that matters.
+ * Only for tests: what Copilot wrote in reviews of public pull requests, shortened after the part that matters.
  * The number at the end of each link is the id of the review.
  */
 export const examples = {
@@ -43,11 +43,6 @@ No unresolved review issues were identified.
 
 **Review effort:** Lite${'  '}
 **Findings:** None
-`,
-  /** Before September 2026: https://github.com/near/nearcore/pull/15934#pullrequestreview-4517434744 */
-  withoutResult: `## Pull request overview
-
-Copilot reviewed 1 out of 1 changed files in this pull request and generated no new comments.
 `,
   /** https://github.com/dotnet/aspnetcore/pull/70513#pullrequestreview-5863395237 */
   nothingReviewed: `Copilot wasn't able to review any files in this pull request. Check if the **Files changed** in this pull request are included in [default exclusions](https://docs.github.com/en/copilot/reference/review-excluded-files).

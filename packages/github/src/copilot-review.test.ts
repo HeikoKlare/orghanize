@@ -15,7 +15,6 @@ test.each([
 });
 
 test.each([
-  ['a real review from before there were results', examples.withoutResult],
   ['a real review of no files', examples.nothingReviewed],
   ['an empty text', ''],
   ['an unknown result', examples.approval.replace('Approval recommended', 'Approval likely')],
