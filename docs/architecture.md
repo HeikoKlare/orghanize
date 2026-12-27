@@ -77,7 +77,6 @@ flowchart TD
 Every import between modules that the diagram does not show fails `npm run check`: the
 allowed ones are listed in `eslint.config.js` and tested in `eslint.config.test.ts`.
 
-<<<<<<< HEAD=======
 ## Undocumented formats
 
 Use documented, public interfaces instead of extracting information from texts, names or
@@ -90,7 +89,6 @@ to adapt it. Show anything that does not match as unknown, and list the format h
 | What | Defined in | If it changes |
 |---|---|---|
 | Result of a Copilot review, a heading in its text | `packages/github/src/reviews/copilot-review-format.ts`, with steps to adapt it | Reviews with a new wording show "Unknown result" |
->>>>>>> origin/main
 
 ## Quality tooling
 
