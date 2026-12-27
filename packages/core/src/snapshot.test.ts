@@ -9,6 +9,7 @@ const pullRequest = {
   createdAt: '2026-12-01T12:00:00Z',
   readySince: '2026-12-03T12:00:00Z',
   humanReview: { state: 'approved', reviewers: ['ann'], outdated: false },
+  copilotReview: { state: 'changes-recommended', outdated: true },
 };
 
 const collectedAt = '2026-12-24T12:00:00Z';
@@ -24,7 +25,10 @@ test('accepts a draft, which is not ready', () => {
 });
 
 test('accepts a pull request without a review', () => {
-  const snapshot = { collectedAt, pullRequests: [{ ...pullRequest, humanReview: null }] };
+  const snapshot = {
+    collectedAt,
+    pullRequests: [{ ...pullRequest, humanReview: null, copilotReview: null }],
+  };
   expect(snapshotSchema.parse(snapshot)).toEqual(snapshot);
 });
 
@@ -52,6 +56,8 @@ test.each([
   ['a missing review', { humanReview: undefined }],
   ['an unknown review state', { humanReview: { ...pullRequest.humanReview, state: 'maybe' } }],
   ['a review without reviewers', { humanReview: { ...pullRequest.humanReview, reviewers: [] } }],
+  ['a missing Copilot review', { copilotReview: undefined }],
+  ['an unknown Copilot state', { copilotReview: { state: 'maybe', outdated: false } }],
   ['a number that is not positive', { number: 0 }],
   ['a missing title', { title: undefined }],
 ])('rejects %s', (_, change) => {

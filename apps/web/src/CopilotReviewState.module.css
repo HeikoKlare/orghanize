@@ -1,0 +1,16 @@
+.approved {
+  color: var(--fgColor-success);
+}
+
+.changes-recommended {
+  color: var(--fgColor-attention);
+}
+
+.human-review-required {
+  color: var(--fgColor-accent);
+}
+
+.unrecognized,
+.muted {
+  color: var(--fgColor-muted);
+}

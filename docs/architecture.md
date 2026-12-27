@@ -77,9 +77,20 @@ flowchart TD
 Every import between modules that the diagram does not show fails `npm run check`: the
 allowed ones are listed in `eslint.config.js` and tested in `eslint.config.test.ts`.
 
-Before reading anything out of a text or relying on a name, look for a field in GitHub's
-published API schema. If there is none, keep what is expected in one file of its own, with
-the steps to adapt it, and show anything else as unknown.
+<<<<<<< HEAD=======
+## Undocumented formats
+
+Use documented, public interfaces instead of extracting information from texts, names or
+pages, which can change without notice. Check the published schema or documentation before
+deciding that there is none.
+
+If extraction is the only way, keep what is expected in one file of its own, with the steps
+to adapt it. Show anything that does not match as unknown, and list the format here:
+
+| What | Defined in | If it changes |
+|---|---|---|
+| Result of a Copilot review, a heading in its text | `packages/github/src/reviews/copilot-review-format.ts`, with steps to adapt it | Reviews with a new wording show "Unknown result" |
+>>>>>>> origin/main
 
 ## Quality tooling
 

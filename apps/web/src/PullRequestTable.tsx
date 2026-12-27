@@ -1,4 +1,4 @@
-import type { PullRequest } from '@orghanize/core';
+import { copilotReviewStates, humanReviewStates, type PullRequest } from '@orghanize/core';
 import { Link } from '@primer/react';
 import {
   createColumnHelper,
@@ -10,6 +10,7 @@ import {
 } from '@tanstack/react-table';
 import { useMemo } from 'react';
 import { Age } from './Age.tsx';
+import { CopilotReviewState } from './CopilotReviewState.tsx';
 import { HumanReviewState } from './HumanReviewState.tsx';
 import styles from './PullRequestTable.module.css';
 import { SortableHeading } from './SortableHeading.tsx';
@@ -28,8 +29,9 @@ const features = tableFeatures({
 /** Greater for older dates, as the page shows them as ages. */
 const ageOf = (date: string) => -Date.parse(date);
 
-/** From what needs work to what nobody has looked at, as in the spec. */
-const reviewOrder = ['changes-requested', 'approved', 'commented', undefined];
+/** Pull requests without a review come after all others. */
+const orderOf = <State,>(states: readonly State[], review: { state: State } | null) =>
+  review ? states.indexOf(review.state) : states.length;
 
 const column = createColumnHelper<typeof features, PullRequest>();
 
@@ -49,9 +51,14 @@ const columns = column.columns([
     // Drafts have no value and come last in both directions.
     sortUndefined: 'last',
   }),
-  column.accessor(({ humanReview }) => reviewOrder.indexOf(humanReview?.state), {
+  column.accessor(({ humanReview }) => orderOf(humanReviewStates, humanReview), {
     id: 'humanReview',
     header: 'Human review',
+    sortDescFirst: false,
+  }),
+  column.accessor(({ copilotReview }) => orderOf(copilotReviewStates, copilotReview), {
+    id: 'copilotReview',
+    header: 'Copilot review',
     sortDescFirst: false,
   }),
 ]);
@@ -93,7 +100,16 @@ export function PullRequestTable({ pullRequests, now }: Props) {
           .getRowModel()
           .rows.map(
             ({
-              original: { url, title, number, repository, createdAt, readySince, humanReview },
+              original: {
+                url,
+                title,
+                number,
+                repository,
+                createdAt,
+                readySince,
+                humanReview,
+                copilotReview,
+              },
             }) => (
               <tr key={url}>
                 <td className={styles.title}>
@@ -110,6 +126,9 @@ export function PullRequestTable({ pullRequests, now }: Props) {
                 </td>
                 <td className={styles.review} data-label="Human review">
                   <HumanReviewState review={humanReview} />
+                </td>
+                <td className={styles.review} data-label="Copilot review">
+                  {copilotReview && <CopilotReviewState review={copilotReview} />}
                 </td>
               </tr>
             ),

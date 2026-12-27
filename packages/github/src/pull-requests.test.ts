@@ -2,6 +2,7 @@ import { inspect } from 'node:util';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, expect, test } from 'vitest';
+import { examples } from './reviews/copilot-review.examples.ts';
 import { fetchOpenPullRequests } from './pull-requests.ts';
 
 const endpoint = 'https://api.github.com/graphql';
@@ -65,6 +66,7 @@ test('maps a pull request to the data model', async () => {
       createdAt: '2026-12-01T12:00:00Z',
       readySince: '2026-12-01T12:00:00Z',
       humanReview: null,
+      copilotReview: null,
     },
   ]);
 });
@@ -72,6 +74,8 @@ test('maps a pull request to the data model', async () => {
 const review = (login: string, state: string, type = 'User', oid = 'head') => ({
   author: { __typename: type, login },
   state,
+  body: '',
+  isCopilotCodeReview: false,
   submittedAt: '2026-12-06T12:00:00Z',
   commit: { oid },
 });
@@ -116,6 +120,52 @@ test('a review of an older or vanished commit is outdated', async () => {
   const older = review('ann', 'APPROVED', 'User', 'older');
   expect((await fetchHumanReview([older]))?.outdated).toBe(true);
   expect((await fetchHumanReview([{ ...older, commit: null }]))?.outdated).toBe(true);
+});
+
+const copilotReview = (body: string, day: number, change = {}) => ({
+  ...review('copilot-pull-request-reviewer', 'COMMENTED', 'Bot'),
+  body,
+  isCopilotCodeReview: true,
+  submittedAt: `2026-12-0${String(day)}T12:00:00Z`,
+  ...change,
+});
+
+async function fetchCopilotReview(comments: object[], opinions: object[] = []) {
+  respondWith([[{ ...node(7), opinions: { nodes: opinions }, comments: { nodes: comments } }]]);
+  const [pullRequest] = await fetchOpenPullRequests('octocat', 'test-token');
+  return pullRequest?.copilotReview;
+}
+
+test('a formal approval by Copilot counts like its other reviews', async () => {
+  const comment = copilotReview(examples.changes, 5);
+  const approval = (day: number) => copilotReview('', day, { state: 'APPROVED' });
+  expect((await fetchCopilotReview([comment], [approval(6)]))?.state).toBe('approved');
+  expect((await fetchCopilotReview([comment], [approval(4)]))?.state).toBe('changes-recommended');
+});
+
+test('a Copilot review of an older or vanished commit is outdated', async () => {
+  const older = copilotReview(examples.approval, 5, { commit: { oid: 'older' } });
+  const vanished = copilotReview(examples.approval, 5, { commit: null });
+  expect(await fetchCopilotReview([older])).toEqual({ state: 'approved', outdated: true });
+  expect((await fetchCopilotReview([vanished]))?.outdated).toBe(true);
+});
+
+test('GitHub decides what a Copilot review is, not the name of its author', async () => {
+  const change = { author: { __typename: 'Bot', login: 'renamed' } };
+  const renamed = copilotReview(examples.approval, 5, change);
+  const copied = copilotReview(examples.approval, 5, { isCopilotCodeReview: false });
+  expect((await fetchCopilotReview([renamed]))?.state).toBe('approved');
+  expect(await fetchCopilotReview([copied])).toBeNull();
+});
+
+test('asks for the text of the reviews and whether they are by Copilot', async () => {
+  const requests = respondWith([[]]);
+
+  await fetchOpenPullRequests('octocat', 'test-token');
+
+  const fields = /on PullRequestReview \{(.*)/s.exec(requests[0]?.query ?? '')?.[1];
+  expect(fields).toMatch(/\sbody\s/);
+  expect(fields).toMatch(/\sisCopilotCodeReview\s/);
 });
 
 test('asks for comments separately, so that many of them cannot hide an approval', async () => {

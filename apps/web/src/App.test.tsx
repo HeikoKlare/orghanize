@@ -16,6 +16,7 @@ function pullRequest(number: number, hoursOpen: number, hoursReady: number | nul
     createdAt: ago(hoursOpen),
     readySince: hoursReady === null ? null : ago(hoursReady),
     humanReview: null,
+    copilotReview: null,
   };
 }
 
@@ -141,6 +142,46 @@ test.each([
   const [row] = await findRows();
   if (!row) throw new Error('No row');
   expect(textIn(row, 'Human review')).toBe(text);
+});
+
+test.each([
+  [{ state: 'approved', outdated: false }, 'Approval'],
+  [{ state: 'changes-recommended', outdated: false }, 'Changes recommended'],
+  [{ state: 'human-review-required', outdated: false }, 'Human review required'],
+  [{ state: 'unrecognized', outdated: false }, 'Unknown result'],
+  [{ state: 'changes-recommended', outdated: true }, 'Changes recommended, outdated'],
+  [null, ''],
+] as const)('shows the Copilot review %j as "%s"', async (copilotReview, text) => {
+  serve([{ ...pullRequest(7, 49), copilotReview }]);
+  render(<App />);
+
+  const [row] = await findRows();
+  if (!row) throw new Error('No row');
+  expect(textIn(row, 'Copilot review')).toBe(text);
+});
+
+test('sorts by Copilot review from what needs work to no review, and the other way round', async () => {
+  const states = [
+    'unrecognized',
+    'approved',
+    'human-review-required',
+    'changes-recommended',
+  ] as const;
+  serve([
+    pullRequest(5, 100),
+    ...states.map((state, index) => ({
+      ...pullRequest(index + 1, 200 + index),
+      copilotReview: { state, outdated: false },
+    })),
+  ]);
+  render(<App />);
+  await findRows();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Copilot review' }));
+  expect(await shownNumbers()).toEqual([4, 3, 2, 1, 5]);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Copilot review' }));
+  expect(await shownNumbers()).toEqual([5, 1, 2, 3, 4]);
 });
 
 test('shows the names of the reviewers on hover, and on tap until the next tap', async () => {

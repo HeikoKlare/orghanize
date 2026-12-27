@@ -1,9 +1,14 @@
 export { formatAge, isOutdated } from './age.ts';
-export type { Review } from './review.ts';
 export {
-  snapshotSchema,
+  copilotReviewStates,
+  summarizeCopilotReviews,
+  type CopilotReview,
+  type CopilotReviewSummary,
+} from './reviews/copilot-review.ts';
+export {
+  humanReviewStates,
+  summarizeHumanReviews,
+  type HumanReview,
   type HumanReviewSummary,
-  type PullRequest,
-  type Snapshot,
-} from './snapshot.ts';
-export { summarizeHumanReviews } from './summarize-human-reviews.ts';
+} from './reviews/human-review.ts';
+export { snapshotSchema, type PullRequest, type Snapshot } from './snapshot.ts';
