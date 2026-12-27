@@ -12,7 +12,7 @@ No active review issues are reported for the change preserving GitHub defaults w
 
 **No open issues** 🎉
 `,
-  /** https://github.com/OrlowskiDaniel/Hanys/pull/3, posted in November 2026 */
+  /** https://github.com/OrlowskiDaniel/Hanys/pull/3#pullrequestreview-6100006102 */
   changes: `<!-- ccr-overview-v2 -->
 
 ### 🟡 Changes recommended
@@ -22,7 +22,7 @@ Approval is blocked by two critical persistence/runtime defects and one moderate
 <details open>
 <summary><strong>3 open issues</strong></summary>
 `,
-  /** https://github.com/LBALab/lba2-classic-community/pull/716, posted in October 2026 */
+  /** https://github.com/LBALab/lba2-classic-community/pull/716#pullrequestreview-5558937738 */
   humanReview: `<!-- ccr-overview-v2 -->
 
 ### 🔵 Needs a closer look
@@ -32,7 +32,7 @@ Native presentation and lifecycle support need final human review of the reporte
 <details open>
 <summary><strong>1 open issue</strong></summary>
 `,
-  /** With one more heading, as in September 2026: https://github.com/ghlef/skills-review-pull-requests/issues/4 */
+  /** With one more heading, as in September 2026: https://github.com/octocat/Spoon-Knife/pull/41445#pullrequestreview-5285832953 */
   approvalWithTitle: `<!-- ccr-overview-v2 -->
 
 ## Copilot review overview
