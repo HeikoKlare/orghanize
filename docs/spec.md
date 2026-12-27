@@ -70,6 +70,11 @@ reviews lead to the state, one for the current commits is enough to keep it curr
 | Grey | Reviewed, but the state could not be recognised |
 | Empty | No Copilot review |
 
+GitHub only offers the state as part of the review's text, in a wording that may change.
+See [Undocumented formats](architecture.md#undocumented-formats). Where a repository allows
+Copilot to approve, its formal approval is green as well. A dismissed review still shows
+what its text says.
+
 Colour is never the only signal: each state also has text. An unrecognised state
 must appear as grey, never as a guess. If commits were pushed after the review, it
 is marked "outdated".

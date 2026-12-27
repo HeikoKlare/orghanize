@@ -60,7 +60,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
 }
 
-for (const width of [768, 1012]) {
+for (const width of [768, 1279, 1280]) {
   test(`the list fits a window that is ${String(width)} pixels wide`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await open(page);
@@ -115,17 +115,50 @@ test('the reviewers can be opened with a tap or the keyboard', async ({ page, ha
   await expect(cell.getByText('octocat, monalisa')).toBeVisible();
 });
 
-test('ages and review are labelled where the column headings are not above them', async ({
+test('ages and reviews are labelled where the column headings are not above them', async ({
   page,
 }) => {
   await open(page);
 
   const isPhone = page.viewportSize()?.width === 360;
-  for (const heading of ['Open since', 'Ready since', 'Human review']) {
+  for (const heading of ['Open since', 'Ready since', 'Human review', 'Copilot review']) {
     const cell = await cellIn(page.getByRole('row').nth(1), heading);
     const label = isPhone ? `"${heading} "` : 'none';
     await expect(cell).toHaveCSS('content', label, { pseudo: 'before' });
   }
+});
+
+test('each result of a Copilot review has the colour of its meaning', async ({ page }) => {
+  await open(page);
+
+  for (const [text, color] of [
+    ['Approval', 'success'],
+    ['Changes recommended', 'attention'],
+    ['Human review required', 'accent'],
+    ['Unknown result', 'muted'],
+  ] as const) {
+    const state = page.getByRole('cell').getByText(text, { exact: true });
+    const expected = await state.evaluate((element, name) => {
+      const sample = element.parentElement?.appendChild(document.createElement('span'));
+      if (!sample) throw new Error('No parent');
+      sample.style.color = `var(--fgColor-${name})`;
+      const { color } = getComputedStyle(sample);
+      sample.remove();
+      return color;
+    }, color);
+    await expect(state).toHaveCSS('color', expected);
+  }
+});
+
+test('without a Copilot review there is no label without a value', async ({ page }) => {
+  await open(page);
+
+  const cell = page.getByRole('row').filter({ hasText: 'Fix typo' }).locator('td').last();
+  await expect(cell).toHaveAttribute('data-label', 'Copilot review');
+  await expect(cell).toHaveCSS(
+    'display',
+    page.viewportSize()?.width === 360 ? 'none' : 'table-cell',
+  );
 });
 
 test('the list can be sorted with a tap or the keyboard', async ({ page, hasTouch }) => {

@@ -1,6 +1,13 @@
 import { graphql } from '@octokit/graphql';
-import { summarizeHumanReviews, type PullRequest, type Review } from '@orghanize/core';
+import {
+  summarizeCopilotReviews,
+  summarizeHumanReviews,
+  type CopilotReview,
+  type PullRequest,
+  type HumanReview,
+} from '@orghanize/core';
 import { z } from 'zod';
+import { recognizeCopilotState } from './copilot-review.ts';
 
 /** GitHub's search never hands out more results than this, however many pages are requested. */
 const searchLimit = 1000;
@@ -36,6 +43,8 @@ const query = `
   fragment review on PullRequestReview {
     author { __typename login }
     state
+    body
+    isCopilotCodeReview
     submittedAt
     commit { oid }
   }
@@ -52,6 +61,8 @@ const reviewSchema = z.object({
   // Accounts that no longer exist are missing.
   author: z.object({ __typename: z.string(), login: z.string() }).nullable(),
   state: z.enum(['APPROVED', 'CHANGES_REQUESTED', 'COMMENTED', 'DISMISSED']),
+  body: z.string(),
+  isCopilotCodeReview: z.boolean(),
   submittedAt: z.iso.datetime().transform((text) => new Date(text)),
   commit: z.object({ oid: z.string() }).nullable(),
 });
@@ -80,7 +91,7 @@ const responseSchema = z.object({
 
 /** Keeps only reviews by people other than the author of the pull request. */
 function toHumanReviews(reviews: z.infer<typeof reviewSchema>[], pullRequestAuthor: string) {
-  return reviews.flatMap(({ author, state, submittedAt, commit }): Review[] =>
+  return reviews.flatMap(({ author, state, submittedAt, commit }): HumanReview[] =>
     author?.__typename === 'User' && author.login !== pullRequestAuthor
       ? [
           {
@@ -92,6 +103,17 @@ function toHumanReviews(reviews: z.infer<typeof reviewSchema>[], pullRequestAuth
         ]
       : [],
   );
+}
+
+/** Keeps only reviews by Copilot and reads their results. */
+function toCopilotReviews(reviews: z.infer<typeof reviewSchema>[]) {
+  return reviews
+    .filter(({ isCopilotCodeReview }) => isCopilotCodeReview)
+    .map(({ state, body, submittedAt, commit }): CopilotReview => ({
+      state: recognizeCopilotState(state, body),
+      submittedAt,
+      commit: commit?.oid ?? null,
+    }));
 }
 
 /**
@@ -129,6 +151,7 @@ export async function fetchOpenPullRequests(login: string, token: string): Promi
       const { number, title, url, createdAt, repository, isDraft, timelineItems } = node;
       // The search already asks for public ones only. The result gets published, so check again.
       if (repository.visibility !== 'PUBLIC') continue;
+      const reviews = [...node.opinions.nodes, ...node.comments.nodes];
       const latestSwitchToReady = timelineItems.nodes[0]?.createdAt;
       pullRequests.push({
         number,
@@ -138,9 +161,10 @@ export async function fetchOpenPullRequests(login: string, token: string): Promi
         repository: repository.nameWithOwner,
         readySince: isDraft ? null : (latestSwitchToReady ?? createdAt),
         humanReview: summarizeHumanReviews(
-          toHumanReviews([...node.opinions.nodes, ...node.comments.nodes], node.author.login),
+          toHumanReviews(reviews, node.author.login),
           node.headRefOid,
         ),
+        copilotReview: summarizeCopilotReviews(toCopilotReviews(reviews), node.headRefOid),
       });
     }
     cursor = pageInfo.hasNextPage ? pageInfo.endCursor : null;

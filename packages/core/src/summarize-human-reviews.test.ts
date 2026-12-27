@@ -1,9 +1,11 @@
 import { expect, test } from 'vitest';
-import type { Review } from './review.ts';
+import type { HumanReview } from './review.ts';
 import { summarizeHumanReviews } from './summarize-human-reviews.ts';
 
 /** Reviews of the latest commit, each submitted one day after the previous one. */
-const reviews = (...list: [reviewer: string, state: Review['state'], commit?: string | null][]) =>
+const reviews = (
+  ...list: [reviewer: string, state: HumanReview['state'], commit?: string | null][]
+) =>
   list.map(([reviewer, state, commit = 'head'], index) => ({
     reviewer,
     state,

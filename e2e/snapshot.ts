@@ -1,4 +1,4 @@
-import type { HumanReviewSummary, Snapshot } from '@orghanize/core';
+import type { CopilotReviewSummary, HumanReviewSummary, Snapshot } from '@orghanize/core';
 
 export const ago = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
 
@@ -9,6 +9,7 @@ const pullRequest = (
   createdAt: string,
   readySince: string | null = createdAt,
   humanReview: HumanReviewSummary | null = null,
+  copilotReview: CopilotReviewSummary | null = null,
 ) => ({
   repository,
   number,
@@ -17,17 +18,22 @@ const pullRequest = (
   createdAt,
   readySince,
   humanReview,
+  copilotReview,
 });
 
 /** Invented pull requests, including texts that are hard to display. */
 export const testSnapshot: Snapshot = {
   collectedAt: ago(0.5),
   pullRequests: [
-    pullRequest('octo-org/tools', 7, 'Add a list of open pull requests', ago(47.5), ago(3.5), {
-      state: 'approved',
-      reviewers: ['octocat', 'hubot-the-human'],
-      outdated: false,
-    }),
+    pullRequest(
+      'octo-org/tools',
+      7,
+      'Add a list of open pull requests',
+      ago(47.5),
+      ago(3.5),
+      { state: 'approved', reviewers: ['octocat', 'hubot-the-human'], outdated: false },
+      { state: 'approved', outdated: false },
+    ),
     pullRequest('octo-org/tools', 12, 'Fix typo', ago(1.5), null),
     pullRequest(
       'an-organization-with-a-long-name/a-repository.with.an.even.longer.name-and-more',
@@ -40,12 +46,16 @@ export const testSnapshot: Snapshot = {
         reviewers: ['areviewernamethatisexactly39letterslong', 'octocat', 'monalisa'],
         outdated: true,
       },
+      { state: 'human-review-required', outdated: true },
     ),
     pullRequest(
       'octocat/hello-world',
       1347,
       'Explain in the documentation how the configuration of several instances works together, including the order in which it is read',
       '2026-03-05T12:00:00Z',
+      undefined,
+      null,
+      { state: 'changes-recommended', outdated: false },
     ),
     pullRequest(
       'octocat/hello-world',
@@ -54,6 +64,7 @@ export const testSnapshot: Snapshot = {
       ago(49),
       ago(49),
       { state: 'commented', reviewers: ['monalisa'], outdated: true },
+      { state: 'unrecognized', outdated: false },
     ),
   ],
 };
