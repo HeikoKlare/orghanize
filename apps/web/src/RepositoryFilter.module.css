@@ -1,5 +1,4 @@
 .filter {
-  max-width: 40rem;
   margin-bottom: var(--base-size-24);
   border: 1px solid var(--borderColor-muted);
   border-radius: var(--borderRadius-medium);
