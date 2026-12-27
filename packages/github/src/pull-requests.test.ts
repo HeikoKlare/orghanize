@@ -75,6 +75,7 @@ const review = (login: string, state: string, type = 'User', oid = 'head') => ({
   author: { __typename: type, login },
   state,
   body: '',
+  isCopilotCodeReview: false,
   submittedAt: '2026-12-06T12:00:00Z',
   commit: { oid },
 });
@@ -124,6 +125,7 @@ test('a review of an older or vanished commit is outdated', async () => {
 const copilotReview = (body: string, day: number, change = {}) => ({
   ...review('copilot-pull-request-reviewer', 'COMMENTED', 'Bot'),
   body,
+  isCopilotCodeReview: true,
   submittedAt: `2026-12-0${String(day)}T12:00:00Z`,
   ...change,
 });
@@ -161,20 +163,22 @@ test('a Copilot review of an older or vanished commit is outdated', async () => 
   expect((await fetchCopilotReview([vanished]))?.outdated).toBe(true);
 });
 
-test.each([
-  ['a person', { __typename: 'User', login: 'copilot-pull-request-reviewer' }],
-  ['another bot', { __typename: 'Bot', login: 'other-reviewer' }],
-  ['an account that no longer exists', null],
-])('a review by %s is no Copilot review', async (_, author) => {
-  expect(await fetchCopilotReview([copilotReview(examples.approval, 5, { author })])).toBeNull();
+test('GitHub decides what a Copilot review is, not the name of its author', async () => {
+  const change = { author: { __typename: 'Bot', login: 'renamed' } };
+  const renamed = copilotReview(examples.approval, 5, change);
+  const copied = copilotReview(examples.approval, 5, { isCopilotCodeReview: false });
+  expect((await fetchCopilotReview([renamed]))?.state).toBe('approved');
+  expect(await fetchCopilotReview([copied])).toBeNull();
 });
 
-test('asks for the text of the reviews, as only that has the result of Copilot', async () => {
+test('asks for the text of the reviews and whether they are by Copilot', async () => {
   const requests = respondWith([[]]);
 
   await fetchOpenPullRequests('octocat', 'test-token');
 
-  expect(requests[0]?.query).toMatch(/on PullRequestReview \{[^}]*\}[^}]*\sbody\s/);
+  const fields = /on PullRequestReview \{(.*)/s.exec(requests[0]?.query ?? '')?.[1];
+  expect(fields).toMatch(/\sbody\s/);
+  expect(fields).toMatch(/\sisCopilotCodeReview\s/);
 });
 
 test('asks for comments separately, so that many of them cannot hide an approval', async () => {

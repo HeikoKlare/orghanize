@@ -43,6 +43,7 @@ const query = `
     author { __typename login }
     state
     body
+    isCopilotCodeReview
     submittedAt
     commit { oid }
   }
@@ -60,6 +61,7 @@ const reviewSchema = z.object({
   author: z.object({ __typename: z.string(), login: z.string() }).nullable(),
   state: z.enum(['APPROVED', 'CHANGES_REQUESTED', 'COMMENTED', 'DISMISSED']),
   body: z.string(),
+  isCopilotCodeReview: z.boolean(),
   submittedAt: z.iso.datetime().transform((text) => new Date(text)),
   commit: z.object({ oid: z.string() }).nullable(),
 });
@@ -108,10 +110,7 @@ function summarizeCopilotReviews(
   headCommit: string,
 ): CopilotReviewSummary | null {
   const latest = reviews
-    .filter(
-      ({ author }) =>
-        author?.__typename === 'Bot' && author.login === 'copilot-pull-request-reviewer',
-    )
+    .filter(({ isCopilotCodeReview }) => isCopilotCodeReview)
     .toSorted((a, b) => a.submittedAt.getTime() - b.submittedAt.getTime())
     .at(-1);
   return latest

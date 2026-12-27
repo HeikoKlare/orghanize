@@ -77,6 +77,15 @@ flowchart TD
 Every import between modules that the diagram does not show fails `npm run check`: the
 allowed ones are listed in `eslint.config.js` and tested in `eslint.config.test.ts`.
 
+## Undocumented formats
+
+Everything else uses documented fields of GitHub's API. These parts depend on something
+that GitHub may change without notice:
+
+| What | Defined in | If it changes |
+|---|---|---|
+| Result of a Copilot review, a heading in its text | `packages/github/src/copilot-review-format.ts`, with steps to adapt it | New reviews show "Unknown result", never a wrong state |
+
 ## Quality tooling
 
 | Purpose | Tool |

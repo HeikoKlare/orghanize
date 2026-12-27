@@ -1,6 +1,5 @@
 import type { CopilotReviewSummary } from '@orghanize/core';
-
-type State = CopilotReviewSummary['state'];
+import { copilotReviewFormat } from './copilot-review-format.ts';
 
 export interface CopilotReview {
   /** GitHub's own state. Copilot comments unless a repository lets it approve. */
@@ -8,21 +7,14 @@ export interface CopilotReview {
   body: string;
 }
 
-const headings = new Map<string | undefined, State>([
-  ['🟢 Approval recommended', 'approved'],
-  ['🟡 Changes recommended', 'changes-recommended'],
-  ['🔵 Needs a closer look', 'human-review-required'],
-]);
-
-/** The first heading below the marker of the format, except for a title that is always the same. */
-const resultHeading =
-  /^<!-- ccr-overview-v2 -->\s+(?:## Copilot review overview\s+)?### (?<result>[^\r\n]+)/;
-
-/**
- * GitHub has no field for Copilot's result, but since September 2026 the text of each review
- * starts with it in a fixed form. Anything else is not recognised, rather than guessed.
- */
-export function recognizeCopilotState({ state, body }: CopilotReview): State {
+/** Anything that does not have the known format exactly is not recognised, rather than guessed. */
+export function recognizeCopilotState({
+  state,
+  body,
+}: CopilotReview): CopilotReviewSummary['state'] {
   if (state === 'APPROVED') return 'approved';
-  return headings.get(resultHeading.exec(body)?.groups?.result) ?? 'unrecognized';
+  const { markers, titles, results } = copilotReviewFormat;
+  const [marker = '', ...lines] = body.split(/\r?\n/).filter((line) => line.trim() !== '');
+  if (!markers.includes(marker)) return 'unrecognized';
+  return results.get(lines.find((line) => !titles.includes(line))) ?? 'unrecognized';
 }
