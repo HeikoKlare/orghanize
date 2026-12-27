@@ -546,6 +546,7 @@ test('remembers a deselected repository while it has no pull requests', async ()
 
   serve([inRepository('octo-org/app', 2)]);
   reload();
+  expect((await findFilter()).summary.textContent).toContain('All selected');
   await openFilter();
   click('Select none');
 
