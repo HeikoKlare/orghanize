@@ -16,8 +16,9 @@ a menu.
 
 ## Overview: repository table
 
-Sits above the PR table. Lists every repository with at least one listed PR, with
-the number of PRs. All repositories are selected by default. Deselecting one hides
+Sits above the PR table as a filter, so that the PRs stay the main content. It is closed
+at first and then only shows how many repositories are selected. Opened, it lists every
+repository with at least one listed PR, with the number of PRs. All repositories are selected by default. Deselecting one hides
 its PRs. "Select all" and "Select none" are available. The selection survives a
 page reload in the same browser.
 

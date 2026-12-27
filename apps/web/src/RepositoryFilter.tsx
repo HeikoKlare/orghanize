@@ -1,7 +1,7 @@
 import { countByRepository, type PullRequest } from '@orghanize/core';
 import { Button, Checkbox } from '@primer/react';
 import { useMemo } from 'react';
-import styles from './RepositoryTable.module.css';
+import styles from './RepositoryFilter.module.css';
 
 interface Props {
   pullRequests: PullRequest[];
@@ -9,9 +9,11 @@ interface Props {
   onChange: (deselected: ReadonlySet<string>) => void;
 }
 
-/** Lists the repositories of the pull requests and lets the user select some of them. */
-export function RepositoryTable({ pullRequests, deselected, onChange }: Props) {
+/** Lets the user select the repositories whose pull requests are shown. Closed until needed. */
+export function RepositoryFilter({ pullRequests, deselected, onChange }: Props) {
   const repositories = useMemo(() => countByRepository(pullRequests), [pullRequests]);
+
+  const selectedCount = repositories.filter(({ repository }) => !deselected.has(repository)).length;
 
   const toggle = (repository: string) => {
     const changed = new Set(deselected);
@@ -20,7 +22,15 @@ export function RepositoryTable({ pullRequests, deselected, onChange }: Props) {
   };
 
   return (
-    <section className={styles.repositories}>
+    <details className={styles.filter}>
+      <summary className={styles.summary}>
+        <span className={styles.name}>Filter by repository</span>{' '}
+        <span className={styles.state}>
+          {selectedCount === repositories.length
+            ? 'All selected'
+            : `${String(selectedCount)} of ${String(repositories.length)} selected`}
+        </span>
+      </summary>
       <div className={styles.actions}>
         <Button
           onClick={() => {
@@ -63,6 +73,6 @@ export function RepositoryTable({ pullRequests, deselected, onChange }: Props) {
           ))}
         </tbody>
       </table>
-    </section>
+    </details>
   );
 }

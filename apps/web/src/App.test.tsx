@@ -391,8 +391,22 @@ const twoRepositories = [
   inRepository('octo-org/tools', 3, 200),
 ];
 
-const findCheckbox = (repository: string) =>
-  screen.findByRole<HTMLInputElement>('checkbox', { name: repository });
+const findFilter = async () => {
+  const summary = (await screen.findByText('Filter by repository')).closest('summary');
+  const filter = summary?.closest('details');
+  if (!summary || !filter) throw new Error('No filter');
+  return { summary, filter };
+};
+
+async function openFilter() {
+  const { summary, filter } = await findFilter();
+  if (!filter.open) fireEvent.click(summary);
+}
+
+const findCheckbox = async (repository: string) => {
+  await openFilter();
+  return screen.findByRole<HTMLInputElement>('checkbox', { name: repository });
+};
 
 const click = (button: string) => {
   fireEvent.click(screen.getByRole('button', { name: button }));
@@ -402,7 +416,8 @@ test('lists every repository with its number of pull requests, all selected', as
   serve(twoRepositories);
   render(<App />);
 
-  const table = within(await screen.findByRole('table', { name: 'Repositories' }));
+  await openFilter();
+  const table = within(screen.getByRole('table', { name: 'Repositories' }));
   const rows = table.getAllByRole('row').slice(1);
   expect(
     rows.map((row) =>
@@ -417,6 +432,32 @@ test('lists every repository with its number of pull requests, all selected', as
   for (const box of table.getAllByRole<HTMLInputElement>('checkbox')) {
     expect(box.checked).toBe(true);
   }
+});
+
+test('keeps the filter closed at first and tells how many repositories are selected', async () => {
+  serve(twoRepositories);
+  render(<App />);
+  const { summary, filter } = await findFilter();
+  expect(filter.open).toBe(false);
+  expect(summary.textContent).toContain('All selected');
+
+  fireEvent.click(await findCheckbox('octo-org/tools'));
+  expect(filter.open).toBe(true);
+  expect(summary.textContent).toContain('1 of 2 selected');
+
+  reload();
+  expect((await findFilter()).filter.open).toBe(false);
+  expect((await findFilter()).summary.textContent).toContain('1 of 2 selected');
+});
+
+test('has a heading for the pull requests with the number of those shown', async () => {
+  serve(twoRepositories);
+  render(<App />);
+  const heading = await screen.findByRole('heading', { level: 2, name: 'Pull requests' });
+  expect(heading.parentElement?.textContent).toContain('3');
+
+  fireEvent.click(await findCheckbox('octo-org/tools'));
+  expect(heading.parentElement?.textContent).toContain('1');
 });
 
 test('hides the pull requests of a deselected repository until it is selected again', async () => {
@@ -454,7 +495,7 @@ test('says so if no repository is selected, and can select all again', async () 
 test('keeps the chosen order while no repository is selected', async () => {
   serve(twoRepositories);
   render(<App />);
-  await findRows();
+  await openFilter();
   click('Open since');
   click('Open since');
   expect(await shownNumbers()).toEqual([3, 2, 1]);
@@ -488,7 +529,7 @@ test('keeps the selection after reloading the page', async () => {
 test('selects a repository that appears later', async () => {
   serve(twoRepositories);
   render(<App />);
-  await findRows();
+  await openFilter();
   click('Select none');
 
   serve([...twoRepositories, inRepository('octo-org/new', 4)]);
@@ -505,7 +546,7 @@ test('remembers a deselected repository while it has no pull requests', async ()
 
   serve([inRepository('octo-org/app', 2)]);
   reload();
-  await findRows();
+  await openFilter();
   click('Select none');
 
   serve(twoRepositories);

@@ -1,0 +1,69 @@
+.filter {
+  max-width: 40rem;
+  margin-bottom: var(--base-size-24);
+  border: 1px solid var(--borderColor-muted);
+  border-radius: var(--borderRadius-medium);
+  background-color: var(--bgColor-muted);
+  font-size: var(--text-body-size-medium);
+}
+
+.summary {
+  padding: var(--base-size-8) var(--base-size-12);
+  cursor: pointer;
+}
+
+.name {
+  font-weight: var(--base-text-weight-semibold);
+}
+
+.state {
+  margin-left: var(--base-size-8);
+  color: var(--fgColor-muted);
+}
+
+.actions {
+  display: flex;
+  gap: var(--base-size-8);
+  padding: var(--base-size-4) var(--base-size-12) var(--base-size-8);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  border-top: 1px solid var(--borderColor-muted);
+  text-align: left;
+}
+
+.table th {
+  padding: var(--base-size-8) var(--base-size-12);
+  color: var(--fgColor-muted);
+  font-size: var(--text-body-size-small);
+}
+
+.table td {
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+
+.table .count {
+  padding-right: var(--base-size-12);
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Fills its cell, so that it is easy to tap. */
+.label {
+  display: flex;
+  gap: var(--base-size-8);
+  padding: var(--base-size-8) var(--base-size-12);
+  cursor: pointer;
+}
+
+.label input {
+  flex-shrink: 0;
+  margin-top: var(--base-size-2);
+}

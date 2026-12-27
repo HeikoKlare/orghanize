@@ -27,6 +27,8 @@ async function open(page: Page, snapshot: unknown = testSnapshot) {
   await page.goto('./');
 }
 
+const openFilter = (page: Page) => page.getByText('Filter by repository').click();
+
 const pullRequestTable = (page: Page) => page.getByRole('table', { name: 'Pull requests' });
 
 /** Finds the cell by its column heading, so that tests do not depend on the order of columns. */
@@ -56,6 +58,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(pullRequestTable(page).getByRole('row')).toHaveCount(
       testSnapshot.pullRequests.length + 1,
     );
+    await openFilter(page);
     for (const button of await pullRequestTable(page).getByRole('cell').getByRole('button').all()) {
       await button.click();
     }
@@ -190,12 +193,19 @@ test('the list can be sorted with a tap or the keyboard', async ({ page, hasTouc
 test('the selection of repositories survives a reload', async ({ page, hasTouch }) => {
   await open(page);
   const tools = page.getByRole('checkbox', { name: 'octo-org/tools' });
+  await expect(tools).toBeHidden();
+  const filter = page.locator('summary');
+  if (hasTouch) await filter.tap();
+  else await filter.press('Enter');
   const repositories = page.getByRole('table', { name: 'Repositories' });
   if (hasTouch) await repositories.getByText('octo-org/tools').tap();
   else await tools.press('Space');
 
   for (const reload of [false, true]) {
-    if (reload) await page.reload();
+    if (reload) {
+      await page.reload();
+      await openFilter(page);
+    }
     await expect(tools).not.toBeChecked();
     await expect(pullRequestTable(page).getByRole('row')).toHaveCount(4);
     await expect(pullRequestTable(page)).not.toContainText('octo-org/tools');
@@ -206,6 +216,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test(`the page says so if no repository is selected in ${colorScheme} mode`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await open(page);
+    await openFilter(page);
     await page.getByRole('button', { name: 'Select none' }).click();
 
     await expect(page.getByText('No repository selected')).toBeVisible();
