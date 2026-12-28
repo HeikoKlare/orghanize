@@ -9,6 +9,7 @@ const pullRequestSchema = z.object({
   url: z.url({ protocol: /^https$/ }),
   /** `owner/name` */
   repository: z.string().regex(/^[^/]+\/[^/]+$/),
+  repositoryIsFork: z.boolean(),
   createdAt: z.iso.datetime(),
   /** `null` for drafts */
   readySince: z.iso.datetime().nullable(),

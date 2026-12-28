@@ -12,6 +12,7 @@ const pullRequest = (
   copilotReview: CopilotReviewSummary | null = null,
 ) => ({
   repository,
+  repositoryIsFork: repository.startsWith('octocat/'),
   number,
   title,
   url: `https://github.com/${repository}/pull/${String(number)}`,

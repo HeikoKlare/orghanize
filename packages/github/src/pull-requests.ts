@@ -31,7 +31,7 @@ const query = `
           comments: reviews(states: COMMENTED, last: 100) {
             nodes { ...review }
           }
-          repository { nameWithOwner visibility }
+          repository { nameWithOwner visibility isFork }
         }
       }
     }
@@ -55,7 +55,11 @@ const responseSchema = z.object({
         author: z.object({ login: z.string() }),
         opinions: z.object({ nodes: z.array(reviewSchema) }),
         comments: z.object({ nodes: z.array(reviewSchema) }),
-        repository: z.object({ nameWithOwner: z.string(), visibility: z.string() }),
+        repository: z.object({
+          nameWithOwner: z.string(),
+          visibility: z.string(),
+          isFork: z.boolean(),
+        }),
       }),
     ),
   }),
@@ -104,6 +108,7 @@ export async function fetchOpenPullRequests(login: string, token: string): Promi
         url,
         createdAt,
         repository: repository.nameWithOwner,
+        repositoryIsFork: repository.isFork,
         readySince: isDraft ? null : (latestSwitchToReady ?? createdAt),
         humanReview: summarizeHumanReviews(
           toHumanReviews(reviews, node.author.login),

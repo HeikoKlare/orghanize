@@ -29,7 +29,7 @@ function node(number: number, visibility = 'PUBLIC') {
     author: { login: 'octocat' },
     opinions: { nodes: [] as object[] },
     comments: { nodes: [] as object[] },
-    repository: { nameWithOwner: 'octo-org/tools', visibility },
+    repository: { nameWithOwner: 'octo-org/tools', visibility, isFork: false },
   };
 }
 
@@ -63,12 +63,24 @@ test('maps a pull request to the data model', async () => {
       title: 'Change 7',
       url: 'https://github.com/octo-org/tools/pull/7',
       repository: 'octo-org/tools',
+      repositoryIsFork: false,
       createdAt: '2026-12-01T12:00:00Z',
       readySince: '2026-12-01T12:00:00Z',
       humanReview: null,
       copilotReview: null,
     },
   ]);
+});
+
+test('knows whether the repository is a fork', async () => {
+  const requests = respondWith([
+    [node(1), { ...node(2), repository: { ...node(2).repository, isFork: true } }],
+  ]);
+
+  const pullRequests = await fetchOpenPullRequests('octocat', 'test-token');
+
+  expect(pullRequests.map(({ repositoryIsFork }) => repositoryIsFork)).toEqual([false, true]);
+  expect(requests[0]?.query).toMatch(/repository \{[^}]*\bisFork\b/);
 });
 
 const review = (login: string, state: string, type = 'User', oid = 'head') => ({
