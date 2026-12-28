@@ -11,8 +11,8 @@ why the server runs there.
 The NAS asks for new versions every five minutes. GitHub never connects to the NAS.
 
 There is no login: everyone in the home network can open the pages. That is fine for
-public data and reminders, but not for private data (ADR 0003). Never forward the ports in the router, as this would open the
-pages to the internet.
+public data and reminders, but not for private data (ADR 0003). Never forward the ports in
+the router, as this would open the pages to the internet.
 
 ## One-time setup
 
