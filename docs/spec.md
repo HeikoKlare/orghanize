@@ -42,12 +42,8 @@ Default order: longest ready first, drafts last. Every column can be sorted.
 Ages under 48 hours are shown in hours, others in days. The two-day waiting rule
 common in open source therefore stays readable to the hour.
 
-**Blocks.** Without room for all columns, each PR is a block instead of a row: the title
-with its number, the repository less prominently, then ages and reviews, labelled "Open",
-"Ready", "Human review" and "Copilot review". On a phone, the ages share a line, each review
-has its own, and labels are in front of the values. On wider screens, ages and reviews share
-one line, aligned across all blocks, with the labels above. A field with all columns and a
-button for the direction replace the column headings for sorting.
+Without room for all columns, each PR is shown as a block with the same information and the
+same ways to sort. The review states stand out from the rest.
 
 The page shows when its data was collected, and warns when that is more than 24
 hours ago. Until a backend loads the data live, a link next to that time leads to the
@@ -56,8 +52,7 @@ GitHub workflow where people with access to the repository can refresh the list.
 **Ready since.** The time of the latest "ready for review" event. If there is none
 and the PR is not a draft, the creation time.
 
-**Review states.** Human and Copilot reviews show their state in the same way: a coloured
-badge with text, followed by "outdated" in grey where it applies.
+**Review states.** Human and Copilot reviews show their state in the same way.
 
 **Human review.** Bots and the PR author never count. Take each reviewer's latest
 approval or change request, ignoring dismissed ones:
@@ -65,9 +60,7 @@ approval or change request, ignoring dismissed ones:
 1. any change request: "Changes requested"
 2. otherwise any approval: "Approved"
 3. otherwise any human review comment: "Commented"
-4. otherwise: "None", as plain grey text
-
-"Changes requested" is red, "Approved" green and "Commented" neutral.
+4. otherwise: "None"
 
 A dismissed review does not bring back an older one of the same person.
 
