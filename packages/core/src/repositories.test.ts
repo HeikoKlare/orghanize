@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { countPullRequestsByRepository } from './repositories.ts';
+import { countPullRequestsByRepository, shortRepositoryName } from './repositories.ts';
 
 const inRepositories = (...repositories: string[]) =>
   repositories.map((repository) => ({ repository }));
@@ -26,4 +26,13 @@ test('lists the repositories from A to Z, ignoring case', () => {
 
 test('lists nothing without pull requests', () => {
   expect(countPullRequestsByRepository([])).toEqual([]);
+});
+
+test.each([
+  ['octo-org/tools', 'tools'],
+  ['octo-org/tools.github', 'tools.github'],
+  ['octo-org/.github', 'octo-org/.github'],
+  ['octo-org/.github-private', 'octo-org/.github-private'],
+])('shortens %s to %s', (repository, short) => {
+  expect(shortRepositoryName(repository)).toBe(short);
 });

@@ -1,21 +1,10 @@
 .table {
   width: 100%;
-  border-collapse: collapse;
 }
 
 .table th,
 .table td {
-  padding: var(--base-size-8);
-  border-bottom: 1px solid var(--borderColor-muted);
-  overflow-wrap: anywhere;
   text-align: left;
-  vertical-align: top;
-}
-
-.table th {
-  color: var(--fgColor-muted);
-  font-size: var(--text-body-size-small);
-  white-space: nowrap;
 }
 
 .title {
@@ -27,81 +16,137 @@
   font-weight: var(--base-text-weight-normal);
 }
 
-.age {
-  min-width: 11rem;
+/* A table with one line per pull request. */
+
+.compact {
+  /* Borders of cells that stay in place while the table scrolls only stay with them like this. */
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--text-body-size-medium);
+  white-space: nowrap;
 }
 
-.review {
-  min-width: 13rem;
+.compact th,
+.compact td {
+  padding: var(--base-size-6) var(--base-size-8);
+  border-bottom: 1px solid var(--borderColor-muted);
+  vertical-align: middle;
 }
 
-/* Without room for all columns each pull request becomes a block, and SortControls replaces the column headings. Depends on the space next to the side panel, not on the window. */
-@container main (max-width: 1151px) {
-  .table,
-  .table tbody {
-    display: block;
-  }
+/* The same for all rows, also for those without a badge. */
+.compact td {
+  box-sizing: border-box;
+  height: 2.25rem;
+}
 
-  .table thead {
-    display: none;
-  }
+.compact th {
+  padding-block: var(--base-size-8);
+  color: var(--fgColor-muted);
+  font-size: var(--text-body-size-small);
+}
 
-  .table tbody tr {
-    display: grid;
-    /* Reviews need more space than ages. The same for all blocks, so that their values are aligned. */
-    grid-template-columns: repeat(2, minmax(0, 1fr)) repeat(2, minmax(0, 2fr));
-    column-gap: var(--base-size-12);
-    padding: var(--base-size-12) 0;
-    border-bottom: 1px solid var(--borderColor-muted);
-  }
+.compact th:first-child,
+.compact td:first-child {
+  padding-left: 0;
+}
 
-  .table td {
-    padding: var(--base-size-4) 0;
-    border-bottom: 0;
-  }
+/* Nothing may reach out of the table on the left, where it would be cut off. */
+.compact th:first-child button {
+  margin-left: 0;
+  padding-left: 0;
+}
 
-  .table .title,
-  .table .repository {
-    grid-column: 1 / -1;
-  }
+/* The title gets the space that the other columns leave, but at least enough to recognize it. */
+.shortTitles th:first-child {
+  width: 100%;
+  min-width: 10.75rem;
+}
 
-  .table .repository {
-    padding-top: 0;
-    color: var(--fgColor-muted);
-    font-size: var(--text-body-size-small);
-  }
+.shortTitles .title {
+  max-width: 0;
+}
 
-  .table .age,
-  .table .review {
-    min-width: 0;
-  }
+.shortTitles .link {
+  display: flex;
+  gap: var(--base-size-4);
+}
 
-  /* Replaces the column heading, which is not above the value here. */
-  .table .age::before,
-  .table .review:not(:empty)::before {
-    display: block;
-    content: attr(data-label) ' ';
-    color: var(--fgColor-muted);
-    font-size: var(--text-body-size-small);
-  }
+.shortTitles .text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Stays in place while the table scrolls sideways. */
+.shortTitles th:first-child,
+.shortTitles td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  border-right: 1px solid var(--borderColor-muted);
+  background-color: var(--bgColor-default);
+}
+
+/* A block per pull request, which SortControls replaces the column headings for. */
+
+.blocks,
+.blocks tbody {
+  display: block;
+}
+
+.blocks thead {
+  display: none;
+}
+
+.blocks tbody tr {
+  display: grid;
+  /* Reviews need more space than ages. The same for all blocks, so that their values are aligned. */
+  grid-template-columns: repeat(2, minmax(0, 1fr)) repeat(2, minmax(0, 2fr));
+  column-gap: var(--base-size-12);
+  padding: var(--base-size-12) 0;
+  border-bottom: 1px solid var(--borderColor-muted);
+}
+
+.blocks td {
+  padding: var(--base-size-4) 0;
+  overflow-wrap: anywhere;
+}
+
+.blocks .title,
+.blocks .repository {
+  grid-column: 1 / -1;
+}
+
+.blocks .repository {
+  padding-top: 0;
+  color: var(--fgColor-muted);
+  font-size: var(--text-body-size-small);
+}
+
+/* Replaces the column heading, which is not above the value here. */
+.blocks .age::before,
+.blocks .review:not(:empty)::before {
+  display: block;
+  content: attr(data-label) ' ';
+  color: var(--fgColor-muted);
+  font-size: var(--text-body-size-small);
 }
 
 /* On a phone, the reviews have lines of their own, and labels are in front of the values. */
 @container main (max-width: 511px) {
-  .table tbody tr {
+  .blocks tbody tr {
     grid-template-columns: 1fr 1fr;
   }
 
-  .table .review {
+  .blocks .review {
     grid-column: 1 / -1;
   }
 
-  .table .age::before,
-  .table .review:not(:empty)::before {
+  .blocks .age::before,
+  .blocks .review:not(:empty)::before {
     display: inline;
   }
 
-  .table .review:empty {
+  .blocks .review:empty {
     display: none;
   }
 }

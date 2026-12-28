@@ -1,5 +1,5 @@
 import type { PullRequest } from '@orghanize/core';
-import { cleanup, screen, within } from '@testing-library/react';
+import { act, cleanup, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
 
 // What the tests of the page share. Importing this file also resets the page after each test.
@@ -25,9 +25,39 @@ export function pullRequest(
   };
 }
 
+let space = 0;
+const observers = new Set<ResizeObserverCallback>();
+
+/** Sets how many pixels wide the content is, as nothing has a size here. */
+export function setSpace(width: number) {
+  space = width;
+  act(() => {
+    for (const notify of observers) notify([], {} as ResizeObserver);
+  });
+}
+
+class FakeResizeObserver implements ResizeObserver {
+  private readonly notify: ResizeObserverCallback;
+  constructor(notify: ResizeObserverCallback) {
+    this.notify = notify;
+  }
+  observe() {
+    observers.add(this.notify);
+  }
+  unobserve() {
+    this.disconnect();
+  }
+  disconnect() {
+    observers.delete(this.notify);
+  }
+}
+
 export const fetchMock = vi.fn<typeof fetch>();
 beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
+  vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => space);
+  space = 0;
 });
 afterEach(() => {
   // Before the cleanup, as nothing listens to it afterwards.

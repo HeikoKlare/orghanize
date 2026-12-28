@@ -1,0 +1,24 @@
+.heading {
+  display: flex;
+  align-items: center;
+  gap: var(--base-size-8);
+  margin-bottom: var(--base-size-8);
+}
+
+.right {
+  margin-left: auto;
+}
+
+.titleSwitch {
+  display: flex;
+  align-items: center;
+  gap: var(--base-size-8);
+  color: var(--fgColor-muted);
+  font-size: var(--text-body-size-medium);
+}
+
+.empty {
+  padding: var(--base-size-32) 0;
+  font-weight: var(--base-text-weight-semibold);
+  text-align: center;
+}

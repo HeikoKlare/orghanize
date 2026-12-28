@@ -43,6 +43,13 @@ common in open source therefore stays readable to the hour.
 Without room for all columns, each PR is shown as a block with the same information and the
 same ways to sort. The review states stand out from the rest.
 
+The table is for comparing many PRs at a glance: no text breaks into a new line, and all
+rows have the same height, also while details are open. Too long titles are shortened until
+the user asks for full titles, a choice that survives a page reload in the same browser.
+Repositories are shown without their owner, unless their name starts with a dot, as many
+owners have a repository such as `.github`; the full name is available on hover or tap. The
+table scrolls on its own if it is too wide.
+
 The page shows when its data was collected, and warns when that is more than 24
 hours ago. Until a backend loads the data live, a link leads to the GitHub
 workflow where people with access to the repository can refresh the list.

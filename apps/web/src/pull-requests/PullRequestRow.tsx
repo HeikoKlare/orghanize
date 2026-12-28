@@ -1,6 +1,8 @@
-import type { PullRequest } from '@orghanize/core';
+import { shortRepositoryName, type PullRequest } from '@orghanize/core';
 import { Link } from '@primer/react';
+import { Expandable } from '../shared/Expandable.tsx';
 import { Age } from './Age.tsx';
+import type { Layout } from './layout.ts';
 import styles from './PullRequestTable.module.css';
 import { RepositoryName } from './RepositoryName.tsx';
 import { CopilotReviewState } from './reviews/CopilotReviewState.tsx';
@@ -9,30 +11,46 @@ import { HumanReviewState } from './reviews/HumanReviewState.tsx';
 interface Props {
   pullRequest: PullRequest;
   now: Date;
+  layout: Layout;
 }
 
 /** One pull request, with its cells in the order of the columns. */
-export function PullRequestRow({ pullRequest, now }: Props) {
+export function PullRequestRow({ pullRequest, now, layout }: Props) {
   const { url, title, number, repository, createdAt, readySince } = pullRequest;
   const { repositoryIsFork, humanReview, copilotReview } = pullRequest;
+
+  // Details in a table must not make its row taller.
+  const floating = layout !== 'blocks';
+  const shortName = floating ? shortRepositoryName(repository) : repository;
+  const name = <RepositoryName name={shortName} isFork={repositoryIsFork} />;
+  const repositoryCell = (
+    <td className={styles.repository}>
+      {shortName === repository ? (
+        name
+      ) : (
+        <Expandable details={repository} floating>
+          {name}
+        </Expandable>
+      )}
+    </td>
+  );
   return (
     <tr>
       <td className={styles.title}>
-        <Link href={url}>
-          {title} <span className={styles.number}>#{number}</span>
+        <Link href={url} className={styles.link ?? ''} title={floating ? title : undefined}>
+          <span className={styles.text}>{title}</span>{' '}
+          <span className={styles.number}>#{number}</span>
         </Link>
       </td>
-      <td className={styles.repository}>
-        <RepositoryName name={repository} isFork={repositoryIsFork} />
-      </td>
+      {repositoryCell}
       <td className={styles.age} data-label="Open">
-        <Age since={new Date(createdAt)} now={now} />
+        <Age since={new Date(createdAt)} now={now} floating={floating} />
       </td>
       <td className={styles.age} data-label="Ready">
-        {readySince ? <Age since={new Date(readySince)} now={now} /> : 'Draft'}
+        {readySince ? <Age since={new Date(readySince)} now={now} floating={floating} /> : 'Draft'}
       </td>
       <td className={styles.review} data-label="Human review">
-        <HumanReviewState review={humanReview} />
+        <HumanReviewState review={humanReview} floating={floating} />
       </td>
       <td className={styles.review} data-label="Copilot review">
         {copilotReview && <CopilotReviewState review={copilotReview} />}
