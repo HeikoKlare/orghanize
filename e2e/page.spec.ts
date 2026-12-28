@@ -463,7 +463,7 @@ test('the side panel is a menu on a phone and always visible on a desktop', asyn
   await overview.tap();
   await expect(overview).toBeHidden();
   await expect(page.getByRole('main')).toBeFocused();
-  await expect(menu).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('banner')).toBeInViewport({ ratio: 1 });
 });
 
 test('says that it is a preview and which commit it was built from, also with a closed menu', async ({
