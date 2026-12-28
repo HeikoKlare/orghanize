@@ -5,7 +5,7 @@ import { App } from '../App.tsx';
 import { fetchMock } from '../shared/test-page.ts';
 
 beforeEach(() => {
-  vi.stubEnv('VITE_VERSION', 'abc1234');
+  vi.stubEnv('APP_VERSION', 'abc1234');
   return () => {
     vi.unstubAllEnvs();
   };

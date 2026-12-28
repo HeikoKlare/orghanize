@@ -30,7 +30,7 @@ const addContentSecurityPolicy: Plugin = {
 const version = execFileSync('git', ['rev-parse', '--short=7', 'HEAD'], { encoding: 'utf8' });
 
 export default defineConfig({
-  define: { 'import.meta.env.VITE_VERSION': JSON.stringify(version.trim()) },
+  define: { 'import.meta.env.APP_VERSION': JSON.stringify(version.trim()) },
   // Relative paths, so that the same build works in production and in every preview folder.
   base: './',
   plugins: [react(), addContentSecurityPolicy],

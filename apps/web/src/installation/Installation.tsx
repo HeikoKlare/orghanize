@@ -13,7 +13,7 @@ export function Installation() {
   const name = data ? nameOf(data) : isError && 'Unknown site';
   return (
     <p className={styles.installation}>
-      {name && `${name} · `}Version {import.meta.env.VITE_VERSION}
+      {name && `${name} · `}Version {import.meta.env.APP_VERSION}
     </p>
   );
 }
