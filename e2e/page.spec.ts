@@ -672,8 +672,17 @@ test('the table and its switches work with the keyboard alone and remember the c
 
   await page.keyboard.press('Tab');
   await expect(scrollArea(page)).toBeFocused();
+  const scrolling = await scrollArea(page).evaluateHandle((area) => ({
+    end: new Promise<number>((resolve) => {
+      const onEnd = () => {
+        resolve(area.scrollLeft);
+      };
+      area.addEventListener('scrollend', onEnd, { once: true });
+    }),
+  }));
   await page.keyboard.press('ArrowRight');
-  await expect.poll(() => scrollArea(page).evaluate((area) => area.scrollLeft)).toBeGreaterThan(20);
+  // The browser adds the rest of a running animation to any later scroll position.
+  expect(await scrolling.evaluate(({ end }) => end)).toBeGreaterThan(20);
 
   // What gets the focus is not covered by the title column.
   const review = entries(page)
