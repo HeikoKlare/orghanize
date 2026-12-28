@@ -72,6 +72,11 @@ flowchart TD
 
 `e2e/` holds the browser tests of the built site.
 
+Inside `apps/web/src`, files are grouped by topic, such as `repositories/`, and not by kind,
+such as components or hooks. What changes together stays together, including its tests.
+`shared/` holds what does not belong to a single topic. The page that combines the topics is
+directly in `src`.
+
 `apps/web` never imports `packages/github`. The two sides only share the contract in
 `core`, so a backend can replace the collector without changes to the page's structure.
 Every import between modules that the diagram does not show fails `npm run check`: the

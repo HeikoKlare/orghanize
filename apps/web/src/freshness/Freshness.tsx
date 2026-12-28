@@ -1,6 +1,6 @@
 import { isOutdated } from '@orghanize/core';
 import { Banner, Link } from '@primer/react';
-import { formatExactDate } from './exact-date.ts';
+import { formatExactDate } from '../shared/exact-date.ts';
 import styles from './Freshness.module.css';
 
 const refreshUrl = 'https://github.com/HeikoKlare/orghanize/actions/workflows/site.yml';
