@@ -36,7 +36,9 @@ drafts included.
 | Human review | See below |
 | Copilot review | See below |
 
-Default order: longest ready first, drafts last. Every column can be sorted.
+Default order: drafts first, then shortest ready first. Drafts count as ready for the
+shortest time. Every column can be sorted. Pull requests that are equal in the sorted
+column keep the default order. Those without a review come last in both directions.
 Ages under 48 hours are shown in hours, others in days. The two-day waiting rule
 common in open source therefore stays readable to the hour.
 

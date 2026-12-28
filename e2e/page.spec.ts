@@ -126,14 +126,17 @@ test('each entry links to GitHub and shows the repository and the ages', async (
   await expect(await cellIn(row, 'Ready since')).toHaveText('3 hours');
 });
 
-test('the entry that has been ready longest comes first and drafts come last', async ({ page }) => {
+test('drafts come first, then the entries that have been ready for the shortest time', async ({
+  page,
+}) => {
   await open(page);
 
   const rows = entries(page);
-  await expect(rows.nth(0)).toContainText('#1347');
-  await expect(rows.nth(1)).toContainText('#123456');
-  await expect(rows.last()).toContainText('#12');
-  await expect(rows.last()).toContainText('Draft');
+  await expect(rows.first()).toContainText('Fix typo');
+  await expect(rows.first()).toContainText('Draft');
+  await expect(rows.nth(1)).toContainText('#7');
+  await expect(rows.nth(2)).toContainText('#1350');
+  await expect(rows.last()).toContainText('#1347');
 });
 
 test('the exact date can be opened with a tap or the keyboard', async ({ page, hasTouch }) => {
@@ -170,7 +173,7 @@ test('ages and reviews are labelled where the column headings are not above them
     ['Human review', 'Human review'],
     ['Copilot review', 'Copilot review'],
   ] as const) {
-    const cell = await cellIn(entries(page).first(), heading);
+    const cell = await cellIn(entries(page).filter({ hasText: '#1347' }), heading);
     const content = isPhone ? `"${label} "` : 'none';
     await expect(cell).toHaveCSS('content', content, { pseudo: 'before' });
   }
@@ -225,8 +228,7 @@ for (const width of [768, 1280]) {
     }
     expect(columns.size).toBe(1);
 
-    const [entry] = await entries(page).all();
-    if (!entry) throw new Error('No entry');
+    const entry = entries(page).filter({ hasText: '#1347' });
     for (const [heading, label] of [
       ['Open since', 'Open'],
       ['Ready since', 'Ready'],
@@ -336,8 +338,8 @@ test('the list can be sorted with a tap or the keyboard', async ({ page, hasTouc
   const direction = page.getByRole('button', { name: /^Order: / });
   if (hasTouch) {
     await expect(heading).toBeHidden();
-    await expect(direction).toHaveAccessibleName('Order: Descending');
-    await expect(direction).toContainText('↓');
+    await expect(direction).toHaveAccessibleName('Order: Ascending');
+    await expect(direction).toContainText('↑');
     const [fieldBox, directionBox] = [await field.boundingBox(), await direction.boundingBox()];
     expect(Math.abs((fieldBox?.y ?? 0) - (directionBox?.y ?? 100))).toBeLessThan(5);
     await field.selectOption('Repository');
@@ -352,7 +354,7 @@ test('the list can be sorted with a tap or the keyboard', async ({ page, hasTouc
   if (hasTouch) await direction.tap();
   else await heading.press('Enter');
   // A table sorts by the short names that it shows.
-  await expect(entries(page).first()).toContainText(hasTouch ? '#1347' : '#7');
+  await expect(entries(page).first()).toContainText(hasTouch ? '#1350' : 'Fix typo');
   if (hasTouch) await expect(direction).toHaveAccessibleName('Order: Descending');
   await expect(hasTouch ? direction : heading).toBeInViewport();
   await expectNoSidewaysScrolling(page);
@@ -787,10 +789,10 @@ test('whatever gets the focus in the table is visible as far as it fits', async 
   await openTable(page, 360);
   const title = await entries(page).first().getByRole('cell').first().boundingBox();
   const titleEnd = (title?.x ?? 0) + (title?.width ?? 0);
-  const buttons = await entries(page).getByRole('button').all();
+  const stops = await entries(page).locator('a, button').count();
   await scrollArea(page).focus();
   for (const key of ['Tab', 'Shift+Tab']) {
-    for (let step = 0; step < buttons.length; step++) {
+    for (let step = 0; step < stops; step++) {
       await page.keyboard.press(key);
       const focused = page.locator(':focus');
       const isButton = await focused.evaluate((element) => element.matches('td button'));
@@ -857,7 +859,7 @@ test('opened details stay at their text while the page scrolls', async ({ page }
   await page.setViewportSize({ width: 360, height: 700 });
   await open(page);
   // In the middle of the screen, as details change sides where they would not fit.
-  const button = entries(page).getByRole('button', { name: /days$/ }).first();
+  const button = entries(page).getByRole('button', { name: '47 hours' });
   await openDetails(button);
   const shown = page.locator('#__primerPortalRoot__').getByText(/\d{4}, \d/);
   const distance = async () =>

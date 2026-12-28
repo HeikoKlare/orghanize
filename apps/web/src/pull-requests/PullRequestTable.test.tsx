@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { expect, test } from 'vitest';
+import { beforeEach, describe, expect, test } from 'vitest';
 import { App } from '../App.tsx';
 import {
   findPullRequests,
   findRows,
   pullRequest,
   serve,
+  setSpace,
   shownNumbers,
 } from '../shared/test-page.ts';
 
@@ -32,7 +33,7 @@ test('shows title, number, repository and ages, linked to GitHub', async () => {
 });
 
 test('marks repositories that are forks', async () => {
-  serve([pullRequest(1, 20), { ...pullRequest(2, 10), repositoryIsFork: true }]);
+  serve([pullRequest(1, 10), { ...pullRequest(2, 20), repositoryIsFork: true }]);
   render(<App />);
 
   const [original, fork] = await findRows();
@@ -75,26 +76,6 @@ test('shows the exact date on hover, and on tap until the next tap', async () =>
   expect(screen.queryByText(/Mar 5, 2026/)).toBeNull();
 });
 
-test('shows the pull request first that has been ready longest, and drafts last', async () => {
-  serve([
-    pullRequest(1, 300, null),
-    pullRequest(2, 200, 5),
-    pullRequest(3, 400, null),
-    pullRequest(4, 100),
-    pullRequest(5, 500, 50),
-  ]);
-  render(<App />);
-
-  const links = (await findRows()).map((row) => within(row).getByRole('link').textContent);
-  expect(links).toEqual([
-    'Change 4 #4',
-    'Change 5 #5',
-    'Change 2 #2',
-    'Change 3 #3',
-    'Change 1 #1',
-  ]);
-});
-
 const humanReview = (
   state: 'changes-requested' | 'approved' | 'commented',
   reviewers = ['ann'],
@@ -132,7 +113,7 @@ test.each([
   expect(textIn(row, 'Copilot review')).toBe(text);
 });
 
-test('sorts by Copilot review from what needs work to no review, and the other way round', async () => {
+test('sorts by Copilot review from what needs work, always with no review last', async () => {
   const states = [
     'unrecognized',
     'approved',
@@ -153,7 +134,7 @@ test('sorts by Copilot review from what needs work to no review, and the other w
   expect(await shownNumbers()).toEqual([4, 3, 2, 1, 5]);
 
   fireEvent.click(screen.getByRole('button', { name: 'Copilot review' }));
-  expect(await shownNumbers()).toEqual([5, 1, 2, 3, 4]);
+  expect(await shownNumbers()).toEqual([1, 2, 3, 4, 5]);
 });
 
 test('shows the names of the reviewers on hover, and on tap until the next tap', async () => {
@@ -173,86 +154,145 @@ test('shows the names of the reviewers on hover, and on tap until the next tap',
 });
 
 test.each([
-  ['Pull request', 'ascending', [2, 3, 1, 4]],
-  ['Repository', 'ascending', [3, 1, 4, 2]],
-  ['Open since', 'descending', [3, 1, 4, 2]],
-  ['Ready since', 'descending', [1, 2, 4, 3]],
-  ['Human review', 'ascending', [4, 2, 1, 3]],
-])('sorts by "%s", first %s and then the other way round', async (heading, first, numbers) => {
-  serve([
-    {
-      ...pullRequest(1, 300, 200),
-      title: 'beta',
-      repository: 'octo-org/b',
-      humanReview: humanReview('commented'),
-    },
-    {
-      ...pullRequest(2, 100, 90),
-      title: 'Alpha',
-      repository: 'octo-org/c',
-      humanReview: humanReview('approved'),
-    },
-    { ...pullRequest(3, 400, 10), title: 'Alpine', repository: 'octo-org/A' },
-    {
-      ...pullRequest(4, 200, 50),
-      title: 'Gamma',
-      repository: 'octo-org/b',
-      humanReview: humanReview('changes-requested'),
-    },
-  ]);
-  render(<App />);
-  const table = await findPullRequests();
-  // Sorted by something else first, as one of the columns is the default.
-  fireEvent.click(
-    screen.getByRole('button', { name: heading === 'Repository' ? 'Open since' : 'Repository' }),
-  );
+  ['Pull request', 'ascending', [2, 3, 1, 4], [4, 1, 3, 2]],
+  ['Repository', 'ascending', [3, 4, 1, 2], [2, 4, 1, 3]],
+  ['Open since', 'descending', [3, 1, 4, 2], [2, 4, 1, 3]],
+  ['Ready since', 'ascending', [3, 4, 2, 1], [1, 2, 4, 3]],
+  ['Human review', 'ascending', [4, 2, 1, 3], [1, 2, 4, 3]],
+])(
+  'sorts by "%s", first %s and then the other way round',
+  async (heading, first, numbers, reversed) => {
+    serve([
+      {
+        ...pullRequest(1, 300, 200),
+        title: 'beta',
+        repository: 'octo-org/b',
+        humanReview: humanReview('commented'),
+      },
+      {
+        ...pullRequest(2, 100, 90),
+        title: 'Alpha',
+        repository: 'octo-org/c',
+        humanReview: humanReview('approved'),
+      },
+      { ...pullRequest(3, 400, 10), title: 'Alpine', repository: 'octo-org/A' },
+      {
+        ...pullRequest(4, 200, 50),
+        title: 'Gamma',
+        repository: 'octo-org/b',
+        humanReview: humanReview('changes-requested'),
+      },
+    ]);
+    render(<App />);
+    const table = await findPullRequests();
+    // Sorted by something else first, as one of the columns is the default.
+    fireEvent.click(
+      screen.getByRole('button', { name: heading === 'Repository' ? 'Open since' : 'Repository' }),
+    );
 
-  const button = screen.getByRole('button', { name: heading });
-  const column = table.getByRole('columnheader', { name: heading });
-  expect(column.getAttribute('aria-sort')).toBeNull();
+    const button = screen.getByRole('button', { name: heading });
+    const column = table.getByRole('columnheader', { name: heading });
+    expect(column.getAttribute('aria-sort')).toBeNull();
 
-  fireEvent.click(button);
-  expect(await shownNumbers()).toEqual(numbers);
-  expect(column.getAttribute('aria-sort')).toBe(first);
+    fireEvent.click(button);
+    expect(await shownNumbers()).toEqual(numbers);
+    expect(column.getAttribute('aria-sort')).toBe(first);
 
-  fireEvent.click(button);
-  // Pull requests 1 and 4 share a repository, so they stay oldest first.
-  const reversed = heading === 'Repository' ? [2, 1, 4, 3] : numbers.toReversed();
-  expect(await shownNumbers()).toEqual(reversed);
-  expect(column.getAttribute('aria-sort')).toBe(first === 'ascending' ? 'descending' : 'ascending');
-});
+    fireEvent.click(button);
+    expect(await shownNumbers()).toEqual(reversed);
+    expect(column.getAttribute('aria-sort')).toBe(
+      first === 'ascending' ? 'descending' : 'ascending',
+    );
+  },
+);
 
 test('keeps the chosen order when newer data arrives', async () => {
   serve([pullRequest(1, 10), pullRequest(2, 30)]);
   render(<App />);
   await findRows();
-  const button = screen.getByRole('button', { name: 'Open since' });
-  fireEvent.click(button);
-  fireEvent.click(button);
-  expect(await shownNumbers()).toEqual([1, 2]);
+  fireEvent.click(screen.getByRole('button', { name: 'Open since' }));
+  expect(await shownNumbers()).toEqual([2, 1]);
 
   serve([pullRequest(1, 10), pullRequest(2, 30), pullRequest(3, 20)]);
   document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
 
   await waitFor(async () => {
-    expect(await shownNumbers()).toEqual([1, 3, 2]);
+    expect(await shownNumbers()).toEqual([2, 3, 1]);
   });
 });
 
-test('keeps drafts last if those ready for the shortest time come first', async () => {
-  serve([
-    pullRequest(1, 300, null),
-    pullRequest(2, 200, 5),
-    pullRequest(3, 400, null),
-    pullRequest(4, 100),
-  ]);
-  render(<App />);
-  await findRows();
-  const column = screen.getByRole('columnheader', { name: 'Ready since' });
-  expect(column.getAttribute('aria-sort')).toBe('descending');
+describe.each([
+  ['list', 0],
+  ['table', 1152],
+])('in the %s', (_, width) => {
+  beforeEach(() => {
+    setSpace(width);
+  });
 
-  fireEvent.click(screen.getByRole('button', { name: 'Ready since' }));
-  expect(await shownNumbers()).toEqual([2, 4, 3, 1]);
+  test('opens with the newest drafts, then those ready for the shortest time', async () => {
+    serve([
+      pullRequest(1, 300, null),
+      pullRequest(2, 200, 5),
+      pullRequest(3, 250, null),
+      pullRequest(4, 100),
+      pullRequest(5, 500, 50),
+    ]);
+    render(<App />);
+
+    expect(await shownNumbers()).toEqual([3, 1, 2, 5, 4]);
+    const column = screen.getByRole('columnheader', { name: 'Ready since' });
+    expect(column.getAttribute('aria-sort')).toBe('ascending');
+  });
+
+  test.each(['Human review', 'Copilot review', 'Repository'])(
+    'keeps the order of the opened page for those equal in "%s", in both directions',
+    async (heading) => {
+      const reviewed = {
+        humanReview: humanReview('approved'),
+        copilotReview: { state: 'approved', outdated: false },
+        repository: 'octo-org/a',
+      } as const;
+      serve([
+        { ...pullRequest(1, 300, 50), ...reviewed },
+        pullRequest(2, 400, null),
+        { ...pullRequest(3, 200, 60), ...reviewed },
+        pullRequest(4, 100, 90),
+        { ...pullRequest(5, 500, null), ...reviewed },
+        pullRequest(6, 600, 20),
+      ]);
+      render(<App />);
+      await findRows();
+
+      fireEvent.click(screen.getByRole('button', { name: heading }));
+      expect(await shownNumbers()).toEqual([5, 1, 3, 2, 6, 4]);
+
+      fireEvent.click(screen.getByRole('button', { name: heading }));
+      // Without a review they come last in both directions.
+      expect(await shownNumbers()).toEqual(
+        heading === 'Repository' ? [2, 6, 4, 5, 1, 3] : [5, 1, 3, 2, 6, 4],
+      );
+    },
+  );
+
+  test('reversing "Ready since" shows exactly the opposite order', async () => {
+    const opened = pullRequest(6, 90, 50);
+    serve([
+      pullRequest(1, 300, null),
+      pullRequest(2, 200, 5),
+      pullRequest(3, 250, null),
+      pullRequest(4, 100),
+      // Ready at the same time as 6.
+      { ...pullRequest(5, 500), readySince: opened.readySince },
+      opened,
+    ]);
+    render(<App />);
+    expect(await shownNumbers()).toEqual([3, 1, 2, 6, 5, 4]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ready since' }));
+    expect(await shownNumbers()).toEqual([4, 5, 6, 2, 1, 3]);
+    const column = screen.getByRole('columnheader', { name: 'Ready since' });
+    expect(column.getAttribute('aria-sort')).toBe('descending');
+  });
 });
 
 const sortField = () => screen.getByRole<HTMLSelectElement>('combobox', { name: 'Sort by' });
@@ -274,7 +314,7 @@ test('offers all columns in a field for sorting, and shows the current order', a
     table.getAllByRole('columnheader').map((heading) => heading.textContent.replace(/[↑↓]$/, '')),
   );
   expect(sortField().selectedOptions[0]?.textContent).toBe('Ready since');
-  expect(directionButton().textContent).toContain('Descending');
+  expect(directionButton().textContent).toContain('Ascending');
 });
 
 test('sorts by the chosen column, starting with the same direction as its heading', async () => {
@@ -293,6 +333,10 @@ test('sorts by the chosen column, starting with the same direction as its headin
   choose('Open since');
   expect(await shownNumbers()).toEqual([1, 3, 2]);
   expect(directionButton().textContent).toContain('Descending');
+
+  choose('Ready since');
+  expect(await shownNumbers()).toEqual([1, 3, 2]);
+  expect(directionButton().textContent).toContain('Ascending');
 });
 
 test('reverses the order with the button next to the field', async () => {
@@ -301,13 +345,13 @@ test('reverses the order with the button next to the field', async () => {
   await findRows();
 
   fireEvent.click(directionButton());
-  expect(await shownNumbers()).toEqual([2, 3, 1]);
-  expect(directionButton().textContent).toContain('Ascending');
+  expect(await shownNumbers()).toEqual([1, 3, 2]);
+  expect(directionButton().textContent).toContain('Descending');
   expect(sortField().selectedOptions[0]?.textContent).toBe('Ready since');
 
   fireEvent.click(directionButton());
-  expect(await shownNumbers()).toEqual([1, 3, 2]);
-  expect(directionButton().textContent).toContain('Descending');
+  expect(await shownNumbers()).toEqual([2, 3, 1]);
+  expect(directionButton().textContent).toContain('Ascending');
 });
 
 test('the field follows the headings of the table', async () => {
