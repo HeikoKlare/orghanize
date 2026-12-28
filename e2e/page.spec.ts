@@ -50,6 +50,22 @@ async function cellIn(row: Locator, heading: string) {
   return row.getByRole('cell').nth(index);
 }
 
+async function expectAccessible(page: Page) {
+  // Text that is still fading in has less contrast than in the end. Animations of hidden
+  // elements may never finish.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter(
+          ({ effect }) => effect instanceof KeyframeEffect && effect.target?.checkVisibility(),
+        )
+        .map((animation) => animation.finished),
+    ),
+  );
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+}
+
 async function expectNoSidewaysScrolling(page: Page) {
   const { scrollWidth, clientWidth } = await page.evaluate(() => {
     const { scrollWidth, clientWidth } = document.documentElement;
@@ -70,7 +86,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await button.click();
     }
     await expectNoSidewaysScrolling(page);
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await expectAccessible(page);
   });
 }
 
@@ -368,7 +384,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(page.getByText('No repository selected')).toBeVisible();
     await expect(pullRequestTable(page)).toBeHidden();
     await expectNoSidewaysScrolling(page);
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await expectAccessible(page);
   });
 }
 
@@ -377,7 +393,7 @@ test('the page says so if there is no open pull request', async ({ page }) => {
 
   await expect(page.getByText('No open pull requests')).toBeVisible();
   await expectNoSidewaysScrolling(page);
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await expectAccessible(page);
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {
@@ -388,7 +404,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(page.getByText('This data is more than 24 hours old')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Refresh on GitHub' })).toBeVisible();
     await expectNoSidewaysScrolling(page);
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await expectAccessible(page);
   });
 }
 
@@ -513,7 +529,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         .evaluate((element) => getComputedStyle(element).color);
     expect(await textColor('Notifications')).toBe(await textColor('Configuration'));
     expect(await textColor('Notifications')).not.toBe(await textColor('Overview'));
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await expectAccessible(page);
   });
 }
 
@@ -641,11 +657,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test(`the table is accessible in ${colorScheme} mode`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await openTable(page);
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await expectAccessible(page);
     await entries(page)
       .getByRole('button', { name: /^Changes requested/ })
       .click();
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await expectAccessible(page);
   });
 }
 
