@@ -1,6 +1,9 @@
 import { graphql } from '@octokit/graphql';
-import type { PullRequest } from '@orghanize/core';
+import { summarizeCopilotReviews, summarizeHumanReviews, type PullRequest } from '@orghanize/core';
 import { z } from 'zod';
+import { toCopilotReviews } from './reviews/copilot-reviews.ts';
+import { toHumanReviews } from './reviews/human-reviews.ts';
+import { reviewFragment, reviewSchema } from './reviews/review.ts';
 
 /** GitHub's search never hands out more results than this, however many pages are requested. */
 const searchLimit = 1000;
@@ -16,11 +19,24 @@ const query = `
           title
           url
           createdAt
+          isDraft
+          timelineItems(itemTypes: READY_FOR_REVIEW_EVENT, last: 1) {
+            nodes { ... on ReadyForReviewEvent { createdAt } }
+          }
+          headRefOid
+          author { login }
+          opinions: reviews(states: [APPROVED, CHANGES_REQUESTED, DISMISSED], last: 100) {
+            nodes { ...review }
+          }
+          comments: reviews(states: COMMENTED, last: 100) {
+            nodes { ...review }
+          }
           repository { nameWithOwner visibility }
         }
       }
     }
   }
+  ${reviewFragment}
 `;
 
 const responseSchema = z.object({
@@ -33,6 +49,12 @@ const responseSchema = z.object({
         title: z.string(),
         url: z.string(),
         createdAt: z.string(),
+        isDraft: z.boolean(),
+        timelineItems: z.object({ nodes: z.array(z.object({ createdAt: z.string() })) }),
+        headRefOid: z.string(),
+        author: z.object({ login: z.string() }),
+        opinions: z.object({ nodes: z.array(reviewSchema) }),
+        comments: z.object({ nodes: z.array(reviewSchema) }),
         repository: z.object({ nameWithOwner: z.string(), visibility: z.string() }),
       }),
     ),
@@ -53,6 +75,8 @@ export async function fetchOpenPullRequests(login: string, token: string): Promi
     },
   });
   const pullRequests: PullRequest[] = [];
+  let found = 0;
+  let received = 0;
   let cursor: string | null = null;
   do {
     const response: unknown = await authorizedGraphql(query, { searchQuery, cursor });
@@ -65,12 +89,33 @@ export async function fetchOpenPullRequests(login: string, token: string): Promi
     if (pageInfo.hasNextPage && !pageInfo.endCursor) {
       throw new Error('GitHub announced a next page of pull requests, but not how to get it.');
     }
-    for (const { repository, ...pullRequest } of nodes) {
+    // The number changes if a pull request is opened or closed in the meantime.
+    found = Math.max(found, issueCount);
+    received += nodes.length;
+    for (const node of nodes) {
+      const { number, title, url, createdAt, repository, isDraft, timelineItems } = node;
       // The search already asks for public ones only. The result gets published, so check again.
       if (repository.visibility !== 'PUBLIC') continue;
-      pullRequests.push({ ...pullRequest, repository: repository.nameWithOwner });
+      const reviews = [...node.opinions.nodes, ...node.comments.nodes];
+      const latestSwitchToReady = timelineItems.nodes[0]?.createdAt;
+      pullRequests.push({
+        number,
+        title,
+        url,
+        createdAt,
+        repository: repository.nameWithOwner,
+        readySince: isDraft ? null : (latestSwitchToReady ?? createdAt),
+        humanReview: summarizeHumanReviews(
+          toHumanReviews(reviews, node.author.login),
+          node.headRefOid,
+        ),
+        copilotReview: summarizeCopilotReviews(toCopilotReviews(reviews), node.headRefOid),
+      });
     }
     cursor = pageInfo.hasNextPage ? pageInfo.endCursor : null;
   } while (cursor);
+  if (received < found) {
+    throw new Error(`GitHub returned only ${String(received)} of ${String(found)} pull requests.`);
+  }
   return pullRequests;
 }

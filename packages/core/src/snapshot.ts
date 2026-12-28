@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { copilotReviewSummarySchema } from './reviews/copilot-review.ts';
+import { humanReviewSummarySchema } from './reviews/human-review.ts';
 
 const pullRequestSchema = z.object({
   number: z.int().positive(),
@@ -8,10 +10,19 @@ const pullRequestSchema = z.object({
   /** `owner/name` */
   repository: z.string().regex(/^[^/]+\/[^/]+$/),
   createdAt: z.iso.datetime(),
+  /** `null` for drafts */
+  readySince: z.iso.datetime().nullable(),
+  /** `null` if no review by a person counts */
+  humanReview: humanReviewSummarySchema.nullable(),
+  /** The latest review by Copilot, or `null` if there is none */
+  copilotReview: copilotReviewSummarySchema.nullable(),
 });
 
 /** The contract between whoever collects the data and the web app. */
-export const snapshotSchema = z.object({ pullRequests: z.array(pullRequestSchema) });
+export const snapshotSchema = z.object({
+  collectedAt: z.iso.datetime(),
+  pullRequests: z.array(pullRequestSchema),
+});
 
 export type PullRequest = z.infer<typeof pullRequestSchema>;
 export type Snapshot = z.infer<typeof snapshotSchema>;

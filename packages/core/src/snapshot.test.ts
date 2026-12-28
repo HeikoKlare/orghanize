@@ -7,20 +7,43 @@ const pullRequest = {
   url: 'https://github.com/octo-org/tools/pull/7',
   repository: 'octo-org/tools',
   createdAt: '2026-12-01T12:00:00Z',
+  readySince: '2026-12-03T12:00:00Z',
+  humanReview: { state: 'approved', reviewers: ['ann'], outdated: false },
+  copilotReview: { state: 'changes-recommended', outdated: true },
 };
 
+const collectedAt = '2026-12-24T12:00:00Z';
+
 test('accepts a list of pull requests', () => {
-  const snapshot = { pullRequests: [pullRequest] };
+  const snapshot = { collectedAt, pullRequests: [pullRequest] };
+  expect(snapshotSchema.parse(snapshot)).toEqual(snapshot);
+});
+
+test('accepts a draft, which is not ready', () => {
+  const snapshot = { collectedAt, pullRequests: [{ ...pullRequest, readySince: null }] };
+  expect(snapshotSchema.parse(snapshot)).toEqual(snapshot);
+});
+
+test('accepts a pull request without a review', () => {
+  const snapshot = {
+    collectedAt,
+    pullRequests: [{ ...pullRequest, humanReview: null, copilotReview: null }],
+  };
   expect(snapshotSchema.parse(snapshot)).toEqual(snapshot);
 });
 
 test('accepts an empty list', () => {
-  expect(snapshotSchema.parse({ pullRequests: [] })).toEqual({ pullRequests: [] });
+  const snapshot = { collectedAt, pullRequests: [] };
+  expect(snapshotSchema.parse(snapshot)).toEqual(snapshot);
 });
 
 test('removes fields that are not part of the format', () => {
-  const snapshot = { pullRequests: [{ ...pullRequest, secret: 'x' }], secret: 'x' };
-  expect(snapshotSchema.parse(snapshot)).toEqual({ pullRequests: [pullRequest] });
+  const snapshot = {
+    collectedAt,
+    pullRequests: [{ ...pullRequest, secret: 'x' }],
+    secret: 'x',
+  };
+  expect(snapshotSchema.parse(snapshot)).toEqual({ collectedAt, pullRequests: [pullRequest] });
 });
 
 test.each([
@@ -28,13 +51,24 @@ test.each([
   ['an unencrypted link', { url: 'http://github.com/octo-org/tools/pull/7' }],
   ['a repository without owner', { repository: 'tools' }],
   ['a date that is none', { createdAt: 'yesterday' }],
+  ['a date of readiness that is none', { readySince: 'yesterday' }],
+  ['a missing date of readiness', { readySince: undefined }],
+  ['a missing review', { humanReview: undefined }],
+  ['an unknown review state', { humanReview: { ...pullRequest.humanReview, state: 'maybe' } }],
+  ['a review without reviewers', { humanReview: { ...pullRequest.humanReview, reviewers: [] } }],
+  ['a missing Copilot review', { copilotReview: undefined }],
+  ['an unknown Copilot state', { copilotReview: { state: 'maybe', outdated: false } }],
   ['a number that is not positive', { number: 0 }],
   ['a missing title', { title: undefined }],
 ])('rejects %s', (_, change) => {
-  const snapshot = { pullRequests: [{ ...pullRequest, ...change }] };
+  const snapshot = { collectedAt, pullRequests: [{ ...pullRequest, ...change }] };
   expect(snapshotSchema.safeParse(snapshot).success).toBe(false);
 });
 
 test('rejects data without a list', () => {
-  expect(snapshotSchema.safeParse({}).success).toBe(false);
+  expect(snapshotSchema.safeParse({ collectedAt }).success).toBe(false);
+});
+
+test.each([undefined, 'yesterday'])('rejects %s as the time of collection', (time) => {
+  expect(snapshotSchema.safeParse({ collectedAt: time, pullRequests: [] }).success).toBe(false);
 });

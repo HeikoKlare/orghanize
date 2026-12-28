@@ -1,0 +1,11 @@
+.changes-requested {
+  color: var(--fgColor-danger);
+}
+
+.approved {
+  color: var(--fgColor-success);
+}
+
+.muted {
+  color: var(--fgColor-muted);
+}

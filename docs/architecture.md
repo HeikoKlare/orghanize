@@ -67,7 +67,7 @@ flowchart TD
 | `packages/core` | Data model, contract and pure rules such as ages. No I/O, no React | Zod |
 | `packages/github` | GitHub queries and mapping to the data model. Lets only public data through | Octokit, Zod |
 | `apps/collector` | Command-line entry point used by the Action. Writes `snapshot.json` | |
-| `apps/web` | User interface. Reads `snapshot.json` over HTTP and checks it against the contract | React, Primer, TanStack |
+| `apps/web` | User interface. Reads `snapshot.json` over HTTP and checks it against the contract | React, Primer, TanStack, Zod |
 | `apps/server` | Later: backend that loads PRs live and stores reminders and tokens. Replaces the collector, except perhaps for the public demo | Hono, SQLite |
 
 `e2e/` holds the browser tests of the built site.
@@ -76,6 +76,19 @@ flowchart TD
 `core`, so a backend can replace the collector without changes to the page's structure.
 Every import between modules that the diagram does not show fails `npm run check`: the
 allowed ones are listed in `eslint.config.js` and tested in `eslint.config.test.ts`.
+
+## Undocumented formats
+
+Use documented, public interfaces instead of extracting information from texts, names or
+pages, which can change without notice. Check the published schema or documentation before
+deciding that there is none.
+
+If extraction is the only way, keep what is expected in one file of its own, with the steps
+to adapt it. Show anything that does not match as unknown, and list the format here:
+
+| What | Defined in | If it changes |
+|---|---|---|
+| Result of a Copilot review, a heading in its text | `packages/github/src/reviews/copilot-review-format.ts`, with steps to adapt it | Reviews with a new wording show "Unknown result" |
 
 ## Quality tooling
 
@@ -89,6 +102,9 @@ allowed ones are listed in `eslint.config.js` and tested in `eslint.config.test.
 | Accessibility | axe inside the browser tests |
 | Test strength | Stryker mutation testing on `packages/core`, weekly |
 | Same environment everywhere | Devcontainer based on the Playwright image |
+
+Tests find elements as a user does, by heading, label or text, not by position. Only a
+test about the order itself uses positions. Moving a column must not break other tests.
 
 Testcontainers is not used in the MVP: there is no service to start. With a backend,
 it runs the real container against a fake GitHub server.
@@ -133,8 +149,9 @@ Whether a server can run on the owner's NAS is being tried out with `apps/server
 ## Actions budget
 
 GitHub Pro includes 3,000 minutes per month for private repositories, and each job
-is rounded up to full minutes. A collection every 30 minutes around the clock is
-1,440 runs per month, so at least half the budget. The MVP therefore collects
-hourly from 05:00 to 20:00 UTC (about 480 runs), plus on every release and on demand.
+is rounded up to full minutes. A refresh takes up to five: two jobs of the `site` workflow
+and three of GitHub's own Pages deployment, if GitHub bills those. Every hour during the
+day would need up to 2,400 minutes per month. The MVP therefore collects every 12 hours, at
+05:17 and 17:17 UTC, which needs up to 300, plus on every release and on demand.
 Checks, security scans and the preview take about five more minutes per push to a PR. Set
 a spending limit so that exceeding the budget stops jobs instead of costing money.

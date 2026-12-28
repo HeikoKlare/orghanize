@@ -2,6 +2,7 @@ import { inspect } from 'node:util';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, expect, test } from 'vitest';
+import { examples } from './reviews/copilot-review.examples.ts';
 import { fetchOpenPullRequests } from './pull-requests.ts';
 
 const endpoint = 'https://api.github.com/graphql';
@@ -22,17 +23,28 @@ function node(number: number, visibility = 'PUBLIC') {
     title: `Change ${String(number)}`,
     url: `https://github.com/octo-org/tools/pull/${String(number)}`,
     createdAt: '2026-12-01T12:00:00Z',
+    isDraft: false,
+    timelineItems: { nodes: [] as { createdAt: string }[] },
+    headRefOid: 'head',
+    author: { login: 'octocat' },
+    opinions: { nodes: [] as object[] },
+    comments: { nodes: [] as object[] },
     repository: { nameWithOwner: 'octo-org/tools', visibility },
   };
 }
 
+interface GraphqlRequest {
+  query: string;
+  variables: Record<string, unknown>;
+}
+
 /** Answers with one page after the other and records what was asked. */
 function respondWith(pages: unknown[][], issueCount = pages.flat().length) {
-  const requests: { variables: Record<string, unknown>; authorization: string | null }[] = [];
+  const requests: (GraphqlRequest & { authorization: string | null })[] = [];
   server.use(
-    http.post<never, { variables: Record<string, unknown> }>(endpoint, async ({ request }) => {
-      const { variables } = await request.json();
-      requests.push({ variables, authorization: request.headers.get('authorization') });
+    http.post<never, GraphqlRequest>(endpoint, async ({ request }) => {
+      const { query, variables } = await request.json();
+      requests.push({ query, variables, authorization: request.headers.get('authorization') });
       const index = variables.cursor ? Number(variables.cursor) : 0;
       const hasNextPage = index + 1 < pages.length;
       const pageInfo = { hasNextPage, endCursor: String(index + 1) };
@@ -52,8 +64,143 @@ test('maps a pull request to the data model', async () => {
       url: 'https://github.com/octo-org/tools/pull/7',
       repository: 'octo-org/tools',
       createdAt: '2026-12-01T12:00:00Z',
+      readySince: '2026-12-01T12:00:00Z',
+      humanReview: null,
+      copilotReview: null,
     },
   ]);
+});
+
+const review = (login: string, state: string, type = 'User', oid = 'head') => ({
+  author: { __typename: type, login },
+  state,
+  body: '',
+  isCopilotCodeReview: false,
+  submittedAt: '2026-12-06T12:00:00Z',
+  commit: { oid },
+});
+
+async function fetchHumanReview(opinions: object[], comments: object[] = []) {
+  respondWith([[{ ...node(7), opinions: { nodes: opinions }, comments: { nodes: comments } }]]);
+  const [pullRequest] = await fetchOpenPullRequests('octocat', 'test-token');
+  return pullRequest?.humanReview;
+}
+
+test.each([
+  ['APPROVED', 'approved'],
+  ['CHANGES_REQUESTED', 'changes-requested'],
+])('maps the review %s to the state "%s" with its reviewer', async (state, expected) => {
+  expect(await fetchHumanReview([review('ann', state)])).toEqual({
+    state: expected,
+    reviewers: ['ann'],
+    outdated: false,
+  });
+});
+
+test('a comment counts if nobody approved or requested changes', async () => {
+  const comments = [review('ann', 'COMMENTED')];
+  expect((await fetchHumanReview([], comments))?.state).toBe('commented');
+  expect((await fetchHumanReview([review('bob', 'APPROVED')], comments))?.state).toBe('approved');
+});
+
+test('a dismissed review does not count', async () => {
+  expect(await fetchHumanReview([review('ann', 'DISMISSED')])).toBeNull();
+});
+
+test.each([
+  ['of a bot', review('copilot-pull-request-reviewer', 'COMMENTED', 'Bot')],
+  ['of the author', review('octocat', 'COMMENTED')],
+  ['of an account that no longer exists', { ...review('', 'COMMENTED'), author: null }],
+])('a review %s does not count', async (_, ignored) => {
+  expect(await fetchHumanReview([], [ignored])).toBeNull();
+  expect(await fetchHumanReview([{ ...ignored, state: 'APPROVED' }])).toBeNull();
+});
+
+test('a review of an older or vanished commit is outdated', async () => {
+  const older = review('ann', 'APPROVED', 'User', 'older');
+  expect((await fetchHumanReview([older]))?.outdated).toBe(true);
+  expect((await fetchHumanReview([{ ...older, commit: null }]))?.outdated).toBe(true);
+});
+
+const copilotReview = (body: string, day: number, change = {}) => ({
+  ...review('copilot-pull-request-reviewer', 'COMMENTED', 'Bot'),
+  body,
+  isCopilotCodeReview: true,
+  submittedAt: `2026-12-0${String(day)}T12:00:00Z`,
+  ...change,
+});
+
+async function fetchCopilotReview(comments: object[], opinions: object[] = []) {
+  respondWith([[{ ...node(7), opinions: { nodes: opinions }, comments: { nodes: comments } }]]);
+  const [pullRequest] = await fetchOpenPullRequests('octocat', 'test-token');
+  return pullRequest?.copilotReview;
+}
+
+test('a formal approval by Copilot counts like its other reviews', async () => {
+  const comment = copilotReview(examples.changes, 5);
+  const approval = (day: number) => copilotReview('', day, { state: 'APPROVED' });
+  expect((await fetchCopilotReview([comment], [approval(6)]))?.state).toBe('approved');
+  expect((await fetchCopilotReview([comment], [approval(4)]))?.state).toBe('changes-recommended');
+});
+
+test('a Copilot review of an older or vanished commit is outdated', async () => {
+  const older = copilotReview(examples.approval, 5, { commit: { oid: 'older' } });
+  const vanished = copilotReview(examples.approval, 5, { commit: null });
+  expect(await fetchCopilotReview([older])).toEqual({ state: 'approved', outdated: true });
+  expect((await fetchCopilotReview([vanished]))?.outdated).toBe(true);
+});
+
+test('GitHub decides what a Copilot review is, not the name of its author', async () => {
+  const change = { author: { __typename: 'Bot', login: 'renamed' } };
+  const renamed = copilotReview(examples.approval, 5, change);
+  const copied = copilotReview(examples.approval, 5, { isCopilotCodeReview: false });
+  expect((await fetchCopilotReview([renamed]))?.state).toBe('approved');
+  expect(await fetchCopilotReview([copied])).toBeNull();
+});
+
+test('asks for the text of the reviews and whether they are by Copilot', async () => {
+  const requests = respondWith([[]]);
+
+  await fetchOpenPullRequests('octocat', 'test-token');
+
+  const fields = /on PullRequestReview \{(.*)/s.exec(requests[0]?.query ?? '')?.[1];
+  expect(fields).toMatch(/\sbody\s/);
+  expect(fields).toMatch(/\sisCopilotCodeReview\s/);
+});
+
+test('asks for comments separately, so that many of them cannot hide an approval', async () => {
+  const requests = respondWith([[]]);
+
+  await fetchOpenPullRequests('octocat', 'test-token');
+
+  const query = requests[0]?.query;
+  expect(query).toContain(
+    'opinions: reviews(states: [APPROVED, CHANGES_REQUESTED, DISMISSED], last: 100)',
+  );
+  expect(query).toContain('comments: reviews(states: COMMENTED, last: 100)');
+});
+
+const switchedToReady = { nodes: [{ createdAt: '2026-12-05T12:00:00Z' }] };
+
+test.each([
+  ['its creation if it never was a draft', {}, '2026-12-01T12:00:00Z'],
+  ['its switch from draft to ready', { timelineItems: switchedToReady }, '2026-12-05T12:00:00Z'],
+  ['never if it is a draft', { isDraft: true }, null],
+  ['never if it became a draft again', { isDraft: true, timelineItems: switchedToReady }, null],
+])('a pull request is ready since %s', async (_, change, readySince) => {
+  respondWith([[{ ...node(7), ...change }]]);
+
+  const [pullRequest] = await fetchOpenPullRequests('octocat', 'test-token');
+
+  expect(pullRequest?.readySince).toBe(readySince);
+});
+
+test('asks only for the latest switch from draft to ready', async () => {
+  const requests = respondWith([[]]);
+
+  await fetchOpenPullRequests('octocat', 'test-token');
+
+  expect(requests[0]?.query).toContain('timelineItems(itemTypes: READY_FOR_REVIEW_EVENT, last: 1)');
 });
 
 test('collects all pages of results', async () => {
@@ -93,6 +240,33 @@ test('fails instead of returning a part if GitHub has more results than it hands
   respondWith([[node(1)]], 1001);
 
   await expect(fetchOpenPullRequests('octocat', 'test-token')).rejects.toThrow('1001');
+});
+
+test('fails if GitHub returns fewer results than it found', async () => {
+  respondWith([[node(1), node(2)], [node(3)]], 4);
+
+  await expect(fetchOpenPullRequests('octocat', 'test-token')).rejects.toThrow('3 of 4');
+});
+
+test('fails if a pull request may be missing because another one was closed meanwhile', async () => {
+  const page = (issueCount: number, number: number, hasNextPage: boolean) =>
+    HttpResponse.json({
+      data: {
+        search: { issueCount, pageInfo: { hasNextPage, endCursor: '1' }, nodes: [node(number)] },
+      },
+    });
+  server.use(
+    http.post(endpoint, () => page(3, 1, true), { once: true }),
+    http.post(endpoint, () => page(2, 3, false)),
+  );
+
+  await expect(fetchOpenPullRequests('octocat', 'test-token')).rejects.toThrow('2 of 3');
+});
+
+test('accepts a pull request that is opened during the collection', async () => {
+  respondWith([[node(1), node(2)], [node(3)]], 2);
+
+  expect(await fetchOpenPullRequests('octocat', 'test-token')).toHaveLength(3);
 });
 
 test('fails if GitHub withholds a result', async () => {

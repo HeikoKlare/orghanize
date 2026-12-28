@@ -1,4 +1,4 @@
-.age {
+.button {
   padding: var(--base-size-4) 0;
   margin: calc(-1 * var(--base-size-4)) 0;
   border: 0;
@@ -6,11 +6,12 @@
   color: inherit;
   font: inherit;
   cursor: pointer;
+  text-align: left;
   text-decoration: underline dotted;
   text-underline-offset: 0.2em;
 }
 
-.date {
+.details {
   color: var(--fgColor-muted);
   font-size: var(--text-body-size-small);
 }

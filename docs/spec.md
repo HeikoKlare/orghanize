@@ -16,12 +16,15 @@ a menu.
 
 ## Overview: repository table
 
-Sits above the PR table. Lists every repository with at least one listed PR, with
-the number of PRs. All repositories are selected by default. Deselecting one hides
-its PRs. "Select all" and "Select none" are available. The selection survives a
-page reload in the same browser.
+Sits above the PR table as a filter, so that the PRs stay the main content. It is closed
+at first and then only shows how many repositories are selected. Opened, it lists every
+repository with at least one listed PR, with the number of PRs. All repositories are
+selected by default. Deselecting one hides its PRs. "Select all" and "Select none" are
+available. The selection survives a page reload in the same browser.
 
 ## Overview: PR table
+
+Has a heading with the number of PRs shown.
 
 Contains every open PR authored by a configured user in the included repositories,
 drafts included.
@@ -40,7 +43,8 @@ Ages under 48 hours are shown in hours, others in days. The two-day waiting rule
 common in open source therefore stays readable to the hour.
 
 The page shows when its data was collected, and warns when that is more than 24
-hours ago.
+hours ago. Until a backend loads the data live, a link next to that time leads to the
+GitHub workflow where people with access to the repository can refresh the list.
 
 **Ready since.** The time of the latest "ready for review" event. If there is none
 and the PR is not a draft, the creation time.
@@ -53,8 +57,11 @@ approval or change request, ignoring dismissed ones:
 3. otherwise any human review comment: "Commented"
 4. otherwise: "None"
 
-Reviewer names are available on hover or tap. If commits were pushed after the
-deciding review, the state is marked "outdated".
+A dismissed review does not bring back an older one of the same person.
+
+The names of the reviewers behind the state are available on hover or tap. If commits
+were pushed after the deciding review, the state is marked "outdated". If several
+reviews lead to the state, one for the current commits is enough to keep it current.
 
 **Copilot review.** The state of the latest Copilot review:
 
@@ -65,6 +72,11 @@ deciding review, the state is marked "outdated".
 | Blue | Human review required |
 | Grey | Reviewed, but the state could not be recognised |
 | Empty | No Copilot review |
+
+GitHub only offers the state as part of the review's text, in a wording that may change.
+See [Undocumented formats](architecture.md#undocumented-formats). Where a repository allows
+Copilot to approve, its formal approval is green as well. A dismissed review still shows
+what its text says.
 
 Colour is never the only signal: each state also has text. An unrecognised state
 must appear as grey, never as a guess. If commits were pushed after the review, it

@@ -1,8 +1,13 @@
-import { snapshotSchema } from '@orghanize/core';
-import { Banner } from '@primer/react';
+import { snapshotSchema, type PullRequest } from '@orghanize/core';
+import { Banner, CounterLabel, Heading } from '@primer/react';
 import { useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
+import { Freshness } from './Freshness.tsx';
 import styles from './Overview.module.css';
 import { PullRequestTable } from './PullRequestTable.tsx';
+import { RepositoryFilter } from './RepositoryFilter.tsx';
+import { useDeselectedRepositories } from './use-deselected-repositories.ts';
+import { useNow } from './use-now.ts';
 
 async function loadSnapshot() {
   // GitHub Pages lets browsers reuse files for ten minutes, which would hide a refresh.
@@ -12,17 +17,24 @@ async function loadSnapshot() {
 }
 
 export function Overview() {
-  const { data, isError, dataUpdatedAt } = useQuery({
+  const now = useNow();
+  const { data, isError } = useQuery({
     queryKey: ['snapshot'],
     queryFn: loadSnapshot,
     retry: false,
   });
 
-  if (data?.pullRequests.length === 0) {
-    return <p className={styles.empty}>No open pull requests</p>;
-  }
   if (data) {
-    return <PullRequestTable pullRequests={data.pullRequests} now={new Date(dataUpdatedAt)} />;
+    return (
+      <>
+        <Freshness collectedAt={new Date(data.collectedAt)} now={now} />
+        {data.pullRequests.length === 0 ? (
+          <p className={styles.empty}>No open pull requests</p>
+        ) : (
+          <PullRequests pullRequests={data.pullRequests} now={now} />
+        )}
+      </>
+    );
   }
   if (isError) {
     return (
@@ -36,4 +48,35 @@ export function Overview() {
     );
   }
   return <p>Loading…</p>;
+}
+
+/** The pull requests of the repositories that the user selects above them. */
+function PullRequests({ pullRequests, now }: { pullRequests: PullRequest[]; now: Date }) {
+  const [deselected, setDeselected] = useDeselectedRepositories();
+  const selected = useMemo(
+    () => pullRequests.filter(({ repository }) => !deselected.has(repository)),
+    [pullRequests, deselected],
+  );
+  return (
+    <>
+      <RepositoryFilter
+        pullRequests={pullRequests}
+        deselected={deselected}
+        onChange={setDeselected}
+      />
+      <div className={styles.heading}>
+        <Heading as="h2" variant="medium">
+          Pull requests
+        </Heading>
+        <CounterLabel>{selected.length}</CounterLabel>
+      </div>
+      <div role="status">
+        {selected.length === 0 && <p className={styles.empty}>No repository selected</p>}
+      </div>
+      {/* Only hidden, so that it keeps the chosen order. */}
+      <div hidden={selected.length === 0}>
+        <PullRequestTable pullRequests={selected} now={now} />
+      </div>
+    </>
+  );
 }
