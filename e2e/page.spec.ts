@@ -658,6 +658,18 @@ for (const width of [1408, 1440]) {
   });
 }
 
+test('details that are opened at the bottom of the screen are visible', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 700 });
+  await open(page);
+  const button = entries(page).getByRole('button', { name: '400 days' });
+  await button.evaluate((element) => {
+    element.scrollIntoView({ block: 'end' });
+  });
+  await openDetails(button);
+  const shown = page.locator('#__primerPortalRoot__').getByText(/\d{4}, \d/);
+  await expect(shown).toBeInViewport({ ratio: 1 });
+});
+
 test('opened details in the list are complete and move nothing', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await open(page);

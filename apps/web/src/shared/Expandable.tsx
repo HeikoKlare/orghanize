@@ -28,6 +28,7 @@ export function Expandable({ details, children }: Props) {
         setExpanded(true);
       }}
       onClose={close}
+      displayInViewport
       // There is nothing to focus in the details, so the keyboard stays on the button.
       focusTrapSettings={{ disabled: true }}
       focusZoneSettings={{ disabled: true }}
