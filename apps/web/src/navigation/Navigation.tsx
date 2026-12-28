@@ -5,17 +5,17 @@ import styles from './Navigation.module.css';
 /** The side panel's entries. On a phone, a button opens and closes them as a menu. */
 export function Navigation() {
   const [isOpen, setIsOpen] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const id = useId();
   const closeOnEscape = (event: KeyboardEvent) => {
     if (event.key !== 'Escape' || !isOpen) return;
     setIsOpen(false);
-    button.current?.focus();
+    menuButton.current?.focus();
   };
   return (
     <div className={styles.navigation}>
       <Button
-        ref={button}
+        ref={menuButton}
         className={styles.button}
         aria-expanded={isOpen}
         aria-controls={id}
