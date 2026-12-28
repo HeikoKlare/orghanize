@@ -28,9 +28,10 @@ backend (container)                  web app
   reminders, events
 ```
 
-A backend is expected once the app stores reminders or tokens (ADR 0003). It reuses
+The backend comes with the first stored data, the reminders (ADR 0003). It reuses
 the collector's code and serves the same format, so the web app needs no rebuild of
-its foundations. Demo mode on Pages continues to use the snapshot.
+its foundations. The preview on Pages has no server: it uses
+the snapshot, and the browser stores what the user enters.
 
 ## Stack
 
@@ -68,7 +69,7 @@ flowchart TD
 | `packages/github` | GitHub queries and mapping to the data model. Lets only public data through | Octokit, Zod |
 | `apps/collector` | Command-line entry point used by the Action. Writes `snapshot.json` | |
 | `apps/web` | User interface. Reads `snapshot.json` over HTTP and checks it against the contract | React, Primer, TanStack, Zod |
-| `apps/server` | Later: backend that loads PRs live and stores reminders and tokens. Replaces the collector, except perhaps for the public demo | Hono, SQLite |
+| `apps/server` | Later: backend that loads PRs live and stores reminders and tokens. Replaces the collector, except perhaps for the preview | Hono, SQLite |
 
 `e2e/` holds the browser tests of the built site.
 
@@ -148,8 +149,9 @@ PRs by Dependabot get none, as they may not publish.
 Pages serves the branch `gh-pages`, which only the `site` workflow writes to. Previews are
 public before anyone has reviewed the PR.
 
-Whether a server can run on the owner's NAS is being tried out with `apps/server`, see
-`deploy/nas/README.md`. Where the backend will run is decided in ADR 0003.
+The backend will run on the owner's NAS (ADR 0003), as staging and production with separate
+data. The NAS fetches new versions itself, see `deploy/nas/README.md`. Once production runs
+there, the Pages site is only a preview. `apps/server` is still the trial with a counter.
 
 ## Actions budget
 
