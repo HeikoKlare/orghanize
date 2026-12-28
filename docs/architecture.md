@@ -33,6 +33,9 @@ the collector's code and serves the same format, so the web app needs no rebuild
 its foundations. The preview on Pages has no server: it uses the snapshot, and the browser
 stores what the user enters.
 
+One build serves everywhere. A server says in the data whether it is staging or production.
+Data without that comes from a preview.
+
 ## Stack
 
 | Area | Choice |

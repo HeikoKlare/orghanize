@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
 import { ago, testSnapshot } from './snapshot.ts';
@@ -463,6 +464,17 @@ test('the side panel is a menu on a phone and always visible on a desktop', asyn
   await expect(overview).toBeHidden();
   await expect(page.getByRole('main')).toBeFocused();
   await expect(menu).toBeInViewport({ ratio: 1 });
+});
+
+test('says that it is a preview and which commit it was built from, also with a closed menu', async ({
+  page,
+}) => {
+  const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' });
+  await open(page);
+
+  const text = page.getByRole('banner').getByText('Preview');
+  await expect(text).toHaveText(`Preview · Version ${commit.slice(0, 7)}`);
+  await expect(text).toBeInViewport({ ratio: 1 });
 });
 
 test('the whole page can be used with the keyboard alone', async ({ page, hasTouch }) => {

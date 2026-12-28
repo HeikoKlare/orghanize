@@ -15,7 +15,7 @@
   background-color: var(--bgColor-muted);
 }
 
-.panel h1 {
+.name {
   padding-inline: var(--base-size-8);
 }
 
