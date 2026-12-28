@@ -27,10 +27,14 @@ async function open(page: Page, snapshot: unknown = testSnapshot) {
   await page.goto('./');
 }
 
+const openFilter = (page: Page) => page.getByText('Filter by repository').click();
+
+const pullRequestTable = (page: Page) => page.getByRole('table', { name: 'Pull requests' });
+
 /** Finds the cell by its column heading, so that tests do not depend on the order of columns. */
 async function cellIn(row: Locator, heading: string) {
   await expect(row).toBeVisible();
-  const headings = await row.page().getByRole('columnheader').allTextContents();
+  const headings = await pullRequestTable(row.page()).getByRole('columnheader').allTextContents();
   // The heading may be followed by an arrow for the sort direction.
   const index = headings.findIndex((text) => text.startsWith(heading));
   expect(index).not.toBe(-1);
@@ -51,8 +55,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await open(page);
 
     await expect(page).toHaveTitle('orGHanize');
-    await expect(page.getByRole('row')).toHaveCount(testSnapshot.pullRequests.length + 1);
-    for (const button of await page.getByRole('cell').getByRole('button').all()) {
+    await expect(pullRequestTable(page).getByRole('row')).toHaveCount(
+      testSnapshot.pullRequests.length + 1,
+    );
+    await openFilter(page);
+    for (const button of await pullRequestTable(page).getByRole('cell').getByRole('button').all()) {
       await button.click();
     }
     await expectNoSidewaysScrolling(page);
@@ -65,7 +72,9 @@ for (const width of [768, 1279, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await open(page);
 
-    await expect(page.getByRole('row')).toHaveCount(testSnapshot.pullRequests.length + 1);
+    await expect(pullRequestTable(page).getByRole('row')).toHaveCount(
+      testSnapshot.pullRequests.length + 1,
+    );
     await expectNoSidewaysScrolling(page);
   });
 }
@@ -73,7 +82,9 @@ for (const width of [768, 1279, 1280]) {
 test('each entry links to GitHub and shows the repository and the ages', async ({ page }) => {
   await open(page);
 
-  const row = page.getByRole('row').filter({ hasText: 'Add a list of open pull requests' });
+  const row = pullRequestTable(page)
+    .getByRole('row')
+    .filter({ hasText: 'Add a list of open pull requests' });
   await expect(row.getByRole('link')).toHaveAttribute(
     'href',
     'https://github.com/octo-org/tools/pull/7',
@@ -86,7 +97,7 @@ test('each entry links to GitHub and shows the repository and the ages', async (
 test('the entry that has been ready longest comes first and drafts come last', async ({ page }) => {
   await open(page);
 
-  const rows = page.getByRole('row');
+  const rows = pullRequestTable(page).getByRole('row');
   await expect(rows.nth(1)).toContainText('#1347');
   await expect(rows.nth(2)).toContainText('#123456');
   await expect(rows.last()).toContainText('#12');
@@ -96,7 +107,7 @@ test('the entry that has been ready longest comes first and drafts come last', a
 test('the exact date can be opened with a tap or the keyboard', async ({ page, hasTouch }) => {
   await open(page);
 
-  const row = page.getByRole('row').filter({ hasText: '#1347' });
+  const row = pullRequestTable(page).getByRole('row').filter({ hasText: '#1347' });
   const cell = await cellIn(row, 'Open since');
   const age = cell.getByRole('button');
   if (hasTouch) await age.tap();
@@ -107,7 +118,7 @@ test('the exact date can be opened with a tap or the keyboard', async ({ page, h
 test('the reviewers can be opened with a tap or the keyboard', async ({ page, hasTouch }) => {
   await open(page);
 
-  const row = page.getByRole('row').filter({ hasText: '#123456' });
+  const row = pullRequestTable(page).getByRole('row').filter({ hasText: '#123456' });
   const cell = await cellIn(row, 'Human review');
   const state = cell.getByRole('button', { name: 'Changes requested, outdated' });
   if (hasTouch) await state.tap();
@@ -122,7 +133,7 @@ test('ages and reviews are labelled where the column headings are not above them
 
   const isPhone = page.viewportSize()?.width === 360;
   for (const heading of ['Open since', 'Ready since', 'Human review', 'Copilot review']) {
-    const cell = await cellIn(page.getByRole('row').nth(1), heading);
+    const cell = await cellIn(pullRequestTable(page).getByRole('row').nth(1), heading);
     const label = isPhone ? `"${heading} "` : 'none';
     await expect(cell).toHaveCSS('content', label, { pseudo: 'before' });
   }
@@ -137,7 +148,7 @@ test('each result of a Copilot review has the colour of its meaning', async ({ p
     ['Human review required', 'accent'],
     ['Unknown result', 'muted'],
   ] as const) {
-    const state = page.getByRole('cell').getByText(text, { exact: true });
+    const state = pullRequestTable(page).getByRole('cell').getByText(text, { exact: true });
     const expected = await state.evaluate((element, name) => {
       const sample = element.parentElement?.appendChild(document.createElement('span'));
       if (!sample) throw new Error('No parent');
@@ -153,7 +164,11 @@ test('each result of a Copilot review has the colour of its meaning', async ({ p
 test('without a Copilot review there is no label without a value', async ({ page }) => {
   await open(page);
 
-  const cell = page.getByRole('row').filter({ hasText: 'Fix typo' }).locator('td').last();
+  const cell = pullRequestTable(page)
+    .getByRole('row')
+    .filter({ hasText: 'Fix typo' })
+    .locator('td')
+    .last();
   await expect(cell).toHaveAttribute('data-label', 'Copilot review');
   await expect(cell).toHaveCSS(
     'display',
@@ -164,7 +179,7 @@ test('without a Copilot review there is no label without a value', async ({ page
 test('the list can be sorted with a tap or the keyboard', async ({ page, hasTouch }) => {
   await open(page);
   const heading = page.getByRole('button', { name: 'Repository' });
-  const firstEntry = page.getByRole('row').nth(1);
+  const firstEntry = pullRequestTable(page).getByRole('row').nth(1);
   const change = () => (hasTouch ? heading.tap() : heading.press('Enter'));
 
   await change();
@@ -174,6 +189,42 @@ test('the list can be sorted with a tap or the keyboard', async ({ page, hasTouc
   await expect(heading).toBeInViewport();
   await expectNoSidewaysScrolling(page);
 });
+
+test('the selection of repositories survives a reload', async ({ page, hasTouch }) => {
+  await open(page);
+  const tools = page.getByRole('checkbox', { name: 'octo-org/tools' });
+  await expect(tools).toBeHidden();
+  const filter = page.locator('summary');
+  if (hasTouch) await filter.tap();
+  else await filter.press('Enter');
+  const repositories = page.getByRole('table', { name: 'Repositories' });
+  if (hasTouch) await repositories.getByText('octo-org/tools').tap();
+  else await tools.press('Space');
+
+  for (const reload of [false, true]) {
+    if (reload) {
+      await page.reload();
+      await openFilter(page);
+    }
+    await expect(tools).not.toBeChecked();
+    await expect(pullRequestTable(page).getByRole('row')).toHaveCount(4);
+    await expect(pullRequestTable(page)).not.toContainText('octo-org/tools');
+  }
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`the page says so if no repository is selected in ${colorScheme} mode`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await open(page);
+    await openFilter(page);
+    await page.getByRole('button', { name: 'Select none' }).click();
+
+    await expect(page.getByText('No repository selected')).toBeVisible();
+    await expect(pullRequestTable(page)).toBeHidden();
+    await expectNoSidewaysScrolling(page);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  });
+}
 
 test('the page says so if there is no open pull request', async ({ page }) => {
   await open(page, { ...testSnapshot, pullRequests: [] });

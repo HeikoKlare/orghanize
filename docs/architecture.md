@@ -67,7 +67,7 @@ flowchart TD
 | `packages/core` | Data model, contract and pure rules such as ages. No I/O, no React | Zod |
 | `packages/github` | GitHub queries and mapping to the data model. Lets only public data through | Octokit, Zod |
 | `apps/collector` | Command-line entry point used by the Action. Writes `snapshot.json` | |
-| `apps/web` | User interface. Reads `snapshot.json` over HTTP and checks it against the contract | React, Primer, TanStack |
+| `apps/web` | User interface. Reads `snapshot.json` over HTTP and checks it against the contract | React, Primer, TanStack, Zod |
 | `apps/server` | Later: backend that loads PRs live and stores reminders and tokens. Replaces the collector, except perhaps for the public demo | Hono, SQLite |
 
 `e2e/` holds the browser tests of the built site.
