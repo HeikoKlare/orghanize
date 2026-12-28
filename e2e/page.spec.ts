@@ -82,9 +82,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(entries(page)).toHaveCount(testSnapshot.pullRequests.length);
     await openFilter(page);
     for (const button of await pullRequestTable(page).getByRole('cell').getByRole('button').all()) {
+      // Closes the previous details, which may cover the button.
+      await page.keyboard.press('Escape');
       await button.click();
+      await expectNoSidewaysScrolling(page);
     }
-    await expectNoSidewaysScrolling(page);
     await expectAccessible(page);
   });
 }
@@ -655,6 +657,26 @@ for (const width of [1408, 1440]) {
     }
   });
 }
+
+test('opened details in the list are complete and move nothing', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await open(page);
+  await expect(entries(page)).toHaveCount(testSnapshot.pullRequests.length);
+  const before = await heights(page);
+  for (const [name, details] of [
+    [/^4\d\d days$/, /\d{4}, \d/],
+    [/^Changes requested/, 'areviewernamethatisexactly39letterslong, octocat, monalisa'],
+  ] as const) {
+    await openDetails(entries(page).getByRole('button', { name }).first());
+    const shown = page.locator('#__primerPortalRoot__').getByText(details);
+    await expect(shown).toBeInViewport({ ratio: 1 });
+    expect(await heights(page)).toEqual(before);
+    await expectNoSidewaysScrolling(page);
+    // They may cover the next button.
+    await page.keyboard.press('Escape');
+    await expect(shown).toBeHidden();
+  }
+});
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`the table is accessible in ${colorScheme} mode`, async ({ page }) => {

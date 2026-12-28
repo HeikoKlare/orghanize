@@ -4,13 +4,11 @@ import styles from './Expandable.module.css';
 
 interface Props {
   details: string;
-  /** Shows the details above the page instead of below the text, so that nothing moves. */
-  floating?: boolean;
   children: ReactNode;
 }
 
-/** A short text that shows its details on hover, tap or click. */
-export function Expandable({ details, floating = false, children }: Props) {
+/** A short text with details on hover, tap or click. They float, so that nothing moves. */
+export function Expandable({ details, children }: Props) {
   const [expanded, setExpanded] = useState(false);
   const button = {
     type: 'button',
@@ -21,23 +19,8 @@ export function Expandable({ details, floating = false, children }: Props) {
   const close = () => {
     setExpanded(false);
   };
-  useCloseOnScroll(floating && expanded, setExpanded);
+  useCloseOnScroll(expanded, setExpanded);
 
-  if (!floating) {
-    return (
-      <>
-        <button
-          {...button}
-          onClick={() => {
-            setExpanded(!expanded);
-          }}
-        >
-          {children}
-        </button>
-        {expanded && <div className={styles.details}>{details}</div>}
-      </>
-    );
-  }
   return (
     <AnchoredOverlay
       open={expanded}
@@ -62,7 +45,7 @@ export function Expandable({ details, floating = false, children }: Props) {
         </button>
       )}
     >
-      <div className={styles.floating}>{details}</div>
+      <div className={styles.details}>{details}</div>
     </AnchoredOverlay>
   );
 }
