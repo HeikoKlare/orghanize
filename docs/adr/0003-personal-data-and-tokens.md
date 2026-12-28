@@ -1,19 +1,39 @@
-# 0003: Where reminders, configuration and tokens live
+# 0003: Store personal data in a backend on the owner's NAS
 
-Status: open. Decide before epic 3 starts. Not needed for the MVP.
+Status: accepted (DATE)
 
-**Context.** Reminders and read markers must be the same on phone and desktop and need
-a backup. Tokens must never be in git, and all Pages sites of an account share browser
-storage. Enterprise servers may only be reachable inside a company network.
+**Context.** Reminders and read marks must be the same on phone and desktop and need a
+backup. Tokens must never be in git or in the browser, as all Pages sites of an account
+share browser storage. Changes should be tried before they reach real data. The owner has
+a Synology DS923+ that can run containers. TRIAL RESULT (#43)
 
-**Current recommendation: a small backend.** One container with the API, the web app
-and a SQLite file. Tokens stay on the server, encrypted. Backup is a copy of one file.
-It can run on a computer, a home server or inside a company network, and can later
-notify actively. It needs access protection as soon as others can reach it.
+**Decision.** One container holds the API, the web app and an SQLite file.
 
-**Alternative: no backend.** JSON files in a private GitHub repository, tokens in the
-browser on a separate origin. Nothing to host and git history as backup, but tokens
-are exposed to the browser and active notifications are not possible.
+- *Production and staging* run on the NAS as two containers with separate data. Staging
+  follows `main`. Production changes only with a release.
+- *One image per version.* A release marks the image that ran in staging for production
+  and does not build it again.
+- *The NAS fetches new versions.* GitHub has no access to the home network. The app is
+  reachable at home and through a private VPN, never from the internet.
+- *Previews* stay on GitHub Pages, without a server. The browser stores what the user
+  enters. Code that is not merged never runs on the NAS.
+- *Going back keeps the data.* Each release can work with data written by the next one.
+- *Tokens* stay on the server. There is no sign-in as long as the server holds only
+  public data and what the user enters, such as reminders. A sign-in comes before private
+  or company data.
 
-**Open question for the owner.** Where would the container run so that it is reachable
-from the phone, and may it hold company data?
+**Consequences.** The owner maintains the NAS, the VPN and a token that can read the
+images. If the NAS is off, the app is too. Without a sign-in, everyone in the home network
+can read and change reminders, so the server rejects requests from foreign websites. A
+change that removes stored data needs two releases. Backups on the NAS also need a copy
+elsewhere, and restoring is tried before real data is stored.
+
+**Rejected.**
+
+- *JSON files in a private repository, tokens in the browser:* nothing to host, but tokens
+  are exposed to the browser and active notifications are not possible.
+- *A rented server:* reachable without a VPN, but costs money, is open to the internet and
+  needs a sign-in from the start.
+- *Previews on the NAS:* would run unreviewed code in the home network.
+
+**Left open.** Whether company data may be stored on the NAS (#18).

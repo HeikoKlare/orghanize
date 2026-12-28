@@ -112,10 +112,22 @@ Entries can be marked as read. The app does not notify actively; this may come l
 GitHub instances (github.com and Enterprise, side by side), the user on each, the
 included repositories, and access tokens.
 
-## Demo mode
+## Preview, staging and production
 
-A public, read-only version without sign-in, with fixed configuration and public data
-only. It never shows anything that is not already public on GitHub.
+| | For | Data |
+|---|---|---|
+| Preview | Trying the app or a change, by anyone | Public on GitHub, or invented. What the user enters stays in their browser |
+| Staging | Testing what comes next, by the owner | Its own, never that of production |
+| Production | Daily use | The same on every device |
+
+Every page can be tried in the preview, without sign-in. It never shows anything that is not
+already public on GitHub, and never accepts a token.
+
+The app always shows its version, and whether it is a preview, staging or production.
+Production only gets versions that ran in staging before, and only when the owner releases
+them. Neither can be reached from the internet.
+
+Going back to the previous release keeps all data, also what was entered since.
 
 ## Not planned
 
