@@ -16,7 +16,7 @@
   font-weight: var(--base-text-weight-normal);
 }
 
-/* A table with one line per pull request. */
+/* A table with one line per pull request, or two with the repository below the title. */
 
 .compact {
   /* Borders of cells that stay in place while the table scrolls only stay with them like this. */
@@ -56,6 +56,16 @@
   padding-left: 0;
 }
 
+.compact .link:focus-visible {
+  outline-offset: -2px;
+}
+
+.secondLine {
+  color: var(--fgColor-muted);
+  font-size: var(--text-body-size-small);
+  font-weight: var(--base-text-weight-normal);
+}
+
 /* The title gets the space that the other columns leave, but at least enough to recognize it. */
 .shortTitles th:first-child {
   width: 100%;
@@ -71,7 +81,8 @@
   gap: var(--base-size-4);
 }
 
-.shortTitles .text {
+.shortTitles .text,
+.shortTitles .secondLine {
   overflow: hidden;
   text-overflow: ellipsis;
 }

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useWidth } from '../shared/use-width.ts';
 import styles from './ScrollArea.module.css';
 
@@ -10,14 +10,34 @@ export function ScrollArea({ isTable, children }: { isTable: boolean; children: 
   useLayoutEffect(() => {
     if (area.current) setScrolls(area.current.scrollWidth > area.current.clientWidth);
   }, [width, children]);
+  useEffect(() => {
+    const element = area.current;
+    element?.addEventListener('focusin', showCompletely);
+    return () => element?.removeEventListener('focusin', showCompletely);
+  }, []);
   const region = scrolls && {
     role: 'region',
     'aria-label': 'Table of pull requests, scrolls sideways',
     tabIndex: 0,
   };
   return (
-    <div ref={area} className={isTable ? styles.area : undefined} {...region}>
+    <div
+      ref={area}
+      className={isTable ? styles.area : undefined}
+
+      {...region}
+    >
       {children}
     </div>
   );
+}
+
+/**
+ * Browsers do not scroll to what is partly visible already. Leaves out clicks, which must not
+ * move their target away, and the first column, which may stay in place.
+ */
+function showCompletely({ target }: FocusEvent) {
+  if (target instanceof Element && target.matches(':is(td, th):not(:first-child) :focus-visible')) {
+    target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
 }

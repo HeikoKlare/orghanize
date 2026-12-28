@@ -2,3 +2,9 @@ body {
   margin: 0;
   background-color: var(--bgColor-default);
 }
+
+/* Phones otherwise enlarge the text of wide parts, such as tables that scroll sideways. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}

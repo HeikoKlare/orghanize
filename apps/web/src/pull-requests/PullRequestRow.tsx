@@ -34,12 +34,21 @@ export function PullRequestRow({ pullRequest, now, layout }: Props) {
   return (
     <tr>
       <td className={styles.title}>
-        <Link href={url} className={styles.link ?? ''} title={isTable ? title : undefined}>
-          <span className={styles.text}>{title}</span>{' '}
+        <Link href={url} className={styles.link ?? ''}>
+          {/* Not on the link, as screen readers would read the title twice. */}
+          <span className={styles.text} title={isTable ? title : undefined}>
+            {title}
+          </span>{' '}
           <span className={styles.number}>#{number}</span>
         </Link>
+        {layout === 'narrow-table' && (
+          // Screen readers find the repository in its own column.
+          <div className={styles.secondLine} aria-hidden="true">
+            {name}
+          </div>
+        )}
       </td>
-      {repositoryCell}
+      {layout !== 'narrow-table' && repositoryCell}
       <td className={styles.age} data-label="Open">
         <Age since={new Date(createdAt)} now={now} />
       </td>
@@ -52,6 +61,7 @@ export function PullRequestRow({ pullRequest, now, layout }: Props) {
       <td className={styles.review} data-label="Copilot review">
         {copilotReview && <CopilotReviewState review={copilotReview} />}
       </td>
+      {layout === 'narrow-table' && repositoryCell}
     </tr>
   );
 }
