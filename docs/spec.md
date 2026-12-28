@@ -30,7 +30,7 @@ drafts included.
 | Column | Content |
 |---|---|
 | Pull request | Title and number, linked to GitHub |
-| Repository | `owner/name` |
+| Repository | `owner/name`, with a symbol if it is a fork |
 | Open since | Age since creation; exact date on hover or tap |
 | Ready since | Age since the PR last became ready for review; "Draft" for drafts |
 | Human review | See below |

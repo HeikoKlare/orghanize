@@ -2,6 +2,7 @@ import type { PullRequest } from '@orghanize/core';
 import { Link } from '@primer/react';
 import { Age } from './Age.tsx';
 import styles from './PullRequestTable.module.css';
+import { RepositoryName } from './RepositoryName.tsx';
 import { CopilotReviewState } from './reviews/CopilotReviewState.tsx';
 import { HumanReviewState } from './reviews/HumanReviewState.tsx';
 
@@ -13,7 +14,7 @@ interface Props {
 /** One pull request, with its cells in the order of the columns. */
 export function PullRequestRow({ pullRequest, now }: Props) {
   const { url, title, number, repository, createdAt, readySince } = pullRequest;
-  const { humanReview, copilotReview } = pullRequest;
+  const { repositoryIsFork, humanReview, copilotReview } = pullRequest;
   return (
     <tr>
       <td className={styles.title}>
@@ -21,7 +22,9 @@ export function PullRequestRow({ pullRequest, now }: Props) {
           {title} <span className={styles.number}>#{number}</span>
         </Link>
       </td>
-      <td className={styles.repository}>{repository}</td>
+      <td className={styles.repository}>
+        <RepositoryName name={repository} isFork={repositoryIsFork} />
+      </td>
       <td className={styles.age} data-label="Open">
         <Age since={new Date(createdAt)} now={now} />
       </td>

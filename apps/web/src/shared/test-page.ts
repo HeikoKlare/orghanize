@@ -17,6 +17,7 @@ export function pullRequest(
     title: `Change ${String(number)}`,
     url: `https://github.com/octo-org/tools/pull/${String(number)}`,
     repository: 'octo-org/tools',
+    repositoryIsFork: false,
     createdAt: ago(hoursOpen),
     readySince: hoursReady === null ? null : ago(hoursReady),
     humanReview: null,

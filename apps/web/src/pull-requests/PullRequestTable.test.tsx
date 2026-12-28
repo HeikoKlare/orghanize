@@ -31,6 +31,17 @@ test('shows title, number, repository and ages, linked to GitHub', async () => {
   expect(textIn(row, 'Ready since')).toBe('2 days');
 });
 
+test('marks repositories that are forks', async () => {
+  serve([pullRequest(1, 20), { ...pullRequest(2, 10), repositoryIsFork: true }]);
+  render(<App />);
+
+  const [original, fork] = await findRows();
+  if (!original || !fork) throw new Error('No rows');
+  expect(within(original).queryByRole('img', { name: 'Fork' })).toBeNull();
+  expect(within(fork).getByRole('img', { name: 'Fork' })).toBeTruthy();
+  expect(textIn(fork, 'Repository')).toBe(' octo-org/tools');
+});
+
 test('shows "Draft" instead of how long a draft has been ready', async () => {
   serve([pullRequest(7, 100, null)]);
   render(<App />);
