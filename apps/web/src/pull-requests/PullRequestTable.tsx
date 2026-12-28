@@ -1,4 +1,9 @@
-import { copilotReviewStates, humanReviewStates, type PullRequest } from '@orghanize/core';
+import {
+  copilotReviewStates,
+  humanReviewStates,
+  shortRepositoryName,
+  type PullRequest,
+} from '@orghanize/core';
 import {
   createColumnHelper,
   createSortedRowModel,
@@ -36,12 +41,21 @@ const ageOf = (date: string) => -Date.parse(date);
 const orderOf = <State,>(states: readonly State[], review: { state: State } | null) =>
   review ? states.indexOf(review.state) : states.length;
 
-const column = createColumnHelper<typeof features, PullRequest>();
+interface Row extends PullRequest {
+  /** What the repository is sorted by. */
+  repositoryOrder: string;
+}
+
+const column = createColumnHelper<typeof features, Row>();
 
 /** What the columns are sorted by, in the order in which they are shown. */
 const columns = column.columns([
   column.accessor('title', { header: 'Pull request', sortFn: 'text' }),
-  column.accessor('repository', { header: 'Repository', sortFn: 'text' }),
+  column.accessor('repositoryOrder', {
+    id: 'repository',
+    header: 'Repository',
+    sortFn: 'text',
+  }),
   column.accessor(({ createdAt }) => ageOf(createdAt), {
     id: 'openSince',
     header: 'Open since',
@@ -73,16 +87,26 @@ const nameOf = (column: { columnDef: { header?: unknown } }) => String(column.co
 
 const initialState = { sorting: [{ id: 'readySince', desc: true }] };
 
+/** Pull requests that are equal in the sorted column stay in this order. */
+const rowsOf = (pullRequests: PullRequest[], isTable: boolean): Row[] =>
+  pullRequests
+    .toSorted((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
+    .map((pullRequest) => {
+      const { repository } = pullRequest;
+      // A table shows short names. Those that are the same are sorted by owner.
+      const repositoryOrder = isTable
+        ? `${shortRepositoryName(repository)} ${repository}`
+        : repository;
+      return { ...pullRequest, repositoryOrder };
+    });
+
 export function PullRequestTable({ pullRequests, now, layout, fullTitles }: Props) {
-  // Pull requests that are equal in the sorted column stay in this order.
-  const oldestFirst = useMemo(
-    () => pullRequests.toSorted((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt)),
-    [pullRequests],
-  );
+  const isTable = layout !== 'blocks';
+  const rows = useMemo(() => rowsOf(pullRequests, isTable), [pullRequests, isTable]);
   const table = useTable({
     features,
     columns,
-    data: oldestFirst,
+    data: rows,
     getRowId: ({ url }) => url,
     initialState,
     enableSortingRemoval: false,
@@ -96,14 +120,14 @@ export function PullRequestTable({ pullRequests, now, layout, fullTitles }: Prop
   const sortedColumn = headers.find(({ column }) => column.getIsSorted())?.column;
   const classNames = [
     styles.table,
-    layout === 'blocks' ? styles.blocks : styles.compact,
-    layout !== 'blocks' && (fullTitles ? styles.fullTitles : styles.shortTitles),
+    isTable ? styles.compact : styles.blocks,
+    isTable && (fullTitles ? styles.fullTitles : styles.shortTitles),
   ]
     .filter(Boolean)
     .join(' ');
   return (
     <>
-      {layout === 'blocks' && sortedColumn && (
+      {!isTable && sortedColumn && (
         <SortControls
           columns={headers.map(({ id, column }) => ({ id, name: nameOf(column) }))}
           sortedBy={sortedColumn.id}
@@ -114,7 +138,7 @@ export function PullRequestTable({ pullRequests, now, layout, fullTitles }: Prop
           }}
         />
       )}
-      <ScrollArea isTable={layout !== 'blocks'}>
+      <ScrollArea isTable={isTable}>
         <table className={classNames} aria-label="Pull requests">
           <thead>
             <tr>

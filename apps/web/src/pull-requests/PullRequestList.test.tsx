@@ -2,7 +2,14 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, expect, test } from 'vitest';
 import { App } from '../App.tsx';
-import { findPullRequests, findRows, pullRequest, serve, setSpace } from '../shared/test-page.ts';
+import {
+  findPullRequests,
+  findRows,
+  pullRequest,
+  serve,
+  setSpace,
+  shownNumbers,
+} from '../shared/test-page.ts';
 
 const viewButton = (name: 'List' | 'Table') => screen.getByRole('button', { name });
 const fullTitles = () => screen.getByRole('button', { name: 'Full titles' });
@@ -163,4 +170,23 @@ test('closes details when the space changes', async () => {
 
   setSpace(1152);
   expect(screen.queryAllByRole('button', { expanded: true })).toEqual([]);
+});
+
+test('sorts repositories by the name that is shown', async () => {
+  serve([
+    { ...pullRequest(1, 100), repository: 'a-owner/zeta' },
+    { ...pullRequest(2, 90), repository: 'z-owner/alpha' },
+    { ...pullRequest(3, 80), repository: 'b-owner/alpha' },
+    { ...pullRequest(4, 70), repository: 'z-owner/alpha' },
+  ]);
+  setSpace(1151);
+  render(<App />);
+  await findRows();
+  fireEvent.click(viewButton('Table'));
+  fireEvent.click(screen.getByRole('button', { name: 'Repository' }));
+  // Repositories with the same name stay together.
+  expect(await shownNumbers()).toEqual([3, 2, 4, 1]);
+
+  fireEvent.click(viewButton('List'));
+  expect(await shownNumbers()).toEqual([1, 3, 2, 4]);
 });

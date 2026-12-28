@@ -345,7 +345,8 @@ test('the list can be sorted with a tap or the keyboard', async ({ page, hasTouc
 
   if (hasTouch) await direction.tap();
   else await heading.press('Enter');
-  await expect(entries(page).first()).toContainText('#1347');
+  // A table sorts by the short names that it shows.
+  await expect(entries(page).first()).toContainText(hasTouch ? '#1347' : '#7');
   if (hasTouch) await expect(direction).toHaveAccessibleName('Order: Descending');
   await expect(hasTouch ? direction : heading).toBeInViewport();
   await expectNoSidewaysScrolling(page);
@@ -639,6 +640,11 @@ test('the title stays in place while the table scrolls sideways, unless it is co
   await scroll(200);
   expect(await left()).toBe(start);
   await expectNoSidewaysScrolling(page);
+  // Otherwise the other columns would shine through.
+  await expect(entries(page).first().getByRole('cell').first()).toHaveCSS(
+    'background-color',
+    'rgb(255, 255, 255)',
+  );
 
   await scroll(0);
   await titleSwitch(page).click();
@@ -737,4 +743,62 @@ test('opened details close when the table scrolls below them or the focus moves 
 test('phones do not enlarge the text of the table', async ({ page }) => {
   await open(page);
   await expect(page.locator('html')).toHaveCSS('text-size-adjust', '100%');
+});
+
+test('whatever gets the focus in the table is visible as far as it fits', async ({ page }) => {
+  await openTable(page, 360);
+  const title = await entries(page).first().getByRole('cell').first().boundingBox();
+  const titleEnd = (title?.x ?? 0) + (title?.width ?? 0);
+  const buttons = await entries(page).getByRole('button').all();
+  await scrollArea(page).focus();
+  for (const key of ['Tab', 'Shift+Tab']) {
+    for (let step = 0; step < buttons.length; step++) {
+      await page.keyboard.press(key);
+      const focused = page.locator(':focus');
+      const isButton = await focused.evaluate((element) => element.matches('td button'));
+      if (!isButton) continue;
+      const { x = 0, width = 0 } = (await focused.boundingBox()) ?? {};
+      const visible = Math.min(x + width, 360) - Math.max(x, titleEnd);
+      // Some are wider than the space next to the titles, to which they keep a small gap.
+      expect(visible).toBeGreaterThanOrEqual(Math.min(width, 360 - titleEnd - 16));
+    }
+  }
+});
+
+test('the focus outline of a title is not cut off', async ({ page }) => {
+  await openTable(page, 1440);
+  await page.getByRole('button', { name: 'Copilot review' }).focus();
+  await page.keyboard.press('Tab');
+  const link = entries(page).first().getByRole('link');
+  await expect(link).toBeFocused();
+  await expect(link).toHaveCSS('outline-offset', '-2px');
+});
+
+test('screen readers get titles once', async ({ page }) => {
+  await openTable(page, 1440);
+  const link = entries(page).filter({ hasText: '#1347' }).getByRole('link');
+  await expect(link).toHaveAccessibleName(/^Explain .* it is read #1347$/);
+  await expect(link).toHaveAccessibleDescription('');
+  await expect(link.getByTitle(/^Explain .* it is read$/)).toBeVisible();
+});
+
+test('the switches are next to the heading on the right, or above the table', async ({ page }) => {
+  const box = async (locator: Locator) => {
+    const { x = 0, y = 0, width = 0, height = 0 } = (await locator.boundingBox()) ?? {};
+    return { right: x + width, middle: y + height / 2, top: y };
+  };
+  const heading = page.getByRole('heading', { name: 'Pull requests' });
+  const views = page.getByRole('list', { name: 'View' });
+
+  await openTable(page, 360);
+  expect((await box(views)).right).toBe(360 - 16);
+  expect(Math.abs((await box(views)).middle - (await box(heading)).middle)).toBeLessThan(5);
+  expect((await box(titleSwitch(page))).top).toBeGreaterThan((await box(views)).middle);
+
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await expect(views).toBeHidden();
+  expect((await box(titleSwitch(page))).right).toBeGreaterThan(1400);
+  expect(
+    Math.abs((await box(titleSwitch(page))).middle - (await box(heading)).middle),
+  ).toBeLessThan(5);
 });

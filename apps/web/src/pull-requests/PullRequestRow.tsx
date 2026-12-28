@@ -37,8 +37,11 @@ export function PullRequestRow({ pullRequest, now, layout }: Props) {
   return (
     <tr>
       <td className={styles.title}>
-        <Link href={url} className={styles.link ?? ''} title={floating ? title : undefined}>
-          <span className={styles.text}>{title}</span>{' '}
+        <Link href={url} className={styles.link ?? ''}>
+          {/* Not on the link, as screen readers would read the title twice. */}
+          <span className={styles.text} title={floating ? title : undefined}>
+            {title}
+          </span>{' '}
           <span className={styles.number}>#{number}</span>
         </Link>
         {layout === 'narrow-table' && (
