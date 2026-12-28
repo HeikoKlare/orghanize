@@ -31,6 +31,9 @@ jobs:
       - name: Container of the server
         if: ${{ !cancelled() }}
         run: npm run check:container
+      - name: Setup of the NAS
+        if: ${{ !cancelled() }}
+        run: sudo scripts/nas.test.sh
       - name: Size of the PR
         if: ${{ !cancelled() }}
         run: |

@@ -148,6 +148,9 @@ PRs by Dependabot get none, as they may not publish.
 Pages serves the branch `gh-pages`, which only the `site` workflow writes to. Previews are
 public before anyone has reviewed the PR.
 
+Whether a server can run on the owner's NAS is being tried out with `apps/server`, see
+`deploy/nas/README.md`. Where the backend will run is decided in ADR 0003.
+
 ## Actions budget
 
 GitHub Pro includes 3,000 minutes per month for private repositories, and each job
