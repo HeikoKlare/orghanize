@@ -8,12 +8,12 @@ here; the app and its tests show them.
 
 - **The next step stands out most.** What tells the user which pull request can move
   forward, such as the review states, is the most visible part after the title. What only
-  gives context, such as the repository, is small and grey.
-- **States are coloured badges with text.** The same kind of state looks the same
+  gives context is less prominent, such as the repository in a block, which is small and grey.
+- **Review states are coloured badges with text,** and so are similar states. The same kind of state looks the same
   everywhere. Red and yellow ask for work, green is good, blue points to a person, and grey
   is neutral. "Nothing there" is plain grey text or empty, not a badge.
-- **Values without a column heading have a small grey label.** Nobody should have to guess
-  what a number means.
+- **Values that do not explain themselves have a heading or a small grey label.** Nobody
+  should have to guess what a number means.
 - **Dotted underlines mean "more on hover or tap".** Hover alone never holds information,
   as phones have none.
 - **The layout follows the space, not the device.** The same information and controls are
