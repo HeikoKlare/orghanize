@@ -35,8 +35,8 @@
   min-width: 13rem;
 }
 
-/* On anything narrower than a usual desktop window each pull request becomes a block: title, repository, both ages, then the reviews. */
-@media (max-width: 1279px) {
+/* Without room for all columns each pull request becomes a block: title, repository, both ages, then the reviews. Depends on the space next to the side panel, not on the window. */
+@container main (max-width: 1151px) {
   .table,
   .table tbody {
     display: block;
