@@ -1,16 +1,9 @@
 .controls {
-  display: none;
-}
-
-/* Where the table has no column headings, see PullRequestTable.module.css. */
-@container main (max-width: 1151px) {
-  .controls {
-    display: flex;
-    align-items: center;
-    gap: var(--base-size-8);
-    padding-bottom: var(--base-size-8);
-    border-bottom: 1px solid var(--borderColor-muted);
-  }
+  display: flex;
+  align-items: center;
+  gap: var(--base-size-8);
+  padding-bottom: var(--base-size-8);
+  border-bottom: 1px solid var(--borderColor-muted);
 }
 
 .label {

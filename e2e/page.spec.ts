@@ -108,7 +108,10 @@ for (const width of [767, 768, 1024, 1280, 1407, 1408]) {
   });
 }
 
-test('each entry links to GitHub and shows the repository and the ages', async ({ page }) => {
+test('each entry links to GitHub and shows the repository and the ages', async ({
+  page,
+  hasTouch,
+}) => {
   await open(page);
 
   const row = pullRequestTable(page)
@@ -118,7 +121,7 @@ test('each entry links to GitHub and shows the repository and the ages', async (
     'href',
     'https://github.com/octo-org/tools/pull/7',
   );
-  await expect(await cellIn(row, 'Repository')).toHaveText('octo-org/tools');
+  await expect(await cellIn(row, 'Repository')).toHaveText(hasTouch ? 'octo-org/tools' : 'tools');
   await expect(await cellIn(row, 'Open since')).toHaveText('47 hours');
   await expect(await cellIn(row, 'Ready since')).toHaveText('3 hours');
 });
@@ -329,7 +332,7 @@ test('without a Copilot review there is no label without a value', async ({ page
 test('the list can be sorted with a tap or the keyboard', async ({ page, hasTouch }) => {
   await open(page);
   const field = page.getByRole('combobox', { name: 'Sort by' });
-  const heading = page.getByRole('button', { name: 'Repository' });
+  const heading = page.getByRole('button', { name: 'Repository', exact: true });
   const direction = page.getByRole('button', { name: /^Order: / });
   if (hasTouch) {
     await expect(heading).toBeHidden();
@@ -372,7 +375,7 @@ test('the selection of repositories survives a reload', async ({ page, hasTouch 
     }
     await expect(tools).not.toBeChecked();
     await expect(entries(page)).toHaveCount(3);
-    await expect(pullRequestTable(page)).not.toContainText('octo-org/tools');
+    await expect(pullRequestTable(page)).not.toContainText('Fix typo');
   }
 });
 
@@ -428,10 +431,10 @@ test('the side panel is a menu on a phone and always visible on a desktop', asyn
   const overview = pages(page).getByRole('link', { name: 'Overview' });
   if (!hasTouch) {
     await expect(menu).toBeHidden();
-    await page.setViewportSize({ width: 1440, height: 400 });
+    await page.setViewportSize({ width: 1440, height: 300 });
     await expect(pullRequestTable(page)).toBeVisible();
     await pullRequestTable(page).getByRole('row').last().scrollIntoViewIfNeeded();
-    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(50);
     await expect(overview).toBeInViewport({ ratio: 1 });
 
     // In a very low window the panel scrolls on its own.
@@ -492,7 +495,9 @@ test('the whole page can be used with the keyboard alone', async ({ page, hasTou
   const controls = [
     main.getByRole('link', { name: 'Refresh on GitHub' }),
     page.locator('summary'),
-    ...(hasTouch ? [page.getByRole('combobox'), page.getByRole('button', { name: /^Order/ })] : []),
+    ...(hasTouch
+      ? [page.getByRole('combobox'), page.getByRole('button', { name: /^Order/ })]
+      : [main.getByRole('button', { name: 'Full titles' })]),
     ...(await inTable.all()),
   ];
   for (const control of controls) {
@@ -533,7 +538,32 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
 }
 
+const fullTitlesSwitch = (page: Page) => page.getByRole('button', { name: 'Full titles' });
+const scrollArea = (page: Page) => page.getByRole('region', { name: /^Table of pull requests/ });
+
+/** Opens the page in a window that has room for the table. */
+async function openTable(page: Page, width = 1440, snapshot = testSnapshot) {
+  await page.setViewportSize({ width, height: 800 });
+  await open(page, snapshot);
+  await expect(entries(page)).toHaveCount(testSnapshot.pullRequests.length);
+  await expect(pullRequestTable(page)).toHaveCSS('display', 'table');
+}
+
+/** Its names are too long for the table to fit into the window. */
+const wideSnapshot = {
+  ...testSnapshot,
+  pullRequests: testSnapshot.pullRequests.map((pullRequest) => ({
+    ...pullRequest,
+    repository: `octo-org/${'long-name-'.repeat(8)}`,
+  })),
+};
+
 async function openDetails(button: Locator) {
+  // Before opening them, as scrolling closes them.
+  await button.scrollIntoViewIfNeeded();
+  await button
+    .page()
+    .evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done))));
   await button.click();
   await expect(button).toHaveAttribute('aria-expanded', 'true');
 }
@@ -542,6 +572,95 @@ const heights = async (page: Page) =>
   entries(page).evaluateAll((rows) =>
     rows.map((row) => Math.round(row.getBoundingClientRect().height)),
   );
+
+for (const width of [1408, 1440]) {
+  for (const full of [false, true]) {
+    test(`the table has one line per text at ${String(width)} pixels with ${full ? 'full' : 'short'} titles`, async ({
+      page,
+    }) => {
+      await openTable(page, width);
+      const fontSize = () =>
+        pullRequestTable(page).evaluate((table) =>
+          [...table.querySelectorAll('td, td *')].map((part) => getComputedStyle(part).fontSize),
+        );
+      const sizeBefore = await fontSize();
+      if (full) await fullTitlesSwitch(page).click();
+      expect(await fontSize()).toEqual(sizeBefore);
+
+      expect(new Set(await heights(page)).size).toBe(1);
+      expect((await heights(page))[0]).toBeLessThan(60);
+      const wrapped = await pullRequestTable(page).evaluate((table) =>
+        [...table.querySelectorAll('th, td, td *')].flatMap((part) => {
+          const range = document.createRange();
+          return [...part.childNodes].flatMap((node) => {
+            if (node.nodeType !== Node.TEXT_NODE || !node.textContent?.trim()) return [];
+            range.selectNodeContents(node);
+            return new Set([...range.getClientRects()].map(({ top }) => top)).size > 1
+              ? [node.textContent]
+              : [];
+          });
+        }),
+      );
+      expect(wrapped).toEqual([]);
+
+      const title = entries(page).filter({ hasText: '#1347' }).getByRole('link');
+      const isShortened = await title
+        .getByText('Explain in the documentation')
+        .evaluate((text) => text.scrollWidth > text.clientWidth && text.clientWidth > 0);
+      expect(isShortened).toBe(!full);
+      await expect(title).toHaveAccessibleName(/^Explain .* it is read #1347$/);
+      if (!full) await expect(title.getByText('#1347')).toBeInViewport({ ratio: 1 });
+      await expectNoSidewaysScrolling(page);
+    });
+  }
+}
+
+test('the title stays in place while the table scrolls sideways, unless it is complete', async ({
+  page,
+}) => {
+  await openTable(page, 1440, wideSnapshot);
+  const link = entries(page).first().getByRole('link');
+  const left = async () => (await link.boundingBox())?.x;
+  const scroll = (to: number) => scrollArea(page).evaluate((area, x) => (area.scrollLeft = x), to);
+
+  const start = await left();
+  await scroll(200);
+  expect(await left()).toBe(start);
+  await expectNoSidewaysScrolling(page);
+
+  await scroll(0);
+  await fullTitlesSwitch(page).click();
+  await scroll(200);
+  expect(await left()).toBe((start ?? 0) - 200);
+});
+
+for (const width of [1408, 1440]) {
+  test(`opened details are complete and move nothing at ${String(width)} pixels`, async ({
+    page,
+  }) => {
+    await openTable(page, width);
+    const before = await heights(page);
+    for (const [name, details] of [
+      [/^4\d\d days$/, /\d{4}, \d/],
+      [/^Changes requested/, 'areviewernamethatisexactly39letterslong, octocat, monalisa'],
+      [
+        /^a-repository/,
+        'an-organization-with-a-long-name/a-repository.with.an.even.longer.name-and-more',
+      ],
+      [/^Fork hello-world/, 'octocat/hello-world'],
+    ] as const) {
+      const button = entries(page).getByRole('button', { name }).first();
+      await openDetails(button);
+      const shown = page.locator('#__primerPortalRoot__').getByText(details);
+      await expect(shown).toBeInViewport({ ratio: 1 });
+      expect(await heights(page)).toEqual(before);
+      await expectNoSidewaysScrolling(page);
+      if (name.source.startsWith('^4')) await page.keyboard.press('Escape');
+      else await button.click();
+      await expect(shown).toBeHidden();
+    }
+  });
+}
 
 test('details that are opened at the bottom of the screen are visible', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 700 });
@@ -573,6 +692,33 @@ test('opened details in the list are complete and move nothing', async ({ page }
     await page.keyboard.press('Escape');
     await expect(shown).toBeHidden();
   }
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`the table is accessible in ${colorScheme} mode`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await openTable(page);
+    await expectAccessible(page);
+    await openDetails(entries(page).getByRole('button', { name: /^Changes requested/ }));
+    await expectAccessible(page);
+  });
+}
+
+test('opened details close when the table scrolls below them or the focus moves on', async ({
+  page,
+}) => {
+  await openTable(page, 1440, wideSnapshot);
+  const button = entries(page).getByRole('button', { name: '400 days' });
+  await button.press('Enter');
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  await expect(button).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+
+  await button.press('Enter');
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  await scrollArea(page).evaluate((area) => (area.scrollLeft = 100));
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('opened details stay at their text while the page scrolls', async ({ page }) => {

@@ -1,5 +1,5 @@
 import { AnchoredOverlay } from '@primer/react';
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import styles from './TextWithDetails.module.css';
 
 interface Props {
@@ -14,6 +14,7 @@ export function TextWithDetails({ details, children }: Props) {
   const close = () => {
     setExpanded(false);
   };
+  useCloseOnScroll(expanded, setExpanded);
 
   return (
     <>
@@ -47,4 +48,18 @@ export function TextWithDetails({ details, children }: Props) {
       </AnchoredOverlay>
     </>
   );
+}
+
+/** Floating details do not follow a part of the page that scrolls on its own. */
+function useCloseOnScroll(isOpen: boolean, setExpanded: (expanded: boolean) => void) {
+  useEffect(() => {
+    if (!isOpen) return;
+    const onScroll = ({ target }: Event) => {
+      if (target !== document) setExpanded(false);
+    };
+    document.addEventListener('scroll', onScroll, true);
+    return () => {
+      document.removeEventListener('scroll', onScroll, true);
+    };
+  }, [isOpen, setExpanded]);
 }

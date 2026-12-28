@@ -18,3 +18,12 @@ export function countPullRequestsByRepository(
     .map(([repository, count]) => ({ repository, pullRequests: count }))
     .sort((a, b) => a.repository.localeCompare(b.repository, 'en'));
 }
+
+/**
+ * The name without its owner. Names that start with a dot keep it, as many owners have a
+ * repository with the same one, such as `.github`.
+ */
+export function shortRepositoryName(repository: string): string {
+  const name = repository.slice(repository.indexOf('/') + 1);
+  return name.startsWith('.') ? repository : name;
+}

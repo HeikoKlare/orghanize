@@ -1,10 +1,10 @@
 import { snapshotSchema, type PullRequest } from '@orghanize/core';
-import { Banner, CounterLabel, Heading } from '@primer/react';
+import { Banner } from '@primer/react';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { Freshness } from './freshness/Freshness.tsx';
 import styles from './Overview.module.css';
-import { PullRequestTable } from './pull-requests/PullRequestTable.tsx';
+import { PullRequestList } from './pull-requests/PullRequestList.tsx';
 import { RepositoryFilter } from './repositories/RepositoryFilter.tsx';
 import { useDeselectedRepositories } from './repositories/use-deselected-repositories.ts';
 import { useNow } from './shared/use-now.ts';
@@ -64,19 +64,7 @@ function PullRequests({ pullRequests, now }: { pullRequests: PullRequest[]; now:
         deselected={deselected}
         onChange={setDeselected}
       />
-      <div className={styles.heading}>
-        <Heading as="h2" variant="medium">
-          Pull requests
-        </Heading>
-        <CounterLabel>{selected.length}</CounterLabel>
-      </div>
-      <div role="status">
-        {selected.length === 0 && <p className={styles.empty}>No repository selected</p>}
-      </div>
-      {/* Only hidden, so that it keeps the chosen order. */}
-      <div hidden={selected.length === 0}>
-        <PullRequestTable pullRequests={selected} now={now} />
-      </div>
+      <PullRequestList pullRequests={selected} now={now} />
     </>
   );
 }

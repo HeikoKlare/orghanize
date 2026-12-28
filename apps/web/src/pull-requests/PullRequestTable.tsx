@@ -8,14 +8,19 @@ import {
   useTable,
 } from '@tanstack/react-table';
 import { useMemo } from 'react';
+import type { Layout } from './layout.ts';
 import { PullRequestRow } from './PullRequestRow.tsx';
 import styles from './PullRequestTable.module.css';
 import { SortableHeading } from './SortableHeading.tsx';
+import { ScrollArea } from './ScrollArea.tsx';
 import { SortControls } from './SortControls.tsx';
 
 interface Props {
   pullRequests: PullRequest[];
   now: Date;
+  layout: Layout;
+  /** Whether a table shows titles completely instead of shortening them. */
+  fullTitles: boolean;
 }
 
 const features = tableFeatures({
@@ -61,9 +66,11 @@ const columns = column.columns([
   }),
 ]);
 
+const nameOf = (column: { columnDef: { header?: unknown } }) => String(column.columnDef.header);
+
 const initialState = { sorting: [{ id: 'readySince', desc: true }] };
 
-export function PullRequestTable({ pullRequests, now }: Props) {
+export function PullRequestTable({ pullRequests, now, layout, fullTitles }: Props) {
   // Pull requests that are equal in the sorted column stay in this order.
   const oldestFirst = useMemo(
     () => pullRequests.toSorted((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt)),
@@ -80,11 +87,18 @@ export function PullRequestTable({ pullRequests, now }: Props) {
   });
   const headers = table.getFlatHeaders();
   const sortedColumn = headers.find(({ column }) => column.getIsSorted())?.column;
+  const classNames = [
+    styles.table,
+    layout === 'blocks' ? styles.blocks : styles.compact,
+    layout !== 'blocks' && (fullTitles ? styles.fullTitles : styles.shortTitles),
+  ]
+    .filter(Boolean)
+    .join(' ');
   return (
     <>
-      {sortedColumn && (
+      {layout === 'blocks' && sortedColumn && (
         <SortControls
-          columns={headers.map(({ id, column }) => ({ id, name: String(column.columnDef.header) }))}
+          columns={headers.map(({ id, column }) => ({ id, name: nameOf(column) }))}
           sortedBy={sortedColumn.id}
           direction={sortedColumn.getIsSorted() || 'asc'}
           onColumnChange={(id) => table.getColumn(id)?.toggleSorting()}
@@ -93,26 +107,29 @@ export function PullRequestTable({ pullRequests, now }: Props) {
           }}
         />
       )}
-      <table className={styles.table} aria-label="Pull requests">
-        <thead>
-          <tr>
-            {headers.map((header) => (
-              <SortableHeading
-                key={header.id}
-                direction={header.column.getIsSorted()}
-                onSort={header.column.getToggleSortingHandler()}
-              >
-                <table.FlexRender header={header} />
-              </SortableHeading>
+      <ScrollArea isTable={layout !== 'blocks'}>
+        <table className={classNames} aria-label="Pull requests">
+          <thead>
+            <tr>
+              {headers.map((header) => (
+                <SortableHeading
+                  key={header.id}
+                  direction={header.column.getIsSorted()}
+                  onSort={header.column.getToggleSortingHandler()}
+                >
+                  {nameOf(header.column)}
+                </SortableHeading>
+              ))}
+            </tr>
+          </thead>
+          {/* The key closes opened details, which would not follow their text to the new layout. */}
+          <tbody key={layout}>
+            {table.getRowModel().rows.map(({ id, original }) => (
+              <PullRequestRow key={id} pullRequest={original} now={now} layout={layout} />
             ))}
-          </tr>
-        </thead>
-        <tbody>
-          {table.getRowModel().rows.map(({ id, original }) => (
-            <PullRequestRow key={id} pullRequest={original} now={now} />
-          ))}
-        </tbody>
-      </table>
+          </tbody>
+        </table>
+      </ScrollArea>
     </>
   );
 }
