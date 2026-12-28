@@ -3,10 +3,14 @@ import { summarizeCopilotReviews, summarizeHumanReviews, type PullRequest } from
 import { z } from 'zod';
 import { toCopilotReviews } from './reviews/copilot-reviews.ts';
 import { toHumanReviews } from './reviews/human-reviews.ts';
-import { reviewFragment, reviewSchema } from './reviews/review.ts';
+import type { GithubReview } from './reviews/review.ts';
+import { completeReviews, reviewPageFragment, reviewPageSchema } from './reviews/review-pages.ts';
 
 /** GitHub's search never hands out more results than this, however many pages are requested. */
 const searchLimit = 1000;
+
+const opinionStates: GithubReview['state'][] = ['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'];
+const commentStates: GithubReview['state'][] = ['COMMENTED'];
 
 const query = `
   query ($searchQuery: String!, $cursor: String) {
@@ -15,6 +19,7 @@ const query = `
       pageInfo { hasNextPage endCursor }
       nodes {
         ... on PullRequest {
+          id
           number
           title
           url
@@ -25,18 +30,14 @@ const query = `
           }
           headRefOid
           author { login }
-          opinions: reviews(states: [APPROVED, CHANGES_REQUESTED, DISMISSED], last: 100) {
-            nodes { ...review }
-          }
-          comments: reviews(states: COMMENTED, last: 100) {
-            nodes { ...review }
-          }
+          opinions: reviews(states: [${opinionStates.join(', ')}], last: 100) { ...reviewPage }
+          comments: reviews(states: [${commentStates.join(', ')}], last: 100) { ...reviewPage }
           repository { nameWithOwner visibility isFork }
         }
       }
     }
   }
-  ${reviewFragment}
+  ${reviewPageFragment}
 `;
 
 const responseSchema = z.object({
@@ -45,6 +46,7 @@ const responseSchema = z.object({
     pageInfo: z.object({ hasNextPage: z.boolean(), endCursor: z.string().nullable() }),
     nodes: z.array(
       z.object({
+        id: z.string(),
         number: z.number(),
         title: z.string(),
         url: z.string(),
@@ -53,8 +55,8 @@ const responseSchema = z.object({
         timelineItems: z.object({ nodes: z.array(z.object({ createdAt: z.string() })) }),
         headRefOid: z.string(),
         author: z.object({ login: z.string() }),
-        opinions: z.object({ nodes: z.array(reviewSchema) }),
-        comments: z.object({ nodes: z.array(reviewSchema) }),
+        opinions: reviewPageSchema,
+        comments: reviewPageSchema,
         repository: z.object({
           nameWithOwner: z.string(),
           visibility: z.string(),
@@ -67,7 +69,7 @@ const responseSchema = z.object({
 
 /**
  * Returns every open pull request of the user in public repositories, drafts included.
- * Fails rather than returning only a part of them.
+ * Fails rather than returning only a part of them or of their reviews.
  */
 export async function fetchOpenPullRequests(login: string, token: string): Promise<PullRequest[]> {
   const searchQuery = `is:pr is:open is:public author:${login} sort:created-asc`;
@@ -97,10 +99,13 @@ export async function fetchOpenPullRequests(login: string, token: string): Promi
     found = Math.max(found, issueCount);
     received += nodes.length;
     for (const node of nodes) {
-      const { number, title, url, createdAt, repository, isDraft, timelineItems } = node;
+      const { id, number, title, url, createdAt, repository, isDraft, timelineItems } = node;
       // The search already asks for public ones only. The result gets published, so check again.
       if (repository.visibility !== 'PUBLIC') continue;
-      const reviews = [...node.opinions.nodes, ...node.comments.nodes];
+      const reviews = [
+        ...(await completeReviews(node.opinions, id, opinionStates, authorizedGraphql)),
+        ...(await completeReviews(node.comments, id, commentStates, authorizedGraphql)),
+      ];
       const latestSwitchToReady = timelineItems.nodes[0]?.createdAt;
       pullRequests.push({
         number,

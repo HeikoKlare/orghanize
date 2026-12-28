@@ -17,8 +17,16 @@ afterAll(() => {
   server.close();
 });
 
+/** All reviews on a single page. */
+const reviewPage = (nodes: object[]) => ({
+  totalCount: nodes.length,
+  pageInfo: { hasPreviousPage: false, startCursor: null },
+  nodes,
+});
+
 function node(number: number, visibility = 'PUBLIC') {
   return {
+    id: `PR_${String(number)}`,
     number,
     title: `Change ${String(number)}`,
     url: `https://github.com/octo-org/tools/pull/${String(number)}`,
@@ -27,8 +35,8 @@ function node(number: number, visibility = 'PUBLIC') {
     timelineItems: { nodes: [] as { createdAt: string }[] },
     headRefOid: 'head',
     author: { login: 'octocat' },
-    opinions: { nodes: [] as object[] },
-    comments: { nodes: [] as object[] },
+    opinions: reviewPage([]),
+    comments: reviewPage([]),
     repository: { nameWithOwner: 'octo-org/tools', visibility, isFork: false },
   };
 }
@@ -93,7 +101,7 @@ const review = (login: string, state: string, type = 'User', oid = 'head') => ({
 });
 
 async function fetchHumanReview(opinions: object[], comments: object[] = []) {
-  respondWith([[{ ...node(7), opinions: { nodes: opinions }, comments: { nodes: comments } }]]);
+  respondWith([[{ ...node(7), opinions: reviewPage(opinions), comments: reviewPage(comments) }]]);
   const [pullRequest] = await fetchOpenPullRequests('octocat', 'test-token');
   return pullRequest?.humanReview;
 }
@@ -143,7 +151,7 @@ const copilotReview = (body: string, day: number, change = {}) => ({
 });
 
 async function fetchCopilotReview(comments: object[], opinions: object[] = []) {
-  respondWith([[{ ...node(7), opinions: { nodes: opinions }, comments: { nodes: comments } }]]);
+  respondWith([[{ ...node(7), opinions: reviewPage(opinions), comments: reviewPage(comments) }]]);
   const [pullRequest] = await fetchOpenPullRequests('octocat', 'test-token');
   return pullRequest?.copilotReview;
 }
@@ -189,7 +197,7 @@ test('asks for comments separately, so that many of them cannot hide an approval
   expect(query).toContain(
     'opinions: reviews(states: [APPROVED, CHANGES_REQUESTED, DISMISSED], last: 100)',
   );
-  expect(query).toContain('comments: reviews(states: COMMENTED, last: 100)');
+  expect(query).toContain('comments: reviews(states: [COMMENTED], last: 100)');
 });
 
 const switchedToReady = { nodes: [{ createdAt: '2026-12-05T12:00:00Z' }] };
