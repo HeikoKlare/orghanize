@@ -19,19 +19,12 @@ export function PullRequestRow({ pullRequest, now, layout }: Props) {
   const { url, title, number, repository, createdAt, readySince } = pullRequest;
   const { repositoryIsFork, humanReview, copilotReview } = pullRequest;
 
-  // Details in a table must not make its row taller.
-  const floating = layout !== 'blocks';
-  const shortName = floating ? shortRepositoryName(repository) : repository;
+  const isTable = layout !== 'blocks';
+  const shortName = isTable ? shortRepositoryName(repository) : repository;
   const name = <RepositoryName name={shortName} isFork={repositoryIsFork} />;
   const repositoryCell = (
     <td className={styles.repository}>
-      {shortName === repository ? (
-        name
-      ) : (
-        <Expandable details={repository} floating>
-          {name}
-        </Expandable>
-      )}
+      {shortName === repository ? name : <Expandable details={repository}>{name}</Expandable>}
     </td>
   );
   return (
@@ -39,7 +32,7 @@ export function PullRequestRow({ pullRequest, now, layout }: Props) {
       <td className={styles.title}>
         <Link href={url} className={styles.link ?? ''}>
           {/* Not on the link, as screen readers would read the title twice. */}
-          <span className={styles.text} title={floating ? title : undefined}>
+          <span className={styles.text} title={isTable ? title : undefined}>
             {title}
           </span>{' '}
           <span className={styles.number}>#{number}</span>
@@ -53,13 +46,13 @@ export function PullRequestRow({ pullRequest, now, layout }: Props) {
       </td>
       {layout !== 'narrow-table' && repositoryCell}
       <td className={styles.age} data-label="Open">
-        <Age since={new Date(createdAt)} now={now} floating={floating} />
+        <Age since={new Date(createdAt)} now={now} />
       </td>
       <td className={styles.age} data-label="Ready">
-        {readySince ? <Age since={new Date(readySince)} now={now} floating={floating} /> : 'Draft'}
+        {readySince ? <Age since={new Date(readySince)} now={now} /> : 'Draft'}
       </td>
       <td className={styles.review} data-label="Human review">
-        <HumanReviewState review={humanReview} floating={floating} />
+        <HumanReviewState review={humanReview} />
       </td>
       <td className={styles.review} data-label="Copilot review">
         {copilotReview && <CopilotReviewState review={copilotReview} />}

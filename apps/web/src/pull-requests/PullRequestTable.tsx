@@ -153,7 +153,7 @@ export function PullRequestTable({ pullRequests, now, layout, fullTitles }: Prop
               ))}
             </tr>
           </thead>
-          {/* The key closes opened details, which look different in each layout. */}
+          {/* The key closes opened details, which would not follow their text to the new layout. */}
           <tbody key={layout}>
             {table.getRowModel().rows.map(({ id, original }) => (
               <PullRequestRow key={id} pullRequest={original} now={now} layout={layout} />
