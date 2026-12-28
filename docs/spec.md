@@ -11,20 +11,18 @@ github.com and later on GitHub Enterprise, using both a phone and a desktop.
 
 ## Side panel
 
-Entries: Overview, Notifications, Configuration. On a phone the panel collapses into
-a menu.
+Entries: Overview, Notifications, Configuration. All of them can be reached on a phone as
+well as on a desktop.
 
 ## Overview: repository table
 
-Sits above the PR table as a filter, so that the PRs stay the main content. It is closed
-at first and then only shows how many repositories are selected. Opened, it lists every
-repository with at least one listed PR, with the number of PRs. All repositories are
-selected by default. Deselecting one hides its PRs. "Select all" and "Select none" are
-available. The selection survives a page reload in the same browser.
+A filter that lists every repository with at least one listed PR, with the number of PRs.
+It takes little space until it is needed, so that the PRs stay the main content, but always
+shows whether PRs are hidden. All repositories are selected by default, also those that
+appear later. Deselecting one hides its PRs. All can be selected or deselected at once. The
+selection survives a page reload in the same browser.
 
 ## Overview: PR table
-
-Has a heading with the number of PRs shown.
 
 Contains every open PR authored by a configured user in the included repositories,
 drafts included.
@@ -43,8 +41,8 @@ Ages under 48 hours are shown in hours, others in days. The two-day waiting rule
 common in open source therefore stays readable to the hour.
 
 The page shows when its data was collected, and warns when that is more than 24
-hours ago. Until a backend loads the data live, a link next to that time leads to the
-GitHub workflow where people with access to the repository can refresh the list.
+hours ago. Until a backend loads the data live, a link leads to the GitHub
+workflow where people with access to the repository can refresh the list.
 
 **Ready since.** The time of the latest "ready for review" event. If there is none
 and the PR is not a draft, the creation time.
