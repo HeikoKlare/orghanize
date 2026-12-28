@@ -6,5 +6,12 @@
     "allowJs": true,
     "checkJs": true
   },
-  "include": ["*.config.ts", "*.config.js", "*.config.test.ts", "e2e", "apps/*/*.config.ts"]
+  "include": [
+    "*.config.ts",
+    "*.config.js",
+    "*.config.test.ts",
+    "e2e",
+    "apps/*/*.config.ts",
+    "packages/*.config.ts"
+  ]
 }

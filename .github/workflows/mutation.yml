@@ -1,0 +1,30 @@
+name: mutation
+
+# Checks the unit tests: injects bugs into the packages and fails if too few are noticed.
+# The step "Mutation tests" lists the score of each file and the bugs that no test noticed.
+on:
+  schedule:
+    - cron: '41 4 * * 1'
+  workflow_dispatch:
+  pull_request: # only to test changes to the mutation tests themselves
+    paths: ['.github/workflows/mutation.yml', 'stryker.config.js', 'packages/vitest.config.ts']
+
+permissions: {}
+
+jobs:
+  mutation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Mutation tests
+        run: npm run check:mutation

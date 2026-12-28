@@ -10,6 +10,7 @@ npx playwright install chromium   # once, unless a browser is already installed
 npm run dev                       # start the app
 npm run check                     # format, lint, types, tests; CI also runs security scans
 npm run check:container           # tests the server's image, needs Docker
+npm run check:mutation            # tests the unit tests of the packages; changes files meanwhile
 npm run format                    # fix formatting
 ```
 
