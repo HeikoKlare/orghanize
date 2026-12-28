@@ -6,6 +6,7 @@ apply to people and agents alike. Read what your task needs:
 | When you | Read |
 |---|---|
 | plan, build or judge behaviour | `docs/spec.md` |
+| design or change anything visible | `docs/design.md` |
 | write code or tests, or touch data, screenshots, dependencies, security or hosting | `docs/architecture.md` |
 | change anything in the repository, or work on issues, PRs or reviews | `docs/process.md` |
 | set up the project or run checks | `CONTRIBUTING.md` |

@@ -24,6 +24,7 @@ choose "Run workflow" on `main`.
 ## Where to find what
 
 - [Product spec](docs/spec.md): what the app does
+- [Design agreements](docs/design.md): choices about look and use that apply across pages
 - [Architecture](docs/architecture.md): how it is built, including security and hosting
 - [Decisions](docs/adr/): why it is built that way
 - [Process](docs/process.md): issues, branches, pull requests, reviews and approval
