@@ -98,3 +98,15 @@ test.each(['{', '"yes"', '1'])('shortens titles if %s is stored', async (value) 
   await findRows();
   expect(fullTitles().getAttribute('aria-pressed')).toBe('false');
 });
+
+test('closes details when the space changes', async () => {
+  setSpace(1151);
+  render(<App />);
+  const [row] = await findRows();
+  if (!row) throw new Error('No row');
+  for (const button of within(row).getAllByRole('button')) fireEvent.click(button);
+  expect(screen.getAllByRole('button', { expanded: true }).length).toBeGreaterThan(1);
+
+  setSpace(1152);
+  expect(screen.queryAllByRole('button', { expanded: true })).toEqual([]);
+});
