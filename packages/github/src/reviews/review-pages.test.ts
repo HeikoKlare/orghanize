@@ -63,12 +63,12 @@ function simulate(
   pullRequests: { reviews: Review[]; visibility?: string }[],
   change: (page: Page) => object = (page) => page,
 ) {
-  const furtherRequests: GraphqlRequest['variables'][] = [];
+  const furtherRequests: GraphqlRequest[] = [];
   server.use(
     http.post<never, GraphqlRequest>(endpoint, async ({ request }) => {
-      const { variables } = await request.json();
+      const { query, variables } = await request.json();
       if (variables.id !== undefined) {
-        furtherRequests.push(variables);
+        furtherRequests.push({ query, variables });
         const { reviews } = pullRequests[Number(variables.id)] ?? { reviews: [] };
         const page = pageOf(reviews, variables.states ?? [], variables.before);
         return HttpResponse.json({ data: { node: { reviews: change(page) } } });
@@ -139,7 +139,20 @@ test('asks for older reviews only where there are some', async () => {
 
   await collect();
 
-  expect(furtherRequests).toEqual([{ id: '1', states: ['COMMENTED'], before: '1' }]);
+  expect(furtherRequests.map(({ variables }) => variables)).toEqual([
+    { id: '1', states: ['COMMENTED'], before: '1' },
+  ]);
+});
+
+test('the query for older reviews uses the cursor and asks how to continue', async () => {
+  const furtherRequests = simulate([{ reviews: replies(101) }]);
+
+  await collect();
+
+  const query = furtherRequests[0]?.query;
+  expect(query).toContain('node(id: $id)');
+  expect(query).toContain('reviews(states: $states, last: 100, before: $before)');
+  expect(query).toMatch(/\btotalCount\s+pageInfo \{ hasPreviousPage startCursor \}/);
 });
 
 test('does not ask for reviews in repositories that are not public', async () => {
