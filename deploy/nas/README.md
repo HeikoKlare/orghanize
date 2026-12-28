@@ -3,13 +3,16 @@
 A trial (#43) with invented data, written for a Synology DS923+ with DSM 7. The decision
 about hosting is still open (ADR 0003).
 
-| Installation | Changes with | On the NAS | Address in the VPN |
-|---|---|---|---|
-| Staging | every merge to `main` | port 8081, folder `staging` | `https://<nas>.<tailnet>.ts.net:8443` |
-| Production | every release on GitHub | port 8080, folder `production` | `https://<nas>.<tailnet>.ts.net` |
+| Installation | Changes with | Data | At home | Through the VPN |
+|---|---|---|---|---|
+| Staging | every merge to `main` | folder `staging` | `http://<IP of the NAS>:8081` | `https://<nas>.<tailnet>.ts.net:8443` |
+| Production | every release on GitHub | folder `production` | `http://<IP of the NAS>:8080` | `https://<nas>.<tailnet>.ts.net` |
 
-The NAS asks for new versions every five minutes. GitHub never connects to the NAS, and
-the ports can only be reached from the NAS itself and through the VPN.
+The NAS asks for new versions every five minutes. GitHub never connects to the NAS.
+
+There is no login: everyone in the home network can open the pages. That is fine for the
+counter, but not for real data. Never forward the ports in the router, as this would open the
+pages to the internet.
 
 ## One-time setup
 
@@ -43,6 +46,9 @@ Needs a computer, except for step 5.
    ```
 
    Until there is a first release, it reports an error for production. That is expected.
+5. Open the address of staging at home. Type `http://`, as browsers may switch to `https://`.
+   If only one browser fails on a Mac, check **System Settings > Privacy & Security > Local
+   Network**.
 
 ### 3. Updates and backups
 

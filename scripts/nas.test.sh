@@ -55,6 +55,13 @@ request 18081 /count -d '' >/dev/null
 publish one production v0.0.1
 must update
 expect "a release starts production with its own data" 18080 one 0
+
+address=$(hostname -I | cut -d ' ' -f 1)
+for port in 18081 18080; do
+  curl -sSf --noproxy '*' "http://$address:$port" >/dev/null || { echo "FAIL  port $port is open to the home network"; exit 1; }
+done
+echo "ok    both can be reached from the home network"
+
 request 18080 /count -d '' >/dev/null
 
 publish two staging
