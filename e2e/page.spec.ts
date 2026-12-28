@@ -53,15 +53,14 @@ async function cellIn(row: Locator, heading: string) {
 async function expectAccessible(page: Page) {
   // Text that is still fading in has less contrast than in the end. Animations of hidden
   // elements may never finish.
-  await page.evaluate(() =>
-    Promise.all(
-      document
-        .getAnimations()
-        .filter(
-          ({ effect }) => effect instanceof KeyframeEffect && effect.target?.checkVisibility(),
-        )
-        .map((animation) => animation.finished),
-    ),
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        ({ playState, effect }) =>
+          playState !== 'running' ||
+          !(effect instanceof KeyframeEffect && effect.target?.checkVisibility()),
+      ),
   );
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 }
@@ -552,6 +551,16 @@ async function openTable(page: Page, width: number) {
   await expect(pullRequestTable(page)).toHaveCSS('display', 'table');
 }
 
+async function openDetails(button: Locator) {
+  // Before opening them, as scrolling closes them.
+  await button.scrollIntoViewIfNeeded();
+  await button
+    .page()
+    .evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done))));
+  await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+}
+
 const heights = async (page: Page) =>
   entries(page).evaluateAll((rows) =>
     rows.map((row) => Math.round(row.getBoundingClientRect().height)),
@@ -686,17 +695,11 @@ for (const width of [360, 1440]) {
       [/^Fork hello-world/, 'octocat/hello-world'],
     ] as const) {
       const button = entries(page).getByRole('button', { name }).first();
-      // Before opening them, as scrolling closes them.
-      await button.scrollIntoViewIfNeeded();
-      await page.evaluate(
-        () => new Promise((done) => requestAnimationFrame(() => setTimeout(done))),
-      );
-      await button.click();
+      await openDetails(button);
       const shown = page.locator('#__primerPortalRoot__').getByText(details);
       await expect(shown).toBeInViewport({ ratio: 1 });
       expect(await heights(page)).toEqual(before);
       await expectNoSidewaysScrolling(page);
-      await expect(button).toHaveAttribute('aria-expanded', 'true');
       if (name.source.startsWith('^4')) await page.keyboard.press('Escape');
       else await button.click();
       await expect(shown).toBeHidden();
@@ -709,9 +712,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
     await openTable(page, page.viewportSize()?.width ?? 0);
     await expectAccessible(page);
-    await entries(page)
-      .getByRole('button', { name: /^Changes requested/ })
-      .click();
+    await openDetails(entries(page).getByRole('button', { name: /^Changes requested/ }));
     await expectAccessible(page);
   });
 }
