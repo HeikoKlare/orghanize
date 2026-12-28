@@ -50,6 +50,25 @@ async function cellIn(row: Locator, heading: string) {
   return row.getByRole('cell').nth(index);
 }
 
+/** Leaves out hidden elements, as their animations may never finish. */
+async function waitForAnimations(page: Page) {
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        ({ playState, effect }) =>
+          playState !== 'running' ||
+          !(effect instanceof KeyframeEffect && effect.target?.checkVisibility()),
+      ),
+  );
+}
+
+async function expectAccessible(page: Page) {
+  // Text that is still fading in has less contrast than in the end.
+  await waitForAnimations(page);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+}
+
 async function expectNoSidewaysScrolling(page: Page) {
   const { scrollWidth, clientWidth } = await page.evaluate(() => {
     const { scrollWidth, clientWidth } = document.documentElement;
@@ -67,10 +86,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(entries(page)).toHaveCount(testSnapshot.pullRequests.length);
     await openFilter(page);
     for (const button of await pullRequestTable(page).getByRole('cell').getByRole('button').all()) {
+      // Closes the previous details, which may cover the button.
+      await page.keyboard.press('Escape');
       await button.click();
+      await expectNoSidewaysScrolling(page);
     }
-    await expectNoSidewaysScrolling(page);
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await expectAccessible(page);
   });
 }
 
@@ -120,7 +141,7 @@ test('the exact date can be opened with a tap or the keyboard', async ({ page, h
   const age = cell.getByRole('button');
   if (hasTouch) await age.tap();
   else await age.press('Enter');
-  await expect(cell.getByText('Mar 5, 2026')).toBeVisible();
+  await expect(page.getByText('Mar 5, 2026')).toBeVisible();
 });
 
 test('the reviewers can be opened with a tap or the keyboard', async ({ page, hasTouch }) => {
@@ -131,7 +152,7 @@ test('the reviewers can be opened with a tap or the keyboard', async ({ page, ha
   const state = cell.getByRole('button', { name: 'Changes requested outdated' });
   if (hasTouch) await state.tap();
   else await state.press('Enter');
-  await expect(cell.getByText('octocat, monalisa')).toBeVisible();
+  await expect(page.getByText('octocat, monalisa')).toBeVisible();
 });
 
 test('ages and reviews are labelled where the column headings are not above them', async ({
@@ -365,7 +386,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(page.getByText('No repository selected')).toBeVisible();
     await expect(pullRequestTable(page)).toBeHidden();
     await expectNoSidewaysScrolling(page);
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await expectAccessible(page);
   });
 }
 
@@ -374,7 +395,7 @@ test('the page says so if there is no open pull request', async ({ page }) => {
 
   await expect(page.getByText('No open pull requests')).toBeVisible();
   await expectNoSidewaysScrolling(page);
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await expectAccessible(page);
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {
@@ -385,7 +406,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(page.getByText('This data is more than 24 hours old')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Refresh on GitHub' })).toBeVisible();
     await expectNoSidewaysScrolling(page);
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await expectAccessible(page);
   });
 }
 
@@ -508,6 +529,78 @@ for (const colorScheme of ['light', 'dark'] as const) {
         .evaluate((element) => getComputedStyle(element).color);
     expect(await textColor('Notifications')).toBe(await textColor('Configuration'));
     expect(await textColor('Notifications')).not.toBe(await textColor('Overview'));
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await expectAccessible(page);
   });
 }
+
+async function openDetails(button: Locator) {
+  await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+}
+
+const heights = async (page: Page) =>
+  entries(page).evaluateAll((rows) =>
+    rows.map((row) => Math.round(row.getBoundingClientRect().height)),
+  );
+
+test('details that are opened at the bottom of the screen are visible', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 700 });
+  await open(page);
+  const button = entries(page).getByRole('button', { name: '400 days' });
+  await button.evaluate((element) => {
+    element.scrollIntoView({ block: 'end' });
+  });
+  await openDetails(button);
+  const shown = page.locator('#__primerPortalRoot__').getByText(/\d{4}, \d/);
+  await expect(shown).toBeInViewport({ ratio: 1 });
+});
+
+test('opened details in the list are complete and move nothing', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await open(page);
+  await expect(entries(page)).toHaveCount(testSnapshot.pullRequests.length);
+  const before = await heights(page);
+  for (const [name, details] of [
+    [/^4\d\d days$/, /\d{4}, \d/],
+    [/^Changes requested/, 'areviewernamethatisexactly39letterslong, octocat, monalisa'],
+  ] as const) {
+    await openDetails(entries(page).getByRole('button', { name }).first());
+    const shown = page.locator('#__primerPortalRoot__').getByText(details);
+    await expect(shown).toBeInViewport({ ratio: 1 });
+    expect(await heights(page)).toEqual(before);
+    await expectNoSidewaysScrolling(page);
+    // They may cover the next button.
+    await page.keyboard.press('Escape');
+    await expect(shown).toBeHidden();
+  }
+});
+
+test('opened details stay at their text while the page scrolls', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 700 });
+  await open(page);
+  // In the middle of the screen, as details change sides where they would not fit.
+  const button = entries(page).getByRole('button', { name: /days$/ }).first();
+  await openDetails(button);
+  const shown = page.locator('#__primerPortalRoot__').getByText(/\d{4}, \d/);
+  const distance = async () =>
+    Math.round(((await shown.boundingBox())?.y ?? 0) - ((await button.boundingBox())?.y ?? 0));
+  await waitForAnimations(page);
+  const before = await distance();
+
+  await page.evaluate(() => {
+    window.scrollBy(0, 100);
+  });
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(50);
+  await expect.poll(distance).toBe(before);
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('opened details close when the focus moves on', async ({ page }) => {
+  await open(page);
+  const button = entries(page).getByRole('button', { name: '400 days' });
+  await button.press('Enter');
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  await expect(button).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+});
