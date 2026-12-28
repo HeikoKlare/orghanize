@@ -15,8 +15,14 @@ describes lasting behaviour, issues describe scope, order and acceptance criteri
 build what an issue covers, even if the spec describes more.
 
 An epic starts by detailing its section of the spec with the owner. Its stories are
-written after the owner has approved that section. A PR that changes behaviour beyond
-the spec updates the spec in the same PR. Acceptance criteria live on as tests.
+written after the owner has approved that section. Acceptance criteria live on as tests.
+
+The spec says what the app promises and why, not how it looks. For each sentence, ask: if
+someone changed this without asking the owner, would it be wrong, or just a different
+design? Only the first belongs in the spec: rules that cannot be seen in the app, promises
+such as "colour is never the only signal", and scope. Layout, controls and wording without
+special meaning stay in the acceptance criteria and tests. A PR that changes a promise, or
+makes a new one, updates the spec in the same PR.
 
 There is no project board: labels and milestones hold the state, and a board would be a
 second copy to maintain.
