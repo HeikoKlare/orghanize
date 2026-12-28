@@ -36,6 +36,9 @@ stores what the user enters.
 One build serves everywhere. A server says in the data whether it is staging or production.
 Data without that comes from a preview.
 
+Until the server loads the data live (#15), its image contains the list that the collector
+wrote before the build, so the list is as old as the last merge or release.
+
 ## Stack
 
 | Area | Choice |
@@ -47,23 +50,22 @@ Data without that comes from a preview.
 | Validation | Zod, for the snapshot and all stored data |
 | GitHub access | Octokit with GraphQL; works for Enterprise via its base URL |
 | Loading data | TanStack Query |
-| Later: backend | Hono on Node, SQLite, one container |
+| Backend | Hono on Node, SQLite, one container |
 | Runtime | Current Node LTS, npm |
 
 ## Modules
 
 One repository with npm workspaces, so that parts can be deployed separately. An arrow
-means "may import"; dashed parts come later.
+means "may import"; the dashed arrow comes later.
 
 ```mermaid
 flowchart TD
   collector["apps/collector"] --> github["packages/github"]
   collector --> core["packages/core"]
   server["apps/server"] -.-> github
-  server -.-> core
+  server --> core
   web["apps/web"] --> core
   github --> core
-  style server stroke-dasharray: 5 5
 ```
 
 | Module | Task | Main libraries |
@@ -72,7 +74,7 @@ flowchart TD
 | `packages/github` | GitHub queries and mapping to the data model. Lets only public data through | Octokit, Zod |
 | `apps/collector` | Command-line entry point used by the Action. Writes `snapshot.json` | |
 | `apps/web` | User interface. Reads `snapshot.json` over HTTP and checks it against the contract | React, Primer, TanStack, Zod |
-| `apps/server` | Later: backend that loads PRs live and stores reminders and tokens. Replaces the collector, except perhaps for the preview | Hono, SQLite |
+| `apps/server` | Backend. Serves the web app and its data. Later it loads PRs live and stores reminders and tokens, and replaces the collector, except perhaps for the preview | Hono, SQLite |
 
 `e2e/` holds the browser tests of the built site.
 
@@ -114,8 +116,9 @@ to adapt it. Show anything that does not match as unknown, and list the format h
 Tests find elements as a user does, by heading, label or text, not by position. Only a
 test about the order itself uses positions. Moving a column must not break other tests.
 
-Testcontainers is not used in the MVP: there is no service to start. With a backend,
-it runs the real container against a fake GitHub server.
+Testcontainers runs the server's real image with invented pull requests, also in a browser.
+The `image` workflow publishes exactly the image that passed. Once the server loads data
+itself, it runs against a fake GitHub server.
 
 ## Security
 
@@ -131,6 +134,9 @@ GitHub Pro, so open-source tools take their place.
 | Vulnerable dependencies | Dependabot, `npm audit` on every PR |
 | Manipulated Actions | Actions pinned to commit hashes, minimal permissions per job |
 | Script injection through PR titles | React escaping, no raw HTML (lint rule), strict content security policy |
+| Foreign websites changing data on the server | Changes need an `Origin` header with the address of the server itself |
+| Foreign websites reading the server's data by pointing their name to it (DNS rebinding) | Only IP addresses and the names in `HOST_NAMES` are accepted as `Host` |
+| Private data in the image | It contains the same files as the public page, plus the server's code |
 | Runtime weaknesses | OWASP ZAP baseline scan of the built site, weekly |
 
 **The Pages site is public** even though the repository is private. Never publish
@@ -152,9 +158,10 @@ PRs by Dependabot get none, as they may not publish.
 Pages serves the branch `gh-pages`, which only the `site` workflow writes to. Previews are
 public before anyone has reviewed the PR.
 
-The backend will run on a dedicated server in a private network (ADR 0003), as staging and
+The backend runs on a dedicated server in a private network (ADR 0003), as staging and
 production with separate data. The server fetches new versions itself. `deploy/` holds the
-setup for the machine in use. `apps/server` is still the trial with a counter.
+setup for the machine in use. Until there are reminders, a counter under `/count` tests that
+stored data survives updates.
 
 ## Actions budget
 
@@ -164,5 +171,6 @@ and three of GitHub's own Pages deployment, if GitHub bills those. Every hour du
 day would need up to 2,400 minutes per month. The MVP therefore collects every 12 hours, at
 05:17 and 17:17 UTC, which needs up to 300, plus on every release and on demand.
 Checks, security scans and the preview take about five more minutes per push to a PR.
+Building, testing and publishing the image takes about five minutes per merge or release.
 The weekly mutation tests take about three minutes, so up to 15 per month. Set
 a spending limit so that exceeding the budget stops jobs instead of costing money.
