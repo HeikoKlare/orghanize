@@ -20,7 +20,7 @@ As a [role], I want [capability], so that [benefit].
 
 ## Specification
 
-<!-- Links to the sections of docs/spec.md that hold the details. -->
+<!-- Links to the sections of docs/spec.md that hold the rules behind the story. -->
 
 ## Notes
 

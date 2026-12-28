@@ -17,12 +17,12 @@ build what an issue covers, even if the spec describes more.
 An epic starts by detailing its section of the spec with the owner. Its stories are
 written after the owner has approved that section. Acceptance criteria live on as tests.
 
-The spec says what the app promises and why, not how it looks. For each sentence, ask: if
-someone changed this without asking the owner, would it be wrong, or just a different
-design? Only the first belongs in the spec: rules that cannot be seen in the app, promises
-such as "colour is never the only signal", and scope. Layout, controls and wording without
-special meaning stay in the acceptance criteria and tests. A PR that changes a promise, or
-makes a new one, updates the spec in the same PR.
+The spec says what the app promises and why, not how it looks. For each sentence, ask:
+would a change break a promise, or just be a different design? Only the first belongs in the
+spec: rules that are not obvious from the app, promises such as "colour is never the only
+signal", and scope. Layout, controls and wording without special meaning stay in the
+acceptance criteria and tests. The owner still decides about them, see below. A PR that
+changes a promise, or makes a new one, updates the spec in the same PR.
 
 There is no project board: labels and milestones hold the state, and a board would be a
 second copy to maintain.
@@ -46,7 +46,7 @@ It uses `.github/ISSUE_TEMPLATE/story.md`.
 - **As thin as possible.** The first story of an epic is the smallest version that works
   from end to end. Further stories extend it and depend on each other as little as possible.
 - **Acceptance criteria are observable** and understandable without opening the spec.
-- **The spec is linked** for the details.
+- **The spec is linked** for the rules behind the story.
 - **Technical details** go into the notes, not into the criteria.
 
 Work without a direct effect for the user, such as setup or tooling, is the exception. It
