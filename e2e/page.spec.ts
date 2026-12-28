@@ -872,3 +872,13 @@ test('opened details stay at their text while the page scrolls', async ({ page }
   await expect.poll(distance).toBe(before);
   await expect(button).toHaveAttribute('aria-expanded', 'true');
 });
+
+test('opened details close when the focus moves on', async ({ page }) => {
+  await open(page);
+  const button = entries(page).getByRole('button', { name: '400 days' });
+  await button.press('Enter');
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  await expect(button).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+});
