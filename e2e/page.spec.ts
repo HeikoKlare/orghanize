@@ -546,7 +546,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
 const chooseTable = (page: Page) =>
   page.getByRole('button', { name: 'Table', exact: true }).click();
-const titleSwitch = (page: Page) => page.getByRole('button', { name: 'Full titles' });
+const fullTitlesSwitch = (page: Page) => page.getByRole('button', { name: 'Full titles' });
 const scrollArea = (page: Page) => page.getByRole('region', { name: /^Table of pull requests/ });
 
 /** Opens the table on every kind of screen. */
@@ -584,7 +584,7 @@ for (const width of [360, 768, 1440]) {
           [...table.querySelectorAll('td, td *')].map((part) => getComputedStyle(part).fontSize),
         );
       const sizeBefore = await fontSize();
-      if (full) await titleSwitch(page).click();
+      if (full) await fullTitlesSwitch(page).click();
       expect(await fontSize()).toEqual(sizeBefore);
 
       expect(new Set(await heights(page)).size).toBe(1);
@@ -653,7 +653,7 @@ test('the title stays in place while the table scrolls sideways, unless it is co
   );
 
   await scroll(0);
-  await titleSwitch(page).click();
+  await fullTitlesSwitch(page).click();
   await scroll(200);
   expect(await left()).toBe((start ?? 0) - 200);
 });
@@ -668,7 +668,7 @@ test('the table and its switches work with the keyboard alone and remember the c
   await expect(table).toHaveAttribute('aria-pressed', 'true');
   await expect(table).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(titleSwitch(page)).toBeFocused();
+  await expect(fullTitlesSwitch(page)).toBeFocused();
 
   await page.keyboard.press('Tab');
   await expect(scrollArea(page)).toBeFocused();
@@ -685,10 +685,10 @@ test('the table and its switches work with the keyboard alone and remember the c
   const focused = await review.boundingBox();
   expect(focused?.x).toBeGreaterThanOrEqual((title?.x ?? 0) + (title?.width ?? 0));
 
-  await titleSwitch(page).press('Space');
+  await fullTitlesSwitch(page).press('Space');
   await page.reload();
   await expect(table).toHaveAttribute('aria-pressed', 'true');
-  await expect(titleSwitch(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect(fullTitlesSwitch(page)).toHaveAttribute('aria-pressed', 'true');
 });
 
 for (const width of [360, 1440]) {
@@ -831,13 +831,13 @@ test('the switches are next to the heading on the right, or above the table', as
   await openTable(page, 360);
   expect((await box(views)).right).toBe(360 - 16);
   expect(Math.abs((await box(views)).middle - (await box(heading)).middle)).toBeLessThan(5);
-  expect((await box(titleSwitch(page))).top).toBeGreaterThan((await box(views)).middle);
+  expect((await box(fullTitlesSwitch(page))).top).toBeGreaterThan((await box(views)).middle);
 
   await page.setViewportSize({ width: 1440, height: 800 });
   await expect(views).toBeHidden();
-  expect((await box(titleSwitch(page))).right).toBeGreaterThan(1400);
+  expect((await box(fullTitlesSwitch(page))).right).toBeGreaterThan(1400);
   expect(
-    Math.abs((await box(titleSwitch(page))).middle - (await box(heading)).middle),
+    Math.abs((await box(fullTitlesSwitch(page))).middle - (await box(heading)).middle),
   ).toBeLessThan(5);
 });
 

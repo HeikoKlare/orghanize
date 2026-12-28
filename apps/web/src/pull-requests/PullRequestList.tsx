@@ -28,7 +28,7 @@ export function PullRequestList({ pullRequests, now }: Props) {
   let layout: Layout = view === 'table' ? 'narrow-table' : 'blocks';
   if (isWide) layout = 'wide-table';
 
-  const titleSwitch = <TitleSwitch checked={fullTitles} onChange={setFullTitles} />;
+  const fullTitlesSwitch = <FullTitlesSwitch checked={fullTitles} onChange={setFullTitles} />;
   return (
     <div ref={container}>
       <div className={styles.heading}>
@@ -38,7 +38,7 @@ export function PullRequestList({ pullRequests, now }: Props) {
         <CounterLabel>{pullRequests.length}</CounterLabel>
         <div className={styles.right}>
           {isWide ? (
-            titleSwitch
+            fullTitlesSwitch
           ) : (
             <SegmentedControl
               aria-label="View"
@@ -52,7 +52,7 @@ export function PullRequestList({ pullRequests, now }: Props) {
           )}
         </div>
       </div>
-      {layout === 'narrow-table' && titleSwitch}
+      {layout === 'narrow-table' && fullTitlesSwitch}
       <div role="status">
         {pullRequests.length === 0 && <p className={styles.empty}>No repository selected</p>}
       </div>
@@ -69,10 +69,10 @@ export function PullRequestList({ pullRequests, now }: Props) {
   );
 }
 
-function TitleSwitch(props: { checked: boolean; onChange: (checked: boolean) => void }) {
+function FullTitlesSwitch(props: { checked: boolean; onChange: (checked: boolean) => void }) {
   const id = useId();
   return (
-    <div className={styles.titleSwitch}>
+    <div className={styles.fullTitlesSwitch}>
       <span id={id}>Full titles</span>
       <ToggleSwitch size="small" aria-labelledby={id} {...props} />
     </div>
