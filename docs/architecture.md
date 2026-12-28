@@ -28,8 +28,8 @@ backend (container)                  web app
   reminders, events
 ```
 
-The backend comes with the first stored data, the reminders (ADR 0003). It reuses
-the collector's code and serves the same format, so the web app needs no rebuild of
+The backend already serves the web app (ADR 0003). GitHub access and reminders follow. It will
+reuse the collector's code and serve the same format, so the web app needs no rebuild of
 its foundations. The preview on Pages has no server: it uses the snapshot, and the browser
 stores what the user enters.
 

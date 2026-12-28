@@ -6,7 +6,7 @@ import type { Counter } from './counter.ts';
 
 interface Options {
   counter: Counter;
-  /** Names under which the app can be opened, without port. IP addresses always work. */
+  /** Names under which the app can be opened. IP addresses always work. */
   hostNames: string[];
   /** The folder with the built web app. */
   site: string;
@@ -19,7 +19,7 @@ const nameIn = (host: string) => URL.parse(`http://${host}`)?.hostname;
 const isAddress = (name: string) => isIP(name.replace(/^\[|\]$/g, '')) !== 0;
 
 export function createApp({ counter, hostNames, site, snapshot }: Options) {
-  const allowedNames = new Set(hostNames.map(nameIn));
+  const allowedNames = new Set(hostNames.map((name) => nameIn(name.replace(/^https?:\/\//, ''))));
   const app = new Hono();
 
   app.use(async (c, next) => {

@@ -119,6 +119,15 @@ test('rejects a broken host name also if none is configured', async () => {
   expect((await request('/')).status).toBe(200);
 });
 
+test('understands configured host names that were copied with more than the name', async () => {
+  const hostNames = ['https://one.example:8443/', 'http://two.example', 'three.example:8080'];
+  app = createApp({ counter, hostNames, site, snapshot });
+  for (const host of ['one.example:8443', 'two.example', 'three.example']) {
+    expect((await request('/', { host })).status, host).toBe(200);
+  }
+  expect((await request('/', { host: 'https' })).status).toBe(403);
+});
+
 test.each([
   [home, `http://${home}`],
   ['nas.example.ts.net:8443', 'https://nas.example.ts.net:8443'],
