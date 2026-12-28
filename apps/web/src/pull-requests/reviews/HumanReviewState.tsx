@@ -1,21 +1,20 @@
 import type { HumanReviewSummary } from '@orghanize/core';
 import { Expandable } from '../../shared/Expandable.tsx';
 import styles from './HumanReviewState.module.css';
+import { ReviewState } from './ReviewState.tsx';
 
-const labels = {
-  'changes-requested': 'Changes requested',
-  approved: 'Approved',
-  commented: 'Commented',
-};
+const badges = {
+  'changes-requested': { text: 'Changes requested', variant: 'danger' },
+  approved: { text: 'Approved', variant: 'success' },
+  commented: { text: 'Commented', variant: 'default' },
+} as const;
 
 /** What human reviewers said. Shows their names on hover, tap or click. */
 export function HumanReviewState({ review }: { review: HumanReviewSummary | null }) {
-  if (!review) return <span className={styles.muted}>None</span>;
-  const { state, reviewers, outdated } = review;
+  if (!review) return <span className={styles.none}>None</span>;
   return (
-    <Expandable details={reviewers.join(', ')}>
-      <span className={styles[state]}>{labels[state]}</span>
-      {outdated && <span className={styles.muted}>, outdated</span>}
+    <Expandable details={review.reviewers.join(', ')}>
+      <ReviewState {...badges[review.state]} outdated={review.outdated} />
     </Expandable>
   );
 }

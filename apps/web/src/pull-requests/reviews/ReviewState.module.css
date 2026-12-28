@@ -1,0 +1,9 @@
+/* Shows the underline of a text that has details, which does not reach into the badge by itself. */
+.badge {
+  text-decoration: inherit;
+}
+
+.outdated {
+  color: var(--fgColor-muted);
+  font-size: var(--text-body-size-small);
+}
