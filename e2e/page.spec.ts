@@ -50,9 +50,8 @@ async function cellIn(row: Locator, heading: string) {
   return row.getByRole('cell').nth(index);
 }
 
-async function expectAccessible(page: Page) {
-  // Text that is still fading in has less contrast than in the end. Animations of hidden
-  // elements may never finish.
+/** Leaves out hidden elements, as their animations may never finish. */
+async function waitForAnimations(page: Page) {
   await page.waitForFunction(() =>
     document
       .getAnimations()
@@ -62,6 +61,11 @@ async function expectAccessible(page: Page) {
           !(effect instanceof KeyframeEffect && effect.target?.checkVisibility()),
       ),
   );
+}
+
+async function expectAccessible(page: Page) {
+  // Text that is still fading in has less contrast than in the end.
+  await waitForAnimations(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 }
 
@@ -714,5 +718,35 @@ test('opened details close when the table scrolls below them or the focus moves 
   await button.press('Enter');
   await expect(button).toHaveAttribute('aria-expanded', 'true');
   await scrollArea(page).evaluate((area) => (area.scrollLeft = 100));
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('opened details stay at their text while the page scrolls', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 700 });
+  await open(page);
+  // In the middle of the screen, as details change sides where they would not fit.
+  const button = entries(page).getByRole('button', { name: /days$/ }).first();
+  await openDetails(button);
+  const shown = page.locator('#__primerPortalRoot__').getByText(/\d{4}, \d/);
+  const distance = async () =>
+    Math.round(((await shown.boundingBox())?.y ?? 0) - ((await button.boundingBox())?.y ?? 0));
+  await waitForAnimations(page);
+  const before = await distance();
+
+  await page.evaluate(() => {
+    window.scrollBy(0, 100);
+  });
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(50);
+  await expect.poll(distance).toBe(before);
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('opened details close when the focus moves on', async ({ page }) => {
+  await open(page);
+  const button = entries(page).getByRole('button', { name: '400 days' });
+  await button.press('Enter');
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  await expect(button).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(button).toHaveAttribute('aria-expanded', 'false');
 });
