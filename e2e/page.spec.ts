@@ -201,6 +201,20 @@ for (const width of [768, 1280]) {
     }
     expect(columns.size).toBe(1);
 
+    const [entry] = await entries(page).all();
+    if (!entry) throw new Error('No entry');
+    for (const [heading, label] of [
+      ['Open since', 'Open'],
+      ['Ready since', 'Ready'],
+      ['Human review', 'Human review'],
+      ['Copilot review', 'Copilot review'],
+    ] as const) {
+      const cell = await cellIn(entry, heading);
+      await expect(cell).toHaveCSS('content', `"${label} "`, { pseudo: 'before' });
+      // A line of its own, so the label is above the value.
+      await expect(cell).toHaveCSS('display', 'block', { pseudo: 'before' });
+    }
+
     // No badge is cut off or reaches into the next column.
     for (const text of ['Changes requested', 'Human review required']) {
       const badge = pullRequestTable(page).getByText(text, { exact: true });
@@ -256,6 +270,18 @@ test('each state of a review is a badge with the colour of its meaning', async (
     }, color);
     await expect(badge).toHaveCSS('color', expected);
     await expect(badge).toHaveCSS('border-top-style', 'solid');
+  }
+
+  const grey = await pullRequestTable(page)
+    .getByText('Unknown result', { exact: true })
+    .evaluate((element) => getComputedStyle(element).color);
+  for (const text of ['None', 'outdated']) {
+    const plain = pullRequestTable(page).getByText(text, { exact: true });
+    expect(await plain.count()).toBeGreaterThan(1);
+    for (const element of await plain.all()) {
+      await expect(element).toHaveCSS('color', grey);
+      await expect(element).toHaveCSS('border-top-style', 'none');
+    }
   }
 });
 
