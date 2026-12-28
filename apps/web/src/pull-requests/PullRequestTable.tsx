@@ -10,8 +10,8 @@ import {
 } from '@tanstack/react-table';
 import { useMemo } from 'react';
 import { Age } from './Age.tsx';
-import { CopilotReviewState } from './CopilotReviewState.tsx';
-import { HumanReviewState } from './HumanReviewState.tsx';
+import { CopilotReviewState } from './reviews/CopilotReviewState.tsx';
+import { HumanReviewState } from './reviews/HumanReviewState.tsx';
 import styles from './PullRequestTable.module.css';
 import { SortableHeading } from './SortableHeading.tsx';
 

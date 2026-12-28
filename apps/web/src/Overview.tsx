@@ -2,12 +2,12 @@ import { snapshotSchema, type PullRequest } from '@orghanize/core';
 import { Banner, CounterLabel, Heading } from '@primer/react';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { Freshness } from './Freshness.tsx';
+import { Freshness } from './freshness/Freshness.tsx';
 import styles from './Overview.module.css';
-import { PullRequestTable } from './PullRequestTable.tsx';
-import { RepositoryFilter } from './RepositoryFilter.tsx';
-import { useDeselectedRepositories } from './use-deselected-repositories.ts';
-import { useNow } from './use-now.ts';
+import { PullRequestTable } from './pull-requests/PullRequestTable.tsx';
+import { RepositoryFilter } from './repositories/RepositoryFilter.tsx';
+import { useDeselectedRepositories } from './repositories/use-deselected-repositories.ts';
+import { useNow } from './shared/use-now.ts';
 
 async function loadSnapshot() {
   // GitHub Pages lets browsers reuse files for ten minutes, which would hide a refresh.

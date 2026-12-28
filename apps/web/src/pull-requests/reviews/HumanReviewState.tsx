@@ -1,5 +1,5 @@
 import type { HumanReviewSummary } from '@orghanize/core';
-import { Expandable } from './Expandable.tsx';
+import { Expandable } from '../../shared/Expandable.tsx';
 import styles from './HumanReviewState.module.css';
 
 const labels = {
