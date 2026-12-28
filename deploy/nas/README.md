@@ -1,7 +1,7 @@
 # Running the server on the NAS
 
-A trial (#43) with invented data, written for a Synology DS923+ with DSM 7. The decision
-about hosting is still open (ADR 0003).
+A trial (#43) with invented data, written for a Synology DS923+ with DSM 7. ADR 0003 explains
+why the server runs there.
 
 | Installation | Changes with | Data | At home | Through the VPN |
 |---|---|---|---|---|
@@ -10,8 +10,8 @@ about hosting is still open (ADR 0003).
 
 The NAS asks for new versions every five minutes. GitHub never connects to the NAS.
 
-There is no login: everyone in the home network can open the pages. That is fine for the
-counter, but not for real data. Never forward the ports in the router, as this would open the
+There is no login: everyone in the home network can open the pages. That is fine for
+public data and reminders, but not for private data (ADR 0003). Never forward the ports in the router, as this would open the
 pages to the internet.
 
 ## One-time setup
@@ -69,7 +69,9 @@ The backups lie in `staging/backup` and `production/backup`, one file per weekda
 is Sunday. They are on the same disks, so include `docker/orghanize` in the backup of the
 NAS, for example with Hyper Backup.
 
-### 4. VPN on the NAS
+### 4. VPN on the NAS (optional)
+
+Only needed to open the app away from home.
 
 1. Install **Tailscale** from the Package Center and sign in.
 2. In the [Tailscale console](https://login.tailscale.com/admin/machines), give the NAS a
@@ -88,7 +90,7 @@ NAS, for example with Hyper Backup.
    open the page to the internet.
 4. Turn SSH off again.
 
-### 5. VPN on the phone
+### 5. VPN on the phone (optional)
 
 Install the Tailscale app, sign in with the same account and open the address from the
 table above.
