@@ -149,9 +149,9 @@ PRs by Dependabot get none, as they may not publish.
 Pages serves the branch `gh-pages`, which only the `site` workflow writes to. Previews are
 public before anyone has reviewed the PR.
 
-The backend will run on the owner's NAS (ADR 0003), as staging and production with separate
-data. The NAS fetches new versions itself, see `deploy/nas/README.md`. Once production runs
-there, the Pages site is only a preview. `apps/server` is still the trial with a counter.
+The backend will run on a dedicated server in a private network (ADR 0003), as staging and
+production with separate data. The server fetches new versions itself. `deploy/` holds the
+setup for the machine in use. Once production runs there, the Pages site is only a preview. `apps/server` is still the trial with a counter.
 
 ## Actions budget
 

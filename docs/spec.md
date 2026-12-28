@@ -125,7 +125,7 @@ already public on GitHub, and never accepts a token.
 
 The app always shows its version, and whether it is a preview, staging or production.
 Production only gets versions that ran in staging before, and only when the owner releases
-them. Both can be used in the home network and never be reached from the internet. Access
+them. Both can be used in a private network and never be reached from the internet. Access
 from elsewhere, through a private VPN, may come later.
 
 Going back to the previous release keeps all data, also what was entered since.
