@@ -195,6 +195,44 @@ test('what each reviewer said is completely visible, also with many long names',
   }
 });
 
+test('what each reviewer said has a line of its own', async ({ page }) => {
+  await open(page);
+
+  await openDetails(entries(page).getByRole('button', { name: /^Changes requested/ }));
+  const details = page.getByRole('status').getByText(allReviews);
+  expect((await details.innerText()).split('\n')).toEqual([
+    'areviewernamethatisexactly39letterslong: Changes requested',
+    'octocat: Approved',
+    'monalisa: Commented',
+  ]);
+});
+
+test('details that are higher than the screen stay open while they are scrolled', async ({
+  page,
+}) => {
+  const reviewers = Array.from({ length: 80 }, (_, index) => ({
+    name: `reviewer-${String(index + 100)}`,
+    state: 'approved',
+  }));
+  const humanReview = { state: 'approved', reviewers, outdated: false };
+  const pullRequests = testSnapshot.pullRequests
+    .slice(0, 1)
+    .map((pullRequest) => ({ ...pullRequest, humanReview }));
+  await open(page, { ...testSnapshot, pullRequests });
+
+  const button = entries(page).getByRole('button', { name: 'Approved' });
+  await openDetails(button);
+  const details = page.getByRole('status').getByText('reviewer-100: Approved');
+  await waitForAnimations(page);
+  await details.hover();
+  await page.mouse.wheel(0, 5000);
+  await expect
+    .poll(() => details.evaluate(({ parentElement }) => parentElement?.scrollTop ?? 0))
+    .toBeGreaterThan(100);
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  await expect(details).toBeVisible();
+});
+
 test('ages and reviews are labelled where the column headings are not above them', async ({
   page,
 }) => {

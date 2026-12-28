@@ -1,5 +1,5 @@
 import { AnchoredOverlay } from '@primer/react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import styles from './TextWithDetails.module.css';
 
 interface Props {
@@ -15,7 +15,7 @@ export function TextWithDetails({ details, children }: Props) {
   const close = () => {
     setExpanded(false);
   };
-  useCloseOnScroll(expanded, setExpanded);
+  useCloseOnScroll(expanded, setExpanded, button);
 
   return (
     <>
@@ -51,16 +51,23 @@ export function TextWithDetails({ details, children }: Props) {
   );
 }
 
-/** Floating details do not follow a part of the page that scrolls on its own. */
-function useCloseOnScroll(isOpen: boolean, setExpanded: (expanded: boolean) => void) {
+/**
+ * Floating details do not follow a part of the page that scrolls on its own. They stay open while
+ * they are scrolled themselves, as they can be higher than the screen.
+ */
+function useCloseOnScroll(
+  isOpen: boolean,
+  setExpanded: (expanded: boolean) => void,
+  button: RefObject<HTMLButtonElement | null>,
+) {
   useEffect(() => {
     if (!isOpen) return;
     const onScroll = ({ target }: Event) => {
-      if (target !== document) setExpanded(false);
+      if (target instanceof Element && target.contains(button.current)) setExpanded(false);
     };
     document.addEventListener('scroll', onScroll, true);
     return () => {
       document.removeEventListener('scroll', onScroll, true);
     };
-  }, [isOpen, setExpanded]);
+  }, [isOpen, setExpanded, button]);
 }
