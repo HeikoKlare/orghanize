@@ -76,6 +76,9 @@ for (const width of [767, 768, 1024, 1280, 1407, 1408]) {
       testSnapshot.pullRequests.length + 1,
     );
     await expectNoSidewaysScrolling(page);
+    // The panel starts at 768 pixels, and the table needs enough space next to it.
+    await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible({ visible: width < 768 });
+    await expect(pullRequestTable(page)).toHaveCSS('display', width < 1408 ? 'block' : 'table');
   });
 }
 
@@ -264,9 +267,19 @@ test('the side panel is a menu on a phone and always visible on a desktop', asyn
   const overview = pages(page).getByRole('link', { name: 'Overview' });
   if (!hasTouch) {
     await expect(menu).toBeHidden();
-    await expect(overview).toBeInViewport();
-    await page.mouse.wheel(0, 1000);
-    await expect(overview).toBeInViewport();
+    await page.setViewportSize({ width: 1440, height: 400 });
+    await expect(pullRequestTable(page)).toBeVisible();
+    await pullRequestTable(page).getByRole('row').last().scrollIntoViewIfNeeded();
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
+    await expect(overview).toBeInViewport({ ratio: 1 });
+
+    // In a very low window the panel scrolls on its own.
+    await page.setViewportSize({ width: 1440, height: 130 });
+    const last = pages(page).getByRole('link', { name: 'Configuration Later' });
+    await expect(last).not.toBeInViewport();
+    await page.getByRole('banner').hover();
+    await page.mouse.wheel(0, 500);
+    await expect(last).toBeInViewport();
     return;
   }
 
@@ -283,7 +296,8 @@ test('the side panel is a menu on a phone and always visible on a desktop', asyn
   await menu.tap();
   await overview.tap();
   await expect(overview).toBeHidden();
-  await expect(page.getByRole('main')).toBeInViewport();
+  await expect(page.getByRole('main')).toBeFocused();
+  await expect(menu).toBeInViewport({ ratio: 1 });
 });
 
 test('the whole page can be used with the keyboard alone', async ({ page, hasTouch }) => {
