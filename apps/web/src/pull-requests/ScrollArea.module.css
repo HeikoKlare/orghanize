@@ -3,3 +3,10 @@
   /* Keeps what gets the focus clear of the title column, which stays in place. */
   scroll-padding-left: 11.5rem;
 }
+
+/* On a phone, the table reaches the edge of the screen, which shows that it continues there. */
+@container main (max-width: 511px) {
+  .area {
+    margin-right: calc(-1 * var(--base-size-16));
+  }
+}

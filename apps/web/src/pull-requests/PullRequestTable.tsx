@@ -66,6 +66,9 @@ const columns = column.columns([
   }),
 ]);
 
+/** Column headings that would not fit on a phone. */
+const shortNames: Record<string, string> = { openSince: 'Open', readySince: 'Ready' };
+
 const nameOf = (column: { columnDef: { header?: unknown } }) => String(column.columnDef.header);
 
 const initialState = { sorting: [{ id: 'readySince', desc: true }] };
@@ -85,7 +88,11 @@ export function PullRequestTable({ pullRequests, now, layout, fullTitles }: Prop
     enableSortingRemoval: false,
     enableMultiSort: false,
   });
-  const headers = table.getFlatHeaders();
+  const [title, repository, ...others] = table.getFlatHeaders();
+  if (!title || !repository) throw new Error('The columns for title and repository are missing');
+  // Ages and reviews matter more than the repository, which is also below the title there.
+  const headers =
+    layout === 'narrow-table' ? [title, ...others, repository] : [title, repository, ...others];
   const sortedColumn = headers.find(({ column }) => column.getIsSorted())?.column;
   const classNames = [
     styles.table,
@@ -117,7 +124,7 @@ export function PullRequestTable({ pullRequests, now, layout, fullTitles }: Prop
                   direction={header.column.getIsSorted()}
                   onSort={header.column.getToggleSortingHandler()}
                 >
-                  {nameOf(header.column)}
+                  {(layout === 'narrow-table' && shortNames[header.id]) || nameOf(header.column)}
                 </SortableHeading>
               ))}
             </tr>

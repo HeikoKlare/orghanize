@@ -1,5 +1,5 @@
 import type { PullRequest } from '@orghanize/core';
-import { CounterLabel, Heading, ToggleSwitch } from '@primer/react';
+import { CounterLabel, Heading, SegmentedControl, ToggleSwitch } from '@primer/react';
 import { useId, useRef } from 'react';
 import { z } from 'zod';
 import { useStored } from '../shared/use-stored.ts';
@@ -13,16 +13,22 @@ interface Props {
   now: Date;
 }
 
+const views = ['list', 'table'] as const;
+
 /** Room for all columns next to each other. Depends on the space, not on the window. */
 const wideTable = 1152;
 
-/** The pull requests as a list or a table, with the switch for it. */
+/** The pull requests as a list or a table, with the switches for it. */
 export function PullRequestList({ pullRequests, now }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const isWide = useWidth(container) >= wideTable;
+  const [view, setView] = useStored('orghanize.view', z.enum(views), 'list');
   const [fullTitles, setFullTitles] = useStored('orghanize.fullTitles', z.boolean(), false);
 
-  const layout: Layout = isWide ? 'wide-table' : 'blocks';
+  let layout: Layout = view === 'table' ? 'narrow-table' : 'blocks';
+  if (isWide) layout = 'wide-table';
+
+  const titleSwitch = <TitleSwitch checked={fullTitles} onChange={setFullTitles} />;
   return (
     <div ref={container}>
       <div className={styles.heading}>
@@ -31,9 +37,22 @@ export function PullRequestList({ pullRequests, now }: Props) {
         </Heading>
         <CounterLabel>{pullRequests.length}</CounterLabel>
         <div className={styles.right}>
-          {isWide && <TitleSwitch checked={fullTitles} onChange={setFullTitles} />}
+          {isWide ? (
+            titleSwitch
+          ) : (
+            <SegmentedControl
+              aria-label="View"
+              onChange={(index) => {
+                setView(views[index] ?? 'list');
+              }}
+            >
+              <SegmentedControl.Button selected={view === 'list'}>List</SegmentedControl.Button>
+              <SegmentedControl.Button selected={view === 'table'}>Table</SegmentedControl.Button>
+            </SegmentedControl>
+          )}
         </div>
       </div>
+      {layout === 'narrow-table' && titleSwitch}
       <div role="status">
         {pullRequests.length === 0 && <p className={styles.empty}>No repository selected</p>}
       </div>

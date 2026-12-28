@@ -475,7 +475,12 @@ test('the whole page can be used with the keyboard alone', async ({ page, hasTou
     main.getByRole('link', { name: 'Refresh on GitHub' }),
     page.locator('summary'),
     ...(hasTouch
-      ? [page.getByRole('combobox'), page.getByRole('button', { name: /^Order/ })]
+      ? [
+          main.getByRole('button', { name: 'List' }),
+          main.getByRole('button', { name: 'Table' }),
+          page.getByRole('combobox'),
+          page.getByRole('button', { name: /^Order/ }),
+        ]
       : [main.getByRole('button', { name: 'Full titles' })]),
     ...(await inTable.all()),
   ];
@@ -517,32 +522,26 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
 }
 
+const chooseTable = (page: Page) =>
+  page.getByRole('button', { name: 'Table', exact: true }).click();
 const titleSwitch = (page: Page) => page.getByRole('button', { name: 'Full titles' });
 const scrollArea = (page: Page) => page.getByRole('region', { name: /^Table of pull requests/ });
 
-/** Opens the page in a window that has room for the table. */
-async function openTable(page: Page, width = 1440, snapshot = testSnapshot) {
+/** Opens the table on every kind of screen. */
+async function openTable(page: Page, width: number) {
   await page.setViewportSize({ width, height: 800 });
-  await open(page, snapshot);
+  await open(page);
   await expect(entries(page)).toHaveCount(testSnapshot.pullRequests.length);
+  if (width < 1408) await chooseTable(page);
   await expect(pullRequestTable(page)).toHaveCSS('display', 'table');
 }
-
-/** Its names are too long for the table to fit into the window. */
-const wideSnapshot = {
-  ...testSnapshot,
-  pullRequests: testSnapshot.pullRequests.map((pullRequest) => ({
-    ...pullRequest,
-    repository: `octo-org/${'long-name-'.repeat(8)}`,
-  })),
-};
 
 const heights = async (page: Page) =>
   entries(page).evaluateAll((rows) =>
     rows.map((row) => Math.round(row.getBoundingClientRect().height)),
   );
 
-for (const width of [1408, 1440]) {
+for (const width of [360, 768, 1440]) {
   for (const full of [false, true]) {
     test(`the table has one line per text at ${String(width)} pixels with ${full ? 'full' : 'short'} titles`, async ({
       page,
@@ -584,10 +583,29 @@ for (const width of [1408, 1440]) {
   }
 }
 
+test('the title and both ages fit on a phone without scrolling', async ({ page }) => {
+  await openTable(page, 360);
+  for (const name of ['Pull request', 'Open', 'Ready']) {
+    const heading = pullRequestTable(page).getByRole('columnheader', { name, exact: true });
+    await expect(heading.getByRole('button')).toBeInViewport({ ratio: 1 });
+  }
+  for (const age of await entries(page)
+    .getByRole('button', { name: /days|hours/ })
+    .all()) {
+    await expect(age).toBeInViewport({ ratio: 1 });
+  }
+  // Also if sorted by the other age, whose heading then has the arrow.
+  await page.getByRole('button', { name: 'Open', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Open', exact: true })).toBeInViewport({
+    ratio: 1,
+  });
+  await expect(entries(page).first()).toContainText('#123456');
+});
+
 test('the title stays in place while the table scrolls sideways, unless it is complete', async ({
   page,
 }) => {
-  await openTable(page, 1440, wideSnapshot);
+  await openTable(page, 360);
   const link = entries(page).first().getByRole('link');
   const left = async () => (await link.boundingBox())?.x;
   const scroll = (to: number) => scrollArea(page).evaluate((area, x) => (area.scrollLeft = x), to);
@@ -603,7 +621,40 @@ test('the title stays in place while the table scrolls sideways, unless it is co
   expect(await left()).toBe((start ?? 0) - 200);
 });
 
-for (const width of [1408, 1440]) {
+test('the table and its switches work with the keyboard alone and remember the choices', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await open(page);
+  const table = page.getByRole('button', { name: 'Table', exact: true });
+  await table.press('Enter');
+  await expect(table).toHaveAttribute('aria-pressed', 'true');
+  await expect(table).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(titleSwitch(page)).toBeFocused();
+
+  await page.keyboard.press('Tab');
+  await expect(scrollArea(page)).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => scrollArea(page).evaluate((area) => area.scrollLeft)).toBeGreaterThan(20);
+
+  // What gets the focus is not covered by the title column.
+  const review = entries(page)
+    .filter({ hasText: '#123456' })
+    .getByRole('button', { name: /^Changes/ });
+  await scrollArea(page).evaluate((area) => (area.scrollLeft = area.scrollWidth));
+  await review.focus();
+  const title = await entries(page).first().getByRole('cell').first().boundingBox();
+  const focused = await review.boundingBox();
+  expect(focused?.x).toBeGreaterThanOrEqual((title?.x ?? 0) + (title?.width ?? 0));
+
+  await titleSwitch(page).press('Space');
+  await page.reload();
+  await expect(table).toHaveAttribute('aria-pressed', 'true');
+  await expect(titleSwitch(page)).toHaveAttribute('aria-pressed', 'true');
+});
+
+for (const width of [360, 1440]) {
   test(`opened details are complete and move nothing at ${String(width)} pixels`, async ({
     page,
   }) => {
@@ -640,7 +691,7 @@ for (const width of [1408, 1440]) {
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`the table is accessible in ${colorScheme} mode`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
-    await openTable(page);
+    await openTable(page, page.viewportSize()?.width ?? 0);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await entries(page)
       .getByRole('button', { name: /^Changes requested/ })
@@ -652,7 +703,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 test('opened details close when the table scrolls below them or the focus moves on', async ({
   page,
 }) => {
-  await openTable(page, 1440, wideSnapshot);
+  await openTable(page, 360);
   const button = entries(page).getByRole('button', { name: '400 days' });
   await button.press('Enter');
   await expect(button).toHaveAttribute('aria-expanded', 'true');

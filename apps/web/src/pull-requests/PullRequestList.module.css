@@ -17,6 +17,10 @@
   font-size: var(--text-body-size-medium);
 }
 
+.titleSwitch:not(.right > *) {
+  margin-bottom: var(--base-size-8);
+}
+
 .empty {
   padding: var(--base-size-32) 0;
   font-weight: var(--base-text-weight-semibold);

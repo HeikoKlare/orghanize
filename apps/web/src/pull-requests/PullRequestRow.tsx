@@ -41,8 +41,14 @@ export function PullRequestRow({ pullRequest, now, layout }: Props) {
           <span className={styles.text}>{title}</span>{' '}
           <span className={styles.number}>#{number}</span>
         </Link>
+        {layout === 'narrow-table' && (
+          // Screen readers find the repository in its own column.
+          <div className={styles.secondLine} aria-hidden="true">
+            {name}
+          </div>
+        )}
       </td>
-      {repositoryCell}
+      {layout !== 'narrow-table' && repositoryCell}
       <td className={styles.age} data-label="Open">
         <Age since={new Date(createdAt)} now={now} floating={floating} />
       </td>
@@ -55,6 +61,7 @@ export function PullRequestRow({ pullRequest, now, layout }: Props) {
       <td className={styles.review} data-label="Copilot review">
         {copilotReview && <CopilotReviewState review={copilotReview} />}
       </td>
+      {layout === 'narrow-table' && repositoryCell}
     </tr>
   );
 }
