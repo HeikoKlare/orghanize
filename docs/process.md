@@ -21,14 +21,16 @@ The spec says what the app promises and why, not how it looks. For each sentence
 would a change break a promise, or just be a different design? Only the first belongs in the
 spec: rules that are not obvious from the app, promises such as "colour is never the only
 signal", and scope. Layout, controls and wording without special meaning stay in the
-acceptance criteria and tests. The owner still decides about them, see below. A PR that
-changes a promise, or makes a new one, updates the spec in the same PR.
+acceptance criteria and tests, and choices that apply across pages in `docs/design.md`. The
+owner still decides about them, see below. A PR that changes a promise, or makes a new one,
+updates the spec in the same PR.
 
 There is no project board: labels and milestones hold the state, and a board would be a
 second copy to maintain.
 
 A story or bug is ready, and gets `status:ready`, when it has testable acceptance
-criteria and no open question. For a bug, "What should happen" is the criterion.
+criteria and no open question. For a bug, "What should happen" is the criterion. A story
+that needs a mockup is ready once the owner has chosen one, see "Mockups".
 
 Labels show the kind (`type:*`) and state (`status:*`) of an issue, and what a PR needs
 from the owner (`needs:*`, see below). They are defined in `.github/labels.tsv` and
@@ -100,8 +102,8 @@ before reading code. It does not repeat what is found elsewhere:
 4. Run `npm run check` until it passes, and check visible changes as described below.
 5. Open a PR using `.github/pull_request_template.md`. Add `needs:*` labels where the
    rules below apply.
-6. Someone who did not write the code reviews the PR against the story, the spec and
-   the security rules. Resolve every finding, and repeat the review after substantial
+6. Someone who did not write the code reviews the PR against the story, the spec,
+   the design agreements and the security rules. Resolve every finding, and repeat the review after substantial
    fixes.
 7. Merge when all checks pass and the owner gate allows it.
 8. After deployment, check production. If it is broken, revert first, then fix.
@@ -131,6 +133,21 @@ the first option that fits:
 A test for the mistake itself goes into the PR that fixes it. Changes to rules or general
 checks go into their own small PR, which names the mistake they prevent. Removing or
 loosening a rule or check always needs the owner's approval; say so clearly in the PR.
+
+## Mockups
+
+A story that brings a new page or a clearly different layout needs a mockup, so that the
+owner can choose a direction before it costs code. Smaller changes need none. If a story is
+marked as ready without the mockup it needs, replace the label with `status:blocked` until
+the owner has chosen.
+
+- Show one or two options as pictures at phone size, and at desktop size if that differs.
+  Use invented data, and give a recommendation.
+- Describe the choice in words in the issue and adjust the acceptance criteria to it, so
+  that nobody needs the picture later.
+- The choice is about the direction. The finished PR still needs the owner's approval.
+- A mockup is a throwaway. It is not added to the repository or kept up to date: after the
+  merge, the app and its tests show the design.
 
 ## Checking visible changes
 
