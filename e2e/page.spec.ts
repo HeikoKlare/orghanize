@@ -31,6 +31,10 @@ const openFilter = (page: Page) => page.getByText('Filter by repository').click(
 
 const pullRequestTable = (page: Page) => page.getByRole('table', { name: 'Pull requests' });
 
+/** The details of the review with several reviewers. The search for text ignores line breaks. */
+const allReviews =
+  'areviewernamethatisexactly39letterslong: Changes requested octocat: Approved monalisa: Commented';
+
 /** The pull requests without the headings of the table. */
 const entries = (page: Page) =>
   pullRequestTable(page)
@@ -155,7 +159,40 @@ test('the reviewers can be opened with a tap or the keyboard', async ({ page, ha
   const state = cell.getByRole('button', { name: 'Changes requested outdated' });
   if (hasTouch) await state.tap();
   else await state.press('Enter');
-  await expect(page.getByText('octocat, monalisa')).toBeVisible();
+  await expect(page.getByText(allReviews)).toBeVisible();
+});
+
+test('what each reviewer said is completely visible, also with many long names', async ({
+  page,
+}) => {
+  const reviewers = Array.from({ length: 12 }, (_, index) => ({
+    name: `areviewernamethatisexactly39letters-${String(index + 100)}`,
+    state: 'changes-requested',
+  }));
+  const pullRequests = testSnapshot.pullRequests.map((pullRequest) => ({
+    ...pullRequest,
+    humanReview: { state: 'changes-requested', reviewers, outdated: false },
+  }));
+  await open(page, { ...testSnapshot, pullRequests });
+
+  const states = pullRequestTable(page).getByRole('button', { name: 'Changes requested' });
+  await expect(states).toHaveCount(pullRequests.length);
+  for (const state of await states.all()) {
+    await openDetails(state);
+    const details = page.getByRole('status').getByText('letters-100: Changes requested');
+    await expect(details).toContainText('letters-111: Changes requested');
+    await waitForAnimations(page);
+    await expect(details).toBeInViewport({ ratio: 1 });
+    // Nothing is cut off by the box around it either.
+    const isCutOff = await details.evaluate(({ parentElement: box }) =>
+      box ? box.scrollHeight > box.clientHeight || box.scrollWidth > box.clientWidth : true,
+    );
+    expect(isCutOff).toBe(false);
+    await expectNoSidewaysScrolling(page);
+    // They may cover the next button.
+    await page.keyboard.press('Escape');
+    await expect(details).toBeHidden();
+  }
 });
 
 test('ages and reviews are labelled where the column headings are not above them', async ({
@@ -699,7 +736,7 @@ for (const width of [360, 1440]) {
     const before = await heights(page);
     for (const [name, details] of [
       [/^4\d\d days$/, /\d{4}, \d/],
-      [/^Changes requested/, 'areviewernamethatisexactly39letterslong, octocat, monalisa'],
+      [/^Changes requested/, allReviews],
       [
         /^a-repository/,
         'an-organization-with-a-long-name/a-repository.with.an.even.longer.name-and-more',
@@ -738,7 +775,7 @@ test('opened details in the list are complete and move nothing', async ({ page }
   const before = await heights(page);
   for (const [name, details] of [
     [/^4\d\d days$/, /\d{4}, \d/],
-    [/^Changes requested/, 'areviewernamethatisexactly39letterslong, octocat, monalisa'],
+    [/^Changes requested/, allReviews],
   ] as const) {
     await openDetails(entries(page).getByRole('button', { name }).first());
     const shown = page.locator('#__primerPortalRoot__').getByText(details);

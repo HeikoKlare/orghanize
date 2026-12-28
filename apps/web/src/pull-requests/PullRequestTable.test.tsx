@@ -95,18 +95,18 @@ test('shows the pull request first that has been ready longest, and drafts last'
   ]);
 });
 
-const humanReview = (
-  state: 'changes-requested' | 'approved' | 'commented',
-  reviewers = ['ann'],
-  outdated = false,
-) => ({ state, reviewers, outdated });
+const humanReview = (state: 'changes-requested' | 'approved' | 'commented', outdated = false) => ({
+  state,
+  reviewers: [{ name: 'ann', state }],
+  outdated,
+});
 
 test.each([
   [humanReview('changes-requested'), 'Changes requested'],
   [humanReview('approved'), 'Approved'],
   [humanReview('commented'), 'Commented'],
   [null, 'None'],
-  [humanReview('approved', ['ann'], true), 'Approved outdated'],
+  [humanReview('approved', true), 'Approved outdated'],
 ])('shows the human review %j as "%s"', async (review, text) => {
   serve([{ ...pullRequest(7, 49), humanReview: review }]);
   render(<App />);
@@ -156,20 +156,32 @@ test('sorts by Copilot review from what needs work to no review, and the other w
   expect(await shownNumbers()).toEqual([5, 1, 2, 3, 4]);
 });
 
-test('shows the names of the reviewers on hover, and on tap until the next tap', async () => {
-  serve([{ ...pullRequest(7, 49), humanReview: humanReview('approved', ['ann', 'bob']) }]);
+test('shows what each reviewer said on hover, and on tap until the next tap', async () => {
+  const reviewers = [
+    { name: 'bob', state: 'changes-requested' },
+    { name: 'ann', state: 'approved' },
+    { name: 'cem', state: 'commented' },
+  ] as const;
+  serve([
+    {
+      ...pullRequest(7, 49),
+      humanReview: { state: 'changes-requested', reviewers: [...reviewers], outdated: false },
+    },
+  ]);
   render(<App />);
 
-  const state = await screen.findByRole('button', { name: 'Approved' });
-  expect(state.title).toBe('ann, bob');
-  expect(screen.queryByText('ann, bob')).toBeNull();
+  const state = await screen.findByRole('button', { name: 'Changes requested' });
+  // One line each. The search for text ignores line breaks.
+  expect(state.title).toBe('bob: Changes requested\nann: Approved\ncem: Commented');
+  const details = 'bob: Changes requested ann: Approved cem: Commented';
+  expect(screen.queryByText(details)).toBeNull();
 
   fireEvent.click(state);
-  expect(screen.getByText('ann, bob')).toBeTruthy();
+  expect(screen.getByText(details)).toBeTruthy();
   expect(state.getAttribute('aria-expanded')).toBe('true');
 
   fireEvent.click(state);
-  expect(screen.queryByText('ann, bob')).toBeNull();
+  expect(screen.queryByText(details)).toBeNull();
 });
 
 test.each([

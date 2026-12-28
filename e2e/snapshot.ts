@@ -32,7 +32,14 @@ export const testSnapshot: Snapshot = {
       'Add a list of open pull requests',
       ago(47.5),
       ago(3.5),
-      { state: 'approved', reviewers: ['octocat', 'hubot-the-human'], outdated: false },
+      {
+        state: 'approved',
+        reviewers: [
+          { name: 'octocat', state: 'approved' },
+          { name: 'hubot-the-human', state: 'commented' },
+        ],
+        outdated: false,
+      },
       { state: 'approved', outdated: false },
     ),
     pullRequest('octo-org/tools', 12, 'Fix typo', ago(1.5), null),
@@ -44,7 +51,11 @@ export const testSnapshot: Snapshot = {
       ago(120 * 24),
       {
         state: 'changes-requested',
-        reviewers: ['areviewernamethatisexactly39letterslong', 'octocat', 'monalisa'],
+        reviewers: [
+          { name: 'areviewernamethatisexactly39letterslong', state: 'changes-requested' },
+          { name: 'octocat', state: 'approved' },
+          { name: 'monalisa', state: 'commented' },
+        ],
         outdated: true,
       },
       { state: 'human-review-required', outdated: true },
@@ -64,7 +75,7 @@ export const testSnapshot: Snapshot = {
       '<img src=x onerror=alert(1)> & "quotes"',
       ago(49),
       ago(49),
-      { state: 'commented', reviewers: ['monalisa'], outdated: true },
+      { state: 'commented', reviewers: [{ name: 'monalisa', state: 'commented' }], outdated: true },
       { state: 'unrecognized', outdated: false },
     ),
   ],

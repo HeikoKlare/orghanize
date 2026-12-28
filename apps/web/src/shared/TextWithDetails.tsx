@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import styles from './TextWithDetails.module.css';
 
 interface Props {
+  /** Line breaks are kept. */
   details: string;
   children: ReactNode;
 }

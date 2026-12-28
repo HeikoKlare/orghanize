@@ -9,11 +9,12 @@ const badges = {
   commented: { text: 'Commented', variant: 'default' },
 } as const;
 
-/** What human reviewers said. Shows their names on hover, tap or click. */
+/** What human reviewers said. Shows who said what on hover, tap or click. */
 export function HumanReviewState({ review }: { review: HumanReviewSummary | null }) {
   if (!review) return <span className={styles.none}>None</span>;
+  const details = review.reviewers.map(({ name, state }) => `${name}: ${badges[state].text}`);
   return (
-    <TextWithDetails details={review.reviewers.join(', ')}>
+    <TextWithDetails details={details.join('\n')}>
       <ReviewState {...badges[review.state]} outdated={review.outdated} />
     </TextWithDetails>
   );

@@ -70,7 +70,7 @@ approval or change request, ignoring dismissed ones:
 
 A dismissed review does not bring back an older one of the same person.
 
-The names of the reviewers behind the state are available on hover or tap. If commits
+Everyone whose review counts is available on hover or tap, with their own state. If commits
 were pushed after the deciding review, the state is marked "outdated". If several
 reviews lead to the state, one for the current commits is enough to keep it current.
 
