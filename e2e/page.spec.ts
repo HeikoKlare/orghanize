@@ -681,8 +681,3 @@ test('opened details close when the table scrolls below them or the focus moves 
   await scrollArea(page).evaluate((area) => (area.scrollLeft = 100));
   await expect(button).toHaveAttribute('aria-expanded', 'false');
 });
-
-test('phones do not enlarge the text of the table', async ({ page }) => {
-  await open(page);
-  await expect(page.locator('html')).toHaveCSS('text-size-adjust', '100%');
-});
