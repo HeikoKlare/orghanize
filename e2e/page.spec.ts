@@ -31,10 +31,19 @@ const openFilter = (page: Page) => page.getByText('Filter by repository').click(
 
 const pullRequestTable = (page: Page) => page.getByRole('table', { name: 'Pull requests' });
 
+/** The pull requests without the headings of the table. */
+const entries = (page: Page) =>
+  pullRequestTable(page)
+    .getByRole('row')
+    .filter({ has: page.getByRole('link') });
+
 /** Finds the cell by its column heading, so that tests do not depend on the order of columns. */
 async function cellIn(row: Locator, heading: string) {
   await expect(row).toBeVisible();
-  const headings = await pullRequestTable(row.page()).getByRole('columnheader').allTextContents();
+  // Includes hidden ones, as there are no headings on a phone.
+  const headings = await pullRequestTable(row.page())
+    .getByRole('columnheader', { includeHidden: true })
+    .allTextContents();
   // The heading may be followed by an arrow for the sort direction.
   const index = headings.findIndex((text) => text.startsWith(heading));
   expect(index).not.toBe(-1);
@@ -55,9 +64,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await open(page);
 
     await expect(page).toHaveTitle('orGHanize');
-    await expect(pullRequestTable(page).getByRole('row')).toHaveCount(
-      testSnapshot.pullRequests.length + 1,
-    );
+    await expect(entries(page)).toHaveCount(testSnapshot.pullRequests.length);
     await openFilter(page);
     for (const button of await pullRequestTable(page).getByRole('cell').getByRole('button').all()) {
       await button.click();
@@ -72,9 +79,7 @@ for (const width of [767, 768, 1024, 1280, 1407, 1408]) {
     await page.setViewportSize({ width, height: 900 });
     await open(page);
 
-    await expect(pullRequestTable(page).getByRole('row')).toHaveCount(
-      testSnapshot.pullRequests.length + 1,
-    );
+    await expect(entries(page)).toHaveCount(testSnapshot.pullRequests.length);
     await expectNoSidewaysScrolling(page);
     // The panel starts at 768 pixels, and the table needs enough space next to it.
     await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible({ visible: width < 768 });
@@ -100,9 +105,9 @@ test('each entry links to GitHub and shows the repository and the ages', async (
 test('the entry that has been ready longest comes first and drafts come last', async ({ page }) => {
   await open(page);
 
-  const rows = pullRequestTable(page).getByRole('row');
-  await expect(rows.nth(1)).toContainText('#1347');
-  await expect(rows.nth(2)).toContainText('#123456');
+  const rows = entries(page);
+  await expect(rows.nth(0)).toContainText('#1347');
+  await expect(rows.nth(1)).toContainText('#123456');
   await expect(rows.last()).toContainText('#12');
   await expect(rows.last()).toContainText('Draft');
 });
@@ -123,7 +128,7 @@ test('the reviewers can be opened with a tap or the keyboard', async ({ page, ha
 
   const row = pullRequestTable(page).getByRole('row').filter({ hasText: '#123456' });
   const cell = await cellIn(row, 'Human review');
-  const state = cell.getByRole('button', { name: 'Changes requested, outdated' });
+  const state = cell.getByRole('button', { name: 'Changes requested outdated' });
   if (hasTouch) await state.tap();
   else await state.press('Enter');
   await expect(cell.getByText('octocat, monalisa')).toBeVisible();
@@ -135,24 +140,127 @@ test('ages and reviews are labelled where the column headings are not above them
   await open(page);
 
   const isPhone = page.viewportSize()?.width === 360;
-  for (const heading of ['Open since', 'Ready since', 'Human review', 'Copilot review']) {
-    const cell = await cellIn(pullRequestTable(page).getByRole('row').nth(1), heading);
-    const label = isPhone ? `"${heading} "` : 'none';
-    await expect(cell).toHaveCSS('content', label, { pseudo: 'before' });
+  for (const [heading, label] of [
+    ['Open since', 'Open'],
+    ['Ready since', 'Ready'],
+    ['Human review', 'Human review'],
+    ['Copilot review', 'Copilot review'],
+  ] as const) {
+    const cell = await cellIn(entries(page).first(), heading);
+    const content = isPhone ? `"${label} "` : 'none';
+    await expect(cell).toHaveCSS('content', content, { pseudo: 'before' });
   }
 });
 
-test('each result of a Copilot review has the colour of its meaning', async ({ page }) => {
+/** Where the parts of an entry are, by the heading of their column. */
+async function positionsIn(row: Locator) {
+  const names = ['Pull request', 'Repository', 'Open since', 'Ready since', 'Human review'];
+  const boxes = new Map<string, { x: number; y: number; width: number; height: number }>();
+  for (const name of [...names, 'Copilot review']) {
+    const box = await (await cellIn(row, name)).boundingBox();
+    if (box) boxes.set(name, box);
+  }
+  return (name: string) => {
+    const box = boxes.get(name);
+    if (!box) throw new Error(`${name} is not visible`);
+    return box;
+  };
+}
+
+test('a block on a phone has the ages in one line and a line for each review', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await open(page);
+
+  const row = entries(page).filter({ hasText: '#123456' });
+  const at = await positionsIn(row);
+  const lines = ['Pull request', 'Repository', 'Open since', 'Human review', 'Copilot review'];
+  for (const [index, name] of lines.slice(1).entries()) {
+    const above = at(lines[index] ?? '');
+    expect(at(name).y).toBeGreaterThanOrEqual(above.y + above.height);
+  }
+  expect(at('Ready since').y).toBe(at('Open since').y);
+  // One line each, so the label is in front of the value.
+  for (const name of lines.slice(2)) expect(at(name).height).toBeLessThan(40);
+  await expectNoSidewaysScrolling(page);
+});
+
+for (const width of [768, 1280]) {
+  test(`blocks in a window of ${String(width)} pixels have ages and reviews in one line, aligned`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page);
+
+    await expect(entries(page)).toHaveCount(testSnapshot.pullRequests.length);
+    const names = ['Open since', 'Ready since', 'Human review', 'Copilot review'];
+    const columns = new Set<string>();
+    for (const row of await entries(page).all()) {
+      const at = await positionsIn(row);
+      expect(new Set(names.map((name) => at(name).y)).size).toBe(1);
+      columns.add(names.map((name) => at(name).x).join());
+    }
+    expect(columns.size).toBe(1);
+
+    const [entry] = await entries(page).all();
+    if (!entry) throw new Error('No entry');
+    for (const [heading, label] of [
+      ['Open since', 'Open'],
+      ['Ready since', 'Ready'],
+      ['Human review', 'Human review'],
+      ['Copilot review', 'Copilot review'],
+    ] as const) {
+      const cell = await cellIn(entry, heading);
+      await expect(cell).toHaveCSS('content', `"${label} "`, { pseudo: 'before' });
+      // A line of its own, so the label is above the value.
+      await expect(cell).toHaveCSS('display', 'block', { pseudo: 'before' });
+    }
+
+    // No badge is cut off or reaches into the next column.
+    for (const text of ['Changes requested', 'Human review required']) {
+      const badge = pullRequestTable(page).getByText(text, { exact: true });
+      const fits = await badge.evaluate((element) => {
+        const cell = element.closest('td')?.getBoundingClientRect();
+        return (
+          element.scrollWidth <= element.clientWidth &&
+          element.getBoundingClientRect().right <= (cell?.right ?? 0) + 0.5
+        );
+      });
+      expect(fits).toBe(true);
+    }
+  });
+}
+
+test('the repository is less prominent than the rest of a block', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await open(page);
+
+  const row = entries(page).filter({ hasText: '#7' });
+  const style = async (heading: string) =>
+    (await cellIn(row, heading)).evaluate((element) => {
+      const { color, fontSize } = getComputedStyle(element);
+      return { color, size: Number.parseFloat(fontSize) };
+    });
+  const repository = await style('Repository');
+  for (const heading of ['Pull request', 'Open since', 'Human review']) {
+    expect(repository.size).toBeLessThan((await style(heading)).size);
+    expect(repository.color).not.toBe((await style(heading)).color);
+  }
+});
+
+test('each state of a review is a badge with the colour of its meaning', async ({ page }) => {
   await open(page);
 
   for (const [text, color] of [
+    ['Changes requested', 'danger'],
+    ['Approved', 'success'],
+    ['Commented', 'default'],
     ['Approval', 'success'],
     ['Changes recommended', 'attention'],
     ['Human review required', 'accent'],
     ['Unknown result', 'muted'],
   ] as const) {
-    const state = pullRequestTable(page).getByRole('cell').getByText(text, { exact: true });
-    const expected = await state.evaluate((element, name) => {
+    const badge = pullRequestTable(page).getByRole('cell').getByText(text, { exact: true });
+    const expected = await badge.evaluate((element, name) => {
       const sample = element.parentElement?.appendChild(document.createElement('span'));
       if (!sample) throw new Error('No parent');
       sample.style.color = `var(--fgColor-${name})`;
@@ -160,7 +268,20 @@ test('each result of a Copilot review has the colour of its meaning', async ({ p
       sample.remove();
       return color;
     }, color);
-    await expect(state).toHaveCSS('color', expected);
+    await expect(badge).toHaveCSS('color', expected);
+    await expect(badge).toHaveCSS('border-top-style', 'solid');
+  }
+
+  const grey = await pullRequestTable(page)
+    .getByText('Unknown result', { exact: true })
+    .evaluate((element) => getComputedStyle(element).color);
+  for (const text of ['None', 'outdated']) {
+    const plain = pullRequestTable(page).getByText(text, { exact: true });
+    expect(await plain.count()).toBeGreaterThan(1);
+    for (const element of await plain.all()) {
+      await expect(element).toHaveCSS('color', grey);
+      await expect(element).toHaveCSS('border-top-style', 'none');
+    }
   }
 });
 
@@ -177,19 +298,38 @@ test('without a Copilot review there is no label without a value', async ({ page
     'display',
     page.viewportSize()?.width === 360 ? 'none' : 'table-cell',
   );
+
+  // Between a phone and a desktop its place stays empty.
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await expect(cell).toHaveCSS('display', 'block');
+  await expect(cell).toHaveCSS('content', 'none', { pseudo: 'before' });
 });
 
 test('the list can be sorted with a tap or the keyboard', async ({ page, hasTouch }) => {
   await open(page);
+  const field = page.getByRole('combobox', { name: 'Sort by' });
   const heading = page.getByRole('button', { name: 'Repository' });
-  const firstEntry = pullRequestTable(page).getByRole('row').nth(1);
-  const change = () => (hasTouch ? heading.tap() : heading.press('Enter'));
+  const direction = page.getByRole('button', { name: /^Order: / });
+  if (hasTouch) {
+    await expect(heading).toBeHidden();
+    await expect(direction).toHaveAccessibleName('Order: Descending');
+    await expect(direction).toContainText('↓');
+    const [fieldBox, directionBox] = [await field.boundingBox(), await direction.boundingBox()];
+    expect(Math.abs((fieldBox?.y ?? 0) - (directionBox?.y ?? 100))).toBeLessThan(5);
+    await field.selectOption('Repository');
+    await expect(direction).toHaveAccessibleName('Order: Ascending');
+  } else {
+    await expect(field).toBeHidden();
+    await expect(direction).toBeHidden();
+    await heading.press('Enter');
+  }
+  await expect(entries(page).first()).toContainText('#123456');
 
-  await change();
-  await expect(firstEntry).toContainText('#123456');
-  await change();
-  await expect(firstEntry).toContainText('#1347');
-  await expect(heading).toBeInViewport();
+  if (hasTouch) await direction.tap();
+  else await heading.press('Enter');
+  await expect(entries(page).first()).toContainText('#1347');
+  if (hasTouch) await expect(direction).toHaveAccessibleName('Order: Descending');
+  await expect(hasTouch ? direction : heading).toBeInViewport();
   await expectNoSidewaysScrolling(page);
 });
 
@@ -210,7 +350,7 @@ test('the selection of repositories survives a reload', async ({ page, hasTouch 
       await openFilter(page);
     }
     await expect(tools).not.toBeChecked();
-    await expect(pullRequestTable(page).getByRole('row')).toHaveCount(4);
+    await expect(entries(page)).toHaveCount(3);
     await expect(pullRequestTable(page)).not.toContainText('octo-org/tools');
   }
 });
@@ -327,10 +467,11 @@ test('the whole page can be used with the keyboard alone', async ({ page, hasTou
 
   // Entries that are not available yet are skipped, and the page continues with its content.
   const main = page.getByRole('main');
-  const inTable = pullRequestTable(page).locator('a, button');
+  const inTable = pullRequestTable(page).locator('a, button').filter({ visible: true });
   const controls = [
     main.getByRole('link', { name: 'Refresh on GitHub' }),
     page.locator('summary'),
+    ...(hasTouch ? [page.getByRole('combobox'), page.getByRole('button', { name: /^Order/ })] : []),
     ...(await inTable.all()),
   ];
   for (const control of controls) {

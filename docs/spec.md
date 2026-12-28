@@ -40,12 +40,17 @@ Default order: longest ready first, drafts last. Every column can be sorted.
 Ages under 48 hours are shown in hours, others in days. The two-day waiting rule
 common in open source therefore stays readable to the hour.
 
+Without room for all columns, each PR is shown as a block with the same information and the
+same ways to sort. The review states stand out from the rest.
+
 The page shows when its data was collected, and warns when that is more than 24
 hours ago. Until a backend loads the data live, a link leads to the GitHub
 workflow where people with access to the repository can refresh the list.
 
 **Ready since.** The time of the latest "ready for review" event. If there is none
 and the PR is not a draft, the creation time.
+
+**Review states.** Human and Copilot reviews show their state in the same way.
 
 **Human review.** Bots and the PR author never count. Take each reviewer's latest
 approval or change request, ignoring dismissed ones:

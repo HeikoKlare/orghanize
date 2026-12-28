@@ -1,19 +1,14 @@
 import type { CopilotReviewSummary } from '@orghanize/core';
-import styles from './CopilotReviewState.module.css';
+import { ReviewState } from './ReviewState.tsx';
 
-const labels = {
-  'changes-recommended': 'Changes recommended',
-  'human-review-required': 'Human review required',
-  approved: 'Approval',
-  unrecognized: 'Unknown result',
-};
+const badges = {
+  'changes-recommended': { text: 'Changes recommended', variant: 'attention' },
+  'human-review-required': { text: 'Human review required', variant: 'accent' },
+  approved: { text: 'Approval', variant: 'success' },
+  unrecognized: { text: 'Unknown result', variant: 'secondary' },
+} as const;
 
 /** The result of the latest Copilot review. */
 export function CopilotReviewState({ review }: { review: CopilotReviewSummary }) {
-  return (
-    <>
-      <span className={styles[review.state]}>{labels[review.state]}</span>
-      {review.outdated && <span className={styles.muted}>, outdated</span>}
-    </>
-  );
+  return <ReviewState {...badges[review.state]} outdated={review.outdated} />;
 }

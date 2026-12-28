@@ -95,7 +95,7 @@ test.each([
   [humanReview('approved'), 'Approved'],
   [humanReview('commented'), 'Commented'],
   [null, 'None'],
-  [humanReview('approved', ['ann'], true), 'Approved, outdated'],
+  [humanReview('approved', ['ann'], true), 'Approved outdated'],
 ])('shows the human review %j as "%s"', async (review, text) => {
   serve([{ ...pullRequest(7, 49), humanReview: review }]);
   render(<App />);
@@ -110,7 +110,7 @@ test.each([
   [{ state: 'changes-recommended', outdated: false }, 'Changes recommended'],
   [{ state: 'human-review-required', outdated: false }, 'Human review required'],
   [{ state: 'unrecognized', outdated: false }, 'Unknown result'],
-  [{ state: 'changes-recommended', outdated: true }, 'Changes recommended, outdated'],
+  [{ state: 'changes-recommended', outdated: true }, 'Changes recommended outdated'],
   [null, ''],
 ] as const)('shows the Copilot review %j as "%s"', async (copilotReview, text) => {
   serve([{ ...pullRequest(7, 49), copilotReview }]);
@@ -242,4 +242,69 @@ test('keeps drafts last if those ready for the shortest time come first', async 
 
   fireEvent.click(screen.getByRole('button', { name: 'Ready since' }));
   expect(await shownNumbers()).toEqual([2, 4, 3, 1]);
+});
+
+const sortField = () => screen.getByRole<HTMLSelectElement>('combobox', { name: 'Sort by' });
+
+const choose = (name: string) => {
+  const option = within(sortField()).getByRole<HTMLOptionElement>('option', { name });
+  fireEvent.change(sortField(), { target: { value: option.value } });
+};
+
+const directionButton = () => screen.getByRole('button', { name: /^Order: / });
+
+test('offers all columns in a field for sorting, and shows the current order', async () => {
+  serve([pullRequest(1, 10)]);
+  render(<App />);
+  const table = await findPullRequests();
+
+  const options = within(sortField()).getAllByRole('option');
+  expect(options.map((option) => option.textContent)).toEqual(
+    table.getAllByRole('columnheader').map((heading) => heading.textContent.replace(/[↑↓]$/, '')),
+  );
+  expect(sortField().selectedOptions[0]?.textContent).toBe('Ready since');
+  expect(directionButton().textContent).toContain('Descending');
+});
+
+test('sorts by the chosen column, starting with the same direction as its heading', async () => {
+  serve([
+    { ...pullRequest(1, 300, 10), title: 'beta' },
+    { ...pullRequest(2, 100, 90), title: 'Alpha' },
+    { ...pullRequest(3, 200, 50), title: 'Gamma' },
+  ]);
+  render(<App />);
+  await findRows();
+
+  choose('Pull request');
+  expect(await shownNumbers()).toEqual([2, 1, 3]);
+  expect(directionButton().textContent).toContain('Ascending');
+
+  choose('Open since');
+  expect(await shownNumbers()).toEqual([1, 3, 2]);
+  expect(directionButton().textContent).toContain('Descending');
+});
+
+test('reverses the order with the button next to the field', async () => {
+  serve([pullRequest(1, 300), pullRequest(2, 100), pullRequest(3, 200)]);
+  render(<App />);
+  await findRows();
+
+  fireEvent.click(directionButton());
+  expect(await shownNumbers()).toEqual([2, 3, 1]);
+  expect(directionButton().textContent).toContain('Ascending');
+  expect(sortField().selectedOptions[0]?.textContent).toBe('Ready since');
+
+  fireEvent.click(directionButton());
+  expect(await shownNumbers()).toEqual([1, 3, 2]);
+  expect(directionButton().textContent).toContain('Descending');
+});
+
+test('the field follows the headings of the table', async () => {
+  serve([pullRequest(1, 10)]);
+  render(<App />);
+  await findRows();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Repository' }));
+  expect(sortField().selectedOptions[0]?.textContent).toBe('Repository');
+  expect(directionButton().textContent).toContain('Ascending');
 });

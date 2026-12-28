@@ -35,41 +35,22 @@
   min-width: 13rem;
 }
 
-/* Without room for all columns each pull request becomes a block: title, repository, both ages, then the reviews. Depends on the space next to the side panel, not on the window. */
+/* Without room for all columns each pull request becomes a block, and SortControls replaces the column headings. Depends on the space next to the side panel, not on the window. */
 @container main (max-width: 1151px) {
   .table,
   .table tbody {
     display: block;
   }
 
-  /* There are no columns to put the headings above, so they form a bar for sorting. */
   .table thead {
-    display: block;
-  }
-
-  .table thead tr {
-    display: grid;
-    grid-template-columns: auto 1fr 1fr;
-    column-gap: var(--base-size-16);
-    border-bottom: 1px solid var(--borderColor-muted);
-  }
-
-  .table thead tr::before {
-    content: 'Sort by';
-    grid-row: 1 / span 3;
-    padding: var(--base-size-8) 0;
-    color: var(--fgColor-muted);
-    font-size: var(--text-body-size-small);
-  }
-
-  .table th {
-    border-bottom: 0;
+    display: none;
   }
 
   .table tbody tr {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    column-gap: var(--base-size-16);
+    /* Reviews need more space than ages. The same for all blocks, so that their values are aligned. */
+    grid-template-columns: repeat(2, minmax(0, 1fr)) repeat(2, minmax(0, 2fr));
+    column-gap: var(--base-size-12);
     padding: var(--base-size-12) 0;
     border-bottom: 1px solid var(--borderColor-muted);
   }
@@ -80,9 +61,14 @@
   }
 
   .table .title,
-  .table .repository,
-  .table .review {
+  .table .repository {
     grid-column: 1 / -1;
+  }
+
+  .table .repository {
+    padding-top: 0;
+    color: var(--fgColor-muted);
+    font-size: var(--text-body-size-small);
   }
 
   .table .age,
@@ -90,16 +76,32 @@
     min-width: 0;
   }
 
-  /* Without a review there is nothing to label. */
-  .table .review:empty {
-    display: none;
-  }
-
   /* Replaces the column heading, which is not above the value here. */
   .table .age::before,
-  .table .review::before {
+  .table .review:not(:empty)::before {
+    display: block;
     content: attr(data-label) ' ';
     color: var(--fgColor-muted);
     font-size: var(--text-body-size-small);
+  }
+}
+
+/* On a phone, the reviews have lines of their own, and labels are in front of the values. */
+@container main (max-width: 511px) {
+  .table tbody tr {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .table .review {
+    grid-column: 1 / -1;
+  }
+
+  .table .age::before,
+  .table .review:not(:empty)::before {
+    display: inline;
+  }
+
+  .table .review:empty {
+    display: none;
   }
 }
