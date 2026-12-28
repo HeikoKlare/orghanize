@@ -1,16 +1,16 @@
-import { graphql } from '@octokit/graphql';
 import { summarizeCopilotReviews, summarizeHumanReviews, type PullRequest } from '@orghanize/core';
 import { z } from 'zod';
+import { createGithubClient } from './github-client.ts';
+import {
+  latestReviewsFragment,
+  latestReviewsSchema,
+  loadAllReviews,
+} from './reviews/all-reviews.ts';
 import { toCopilotReviews } from './reviews/copilot-reviews.ts';
 import { toHumanReviews } from './reviews/human-reviews.ts';
-import type { GithubReview } from './reviews/review.ts';
-import { completeReviews, reviewPageFragment, reviewPageSchema } from './reviews/review-pages.ts';
 
 /** GitHub's search never hands out more results than this, however many pages are requested. */
 const searchLimit = 1000;
-
-const opinionStates: GithubReview['state'][] = ['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'];
-const commentStates: GithubReview['state'][] = ['COMMENTED'];
 
 const query = `
   query ($searchQuery: String!, $cursor: String) {
@@ -19,7 +19,6 @@ const query = `
       pageInfo { hasNextPage endCursor }
       nodes {
         ... on PullRequest {
-          id
           number
           title
           url
@@ -30,14 +29,13 @@ const query = `
           }
           headRefOid
           author { login }
-          opinions: reviews(states: [${opinionStates.join(', ')}], last: 100) { ...reviewPage }
-          comments: reviews(states: [${commentStates.join(', ')}], last: 100) { ...reviewPage }
+          ...latestReviews
           repository { nameWithOwner visibility isFork }
         }
       }
     }
   }
-  ${reviewPageFragment}
+  ${latestReviewsFragment}
 `;
 
 const responseSchema = z.object({
@@ -46,7 +44,7 @@ const responseSchema = z.object({
     pageInfo: z.object({ hasNextPage: z.boolean(), endCursor: z.string().nullable() }),
     nodes: z.array(
       z.object({
-        id: z.string(),
+        ...latestReviewsSchema.shape,
         number: z.number(),
         title: z.string(),
         url: z.string(),
@@ -55,8 +53,6 @@ const responseSchema = z.object({
         timelineItems: z.object({ nodes: z.array(z.object({ createdAt: z.string() })) }),
         headRefOid: z.string(),
         author: z.object({ login: z.string() }),
-        opinions: reviewPageSchema,
-        comments: reviewPageSchema,
         repository: z.object({
           nameWithOwner: z.string(),
           visibility: z.string(),
@@ -73,19 +69,13 @@ const responseSchema = z.object({
  */
 export async function fetchOpenPullRequests(login: string, token: string): Promise<PullRequest[]> {
   const searchQuery = `is:pr is:open is:public author:${login} sort:created-asc`;
-  // Added as late as possible, because errors contain the options of the failed query.
-  const authorizedGraphql = graphql.defaults({
-    request: {
-      hook: (request: (options: object) => unknown, options: { headers: object }) =>
-        request({ ...options, headers: { ...options.headers, authorization: `token ${token}` } }),
-    },
-  });
+  const github = createGithubClient(token);
   const pullRequests: PullRequest[] = [];
   let found = 0;
   let received = 0;
   let cursor: string | null = null;
   do {
-    const response: unknown = await authorizedGraphql(query, { searchQuery, cursor });
+    const response: unknown = await github(query, { searchQuery, cursor });
     const { issueCount, pageInfo, nodes } = responseSchema.parse(response).search;
     if (issueCount > searchLimit) {
       throw new Error(
@@ -99,13 +89,10 @@ export async function fetchOpenPullRequests(login: string, token: string): Promi
     found = Math.max(found, issueCount);
     received += nodes.length;
     for (const node of nodes) {
-      const { id, number, title, url, createdAt, repository, isDraft, timelineItems } = node;
+      const { number, title, url, createdAt, repository, isDraft, timelineItems } = node;
       // The search already asks for public ones only. The result gets published, so check again.
       if (repository.visibility !== 'PUBLIC') continue;
-      const reviews = [
-        ...(await completeReviews(node.opinions, id, opinionStates, authorizedGraphql)),
-        ...(await completeReviews(node.comments, id, commentStates, authorizedGraphql)),
-      ];
+      const reviews = await loadAllReviews(node, github);
       const latestSwitchToReady = timelineItems.nodes[0]?.createdAt;
       pullRequests.push({
         number,

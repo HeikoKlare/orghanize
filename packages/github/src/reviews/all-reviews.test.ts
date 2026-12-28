@@ -38,39 +38,38 @@ const replies = (count: number) => repeat(count, review('octocat', 'COMMENTED'))
 
 interface GraphqlRequest {
   query: string;
-  variables: { id?: string; states?: string[]; before?: string };
+  variables: { id?: string; before?: string };
 }
 
-/** Hands out the latest 100 matching reviews before the cursor, oldest first, as GitHub does. */
-function pageOf(reviews: Review[], states: string[], before?: string) {
-  const matching = reviews.filter(({ state }) => states.includes(state));
-  const end = before === undefined ? matching.length : Number(before);
+/** Hands out the latest 100 reviews before the cursor, oldest first, as GitHub does. */
+function pageOf(reviews: Review[], before?: string) {
+  const end = before === undefined ? reviews.length : Number(before);
   const start = Math.max(0, end - 100);
   return {
-    totalCount: matching.length,
+    totalCount: reviews.length,
     pageInfo: { hasPreviousPage: start > 0, startCursor: String(start) },
-    nodes: matching.slice(start, end),
+    nodes: reviews.slice(start, end),
   };
 }
 
 type Page = ReturnType<typeof pageOf>;
 
 /**
- * Simulates pull requests with the given reviews, oldest first, and records the requests for
- * further reviews. `change` alters each of those further pages.
+ * Simulates pull requests with the given reviews, oldest first, and records the requests.
+ * `change` alters each page of older reviews.
  */
 function simulate(
   pullRequests: { reviews: Review[]; visibility?: string }[],
   change: (page: Page) => object = (page) => page,
 ) {
-  const furtherRequests: GraphqlRequest[] = [];
+  const requests: GraphqlRequest[] = [];
   server.use(
     http.post<never, GraphqlRequest>(endpoint, async ({ request }) => {
       const { query, variables } = await request.json();
+      requests.push({ query, variables });
       if (variables.id !== undefined) {
-        furtherRequests.push({ query, variables });
         const { reviews } = pullRequests[Number(variables.id)] ?? { reviews: [] };
-        const page = pageOf(reviews, variables.states ?? [], variables.before);
+        const page = pageOf(reviews, variables.before);
         return HttpResponse.json({ data: { node: { reviews: change(page) } } });
       }
       const nodes = pullRequests.map(({ reviews, visibility = 'PUBLIC' }, index) => ({
@@ -83,8 +82,7 @@ function simulate(
         timelineItems: { nodes: [] },
         headRefOid: 'head',
         author: { login: 'octocat' },
-        opinions: pageOf(reviews, ['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED']),
-        comments: pageOf(reviews, ['COMMENTED']),
+        reviews: pageOf(reviews),
         repository: { nameWithOwner: 'octo-org/tools', visibility, isFork: false },
       }));
       const pageInfo = { hasNextPage: false, endCursor: null };
@@ -93,7 +91,7 @@ function simulate(
       });
     }),
   );
-  return furtherRequests;
+  return requests;
 }
 
 const collect = () => fetchOpenPullRequests('octocat', 'test-token');
@@ -111,12 +109,16 @@ test.each([
   ['APPROVED', 'approved'],
   ['CHANGES_REQUESTED', 'changes-requested'],
 ])('finds the review %s that is older than 100 others', async (state, expected) => {
-  const dismissed = repeat(100, review('bob', 'DISMISSED'));
-  simulate([{ reviews: [review('ann', state), ...dismissed] }]);
+  const older = review('ann', state);
+  simulate([
+    { reviews: [older, ...repeat(100, review('bob', 'COMMENTED'))] },
+    { reviews: [older, ...repeat(100, review('bob', 'DISMISSED'))] },
+  ]);
 
-  const [pullRequest] = await collect();
+  const pullRequests = await collect();
 
-  expect(pullRequest?.humanReview).toMatchObject({ state: expected, reviewers: ['ann'] });
+  const found = { state: expected, reviewers: ['ann'], outdated: false };
+  expect(pullRequests.map(({ humanReview }) => humanReview)).toEqual([found, found]);
 });
 
 test('keeps the reviews of several pull requests apart', async () => {
@@ -132,34 +134,35 @@ test('keeps the reviews of several pull requests apart', async () => {
 });
 
 test('asks for older reviews only where there are some', async () => {
-  const furtherRequests = simulate([
-    { reviews: [...replies(100), ...repeat(100, review('ann', 'APPROVED'))] },
-    { reviews: replies(101) },
-  ]);
+  const requests = simulate([{ reviews: replies(100) }, { reviews: replies(101) }]);
 
   await collect();
 
-  expect(furtherRequests.map(({ variables }) => variables)).toEqual([
-    { id: '1', states: ['COMMENTED'], before: '1' },
-  ]);
+  const [, ...forOlderReviews] = requests.map(({ variables }) => variables);
+  expect(forOlderReviews).toEqual([{ id: '1', before: '1' }]);
 });
 
-test('the query for older reviews uses the cursor and asks how to continue', async () => {
-  const furtherRequests = simulate([{ reviews: replies(101) }]);
+test('asks for the latest submitted reviews, then for those before them', async () => {
+  const requests = simulate([{ reviews: replies(101) }]);
 
   await collect();
 
-  const query = furtherRequests[0]?.query;
-  expect(query).toContain('node(id: $id)');
-  expect(query).toContain('reviews(states: $states, last: 100, before: $before)');
-  expect(query).toMatch(/\btotalCount\s+pageInfo \{ hasPreviousPage startCursor \}/);
+  const [latest, older] = requests.map(({ query }) => query);
+  const states = 'states: [APPROVED, CHANGES_REQUESTED, COMMENTED, DISMISSED]';
+  expect(latest).toMatch(/on PullRequest \{\s+id\s/);
+  expect(latest).toContain(`reviews(${states}, last: 100)`);
+  expect(older).toContain('node(id: $id)');
+  expect(older).toContain(`reviews(${states}, last: 100, before: $before)`);
+  for (const query of [latest, older]) {
+    expect(query).toMatch(/\btotalCount\s+pageInfo \{ hasPreviousPage startCursor \}/);
+  }
 });
 
 test('does not ask for reviews in repositories that are not public', async () => {
-  const furtherRequests = simulate([{ reviews: replies(101), visibility: 'PRIVATE' }]);
+  const requests = simulate([{ reviews: replies(101), visibility: 'PRIVATE' }]);
 
   expect(await collect()).toEqual([]);
-  expect(furtherRequests).toEqual([]);
+  expect(requests).toHaveLength(1);
 });
 
 test('accepts a review that is submitted during the collection', async () => {

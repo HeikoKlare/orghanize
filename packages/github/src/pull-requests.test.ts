@@ -35,8 +35,7 @@ function node(number: number, visibility = 'PUBLIC') {
     timelineItems: { nodes: [] as { createdAt: string }[] },
     headRefOid: 'head',
     author: { login: 'octocat' },
-    opinions: reviewPage([]),
-    comments: reviewPage([]),
+    reviews: reviewPage([]),
     repository: { nameWithOwner: 'octo-org/tools', visibility, isFork: false },
   };
 }
@@ -100,8 +99,8 @@ const review = (login: string, state: string, type = 'User', oid = 'head') => ({
   commit: { oid },
 });
 
-async function fetchHumanReview(opinions: object[], comments: object[] = []) {
-  respondWith([[{ ...node(7), opinions: reviewPage(opinions), comments: reviewPage(comments) }]]);
+async function fetchHumanReview(reviews: object[]) {
+  respondWith([[{ ...node(7), reviews: reviewPage(reviews) }]]);
   const [pullRequest] = await fetchOpenPullRequests('octocat', 'test-token');
   return pullRequest?.humanReview;
 }
@@ -118,9 +117,9 @@ test.each([
 });
 
 test('a comment counts if nobody approved or requested changes', async () => {
-  const comments = [review('ann', 'COMMENTED')];
-  expect((await fetchHumanReview([], comments))?.state).toBe('commented');
-  expect((await fetchHumanReview([review('bob', 'APPROVED')], comments))?.state).toBe('approved');
+  const comment = review('ann', 'COMMENTED');
+  expect((await fetchHumanReview([comment]))?.state).toBe('commented');
+  expect((await fetchHumanReview([review('bob', 'APPROVED'), comment]))?.state).toBe('approved');
 });
 
 test('a dismissed review does not count', async () => {
@@ -132,7 +131,7 @@ test.each([
   ['of the author', review('octocat', 'COMMENTED')],
   ['of an account that no longer exists', { ...review('', 'COMMENTED'), author: null }],
 ])('a review %s does not count', async (_, ignored) => {
-  expect(await fetchHumanReview([], [ignored])).toBeNull();
+  expect(await fetchHumanReview([ignored])).toBeNull();
   expect(await fetchHumanReview([{ ...ignored, state: 'APPROVED' }])).toBeNull();
 });
 
@@ -150,8 +149,8 @@ const copilotReview = (body: string, day: number, change = {}) => ({
   ...change,
 });
 
-async function fetchCopilotReview(comments: object[], opinions: object[] = []) {
-  respondWith([[{ ...node(7), opinions: reviewPage(opinions), comments: reviewPage(comments) }]]);
+async function fetchCopilotReview(reviews: object[]) {
+  respondWith([[{ ...node(7), reviews: reviewPage(reviews) }]]);
   const [pullRequest] = await fetchOpenPullRequests('octocat', 'test-token');
   return pullRequest?.copilotReview;
 }
@@ -159,8 +158,8 @@ async function fetchCopilotReview(comments: object[], opinions: object[] = []) {
 test('a formal approval by Copilot counts like its other reviews', async () => {
   const comment = copilotReview(examples.changes, 5);
   const approval = (day: number) => copilotReview('', day, { state: 'APPROVED' });
-  expect((await fetchCopilotReview([comment], [approval(6)]))?.state).toBe('approved');
-  expect((await fetchCopilotReview([comment], [approval(4)]))?.state).toBe('changes-recommended');
+  expect((await fetchCopilotReview([comment, approval(6)]))?.state).toBe('approved');
+  expect((await fetchCopilotReview([comment, approval(4)]))?.state).toBe('changes-recommended');
 });
 
 test('a Copilot review of an older or vanished commit is outdated', async () => {
@@ -186,18 +185,6 @@ test('asks for the text of the reviews and whether they are by Copilot', async (
   const fields = /on PullRequestReview \{(.*)/s.exec(requests[0]?.query ?? '')?.[1];
   expect(fields).toMatch(/\sbody\s/);
   expect(fields).toMatch(/\sisCopilotCodeReview\s/);
-});
-
-test('asks for comments separately, so that many of them cannot hide an approval', async () => {
-  const requests = respondWith([[]]);
-
-  await fetchOpenPullRequests('octocat', 'test-token');
-
-  const query = requests[0]?.query;
-  expect(query).toContain(
-    'opinions: reviews(states: [APPROVED, CHANGES_REQUESTED, DISMISSED], last: 100)',
-  );
-  expect(query).toContain('comments: reviews(states: [COMMENTED], last: 100)');
 });
 
 const switchedToReady = { nodes: [{ createdAt: '2026-12-05T12:00:00Z' }] };
