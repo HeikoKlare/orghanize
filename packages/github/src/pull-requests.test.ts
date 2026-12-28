@@ -251,7 +251,9 @@ test.each(['PRIVATE', 'INTERNAL'])(
 test('fails instead of returning a part if GitHub has more results than it hands out', async () => {
   respondWith([[node(1)]], 1001);
 
-  await expect(fetchOpenPullRequests('octocat', 'test-token')).rejects.toThrow('1001');
+  await expect(fetchOpenPullRequests('octocat', 'test-token')).rejects.toThrow(
+    'Found 1001 pull requests, but GitHub returns at most 1000.',
+  );
 });
 
 test('fails if GitHub returns fewer results than it found', async () => {

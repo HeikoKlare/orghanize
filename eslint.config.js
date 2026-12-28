@@ -93,7 +93,13 @@ const boundaries = {
 };
 
 export default defineConfig(
-  globalIgnores(['**/dist/', '**/coverage/', 'playwright-report/', 'test-results/']),
+  globalIgnores([
+    '**/dist/',
+    '**/coverage/',
+    'playwright-report/',
+    'test-results/',
+    '.stryker-tmp/',
+  ]),
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   { languageOptions: { parserOptions: { projectService: true } } },

@@ -106,8 +106,7 @@ to adapt it. Show anything that does not match as unknown, and list the format h
 | Fake GitHub API | MSW with recorded, public responses |
 | Browser tests | Playwright on phone and desktop sizes |
 | Accessibility | axe inside the browser tests |
-| Test strength | Stryker mutation testing on `packages/core`, weekly |
-| Same environment everywhere | Devcontainer based on the Playwright image |
+| Test strength | Stryker mutation testing on `packages/core` and `packages/github`, weekly. Fails below 90 % |
 
 Tests find elements as a user does, by heading, label or text, not by position. Only a
 test about the order itself uses positions. Moving a column must not break other tests.
@@ -161,5 +160,6 @@ is rounded up to full minutes. A refresh takes up to five: two jobs of the `site
 and three of GitHub's own Pages deployment, if GitHub bills those. Every hour during the
 day would need up to 2,400 minutes per month. The MVP therefore collects every 12 hours, at
 05:17 and 17:17 UTC, which needs up to 300, plus on every release and on demand.
-Checks, security scans and the preview take about five more minutes per push to a PR. Set
+Checks, security scans and the preview take about five more minutes per push to a PR.
+The weekly mutation tests take about three minutes, so up to 15 per month. Set
 a spending limit so that exceeding the budget stops jobs instead of costing money.
