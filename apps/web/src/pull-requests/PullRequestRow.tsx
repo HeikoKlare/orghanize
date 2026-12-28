@@ -1,6 +1,6 @@
 import { shortRepositoryName, type PullRequest } from '@orghanize/core';
 import { Link } from '@primer/react';
-import { Expandable } from '../shared/Expandable.tsx';
+import { TextWithDetails } from '../shared/TextWithDetails.tsx';
 import { Age } from './Age.tsx';
 import type { Layout } from './layout.ts';
 import styles from './PullRequestTable.module.css';
@@ -24,7 +24,11 @@ export function PullRequestRow({ pullRequest, now, layout }: Props) {
   const name = <RepositoryName name={shortName} isFork={repositoryIsFork} />;
   const repositoryCell = (
     <td className={styles.repository}>
-      {shortName === repository ? name : <Expandable details={repository}>{name}</Expandable>}
+      {shortName === repository ? (
+        name
+      ) : (
+        <TextWithDetails details={repository}>{name}</TextWithDetails>
+      )}
     </td>
   );
   return (

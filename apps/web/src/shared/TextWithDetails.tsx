@@ -1,6 +1,6 @@
 import { AnchoredOverlay } from '@primer/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import styles from './Expandable.module.css';
+import styles from './TextWithDetails.module.css';
 
 interface Props {
   details: string;
@@ -8,7 +8,7 @@ interface Props {
 }
 
 /** A short text with details on hover, tap or click. They float, so that nothing moves. */
-export function Expandable({ details, children }: Props) {
+export function TextWithDetails({ details, children }: Props) {
   const button = useRef<HTMLButtonElement>(null);
   const [expanded, setExpanded] = useState(false);
   const close = () => {

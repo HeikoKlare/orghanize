@@ -1,5 +1,5 @@
 import type { HumanReviewSummary } from '@orghanize/core';
-import { Expandable } from '../../shared/Expandable.tsx';
+import { TextWithDetails } from '../../shared/TextWithDetails.tsx';
 import styles from './HumanReviewState.module.css';
 import { ReviewState } from './ReviewState.tsx';
 
@@ -13,8 +13,8 @@ const badges = {
 export function HumanReviewState({ review }: { review: HumanReviewSummary | null }) {
   if (!review) return <span className={styles.none}>None</span>;
   return (
-    <Expandable details={review.reviewers.join(', ')}>
+    <TextWithDetails details={review.reviewers.join(', ')}>
       <ReviewState {...badges[review.state]} outdated={review.outdated} />
-    </Expandable>
+    </TextWithDetails>
   );
 }
