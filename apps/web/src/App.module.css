@@ -15,7 +15,7 @@
   background-color: var(--bgColor-muted);
 }
 
-.panel h1 {
+.name {
   padding-inline: var(--base-size-8);
 }
 
@@ -49,6 +49,6 @@
   .main {
     padding-top: var(--base-size-8);
     /* Keeps the bar with the menu visible after choosing the page. */
-    scroll-margin-top: var(--base-size-64);
+    scroll-margin-top: var(--base-size-80);
   }
 }

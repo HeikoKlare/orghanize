@@ -38,6 +38,16 @@ test('accepts an empty list', () => {
   expect(snapshotSchema.parse(snapshot)).toEqual(snapshot);
 });
 
+test.each(['staging', 'production'])('accepts a server that says it is %s', (environment) => {
+  const snapshot = { collectedAt, environment, pullRequests: [] };
+  expect(snapshotSchema.parse(snapshot)).toEqual(snapshot);
+});
+
+test.each(['Production', 'preview', '', null])('rejects %j as the environment', (environment) => {
+  const snapshot = { collectedAt, environment, pullRequests: [] };
+  expect(snapshotSchema.safeParse(snapshot).success).toBe(false);
+});
+
 test('removes fields that are not part of the format', () => {
   const snapshot = {
     collectedAt,

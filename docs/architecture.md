@@ -17,8 +17,8 @@ does all GitHub access.
 
 The contract is defined once, in `packages/core`, and checked on both sides. The `site`
 workflow collects before every build, so app and data are published together. If
-collecting fails, nothing is published and the previous site stays. Previews show the
-same public data as production.
+collecting fails, nothing is published and the previous site stays. The previews
+of PRs show the same public data.
 
 ## Later data flow
 
@@ -32,6 +32,9 @@ The backend comes with the first stored data, the reminders (ADR 0003). It reuse
 the collector's code and serves the same format, so the web app needs no rebuild of
 its foundations. The preview on Pages has no server: it uses the snapshot, and the browser
 stores what the user enters.
+
+One build serves everywhere. A server says in the data whether it is staging or production.
+Data without that comes from a preview.
 
 ## Stack
 
@@ -140,7 +143,8 @@ the browser. No token is stored in the browser on that origin (ADR 0003).
 
 ## Hosting
 
-Production is the GitHub Pages site of this repository, `heikoklare.github.io/orghanize/`.
+The app is on the GitHub Pages site of this repository, `heikoklare.github.io/orghanize/`. It
+calls itself a preview there, as there is no server.
 The root of `heikoklare.github.io` and all other paths stay free for other pages. Each PR
 gets a preview under `/orghanize/preview/pr-<number>/`, removed when the PR closes.
 PRs by Dependabot get none, as they may not publish.
@@ -150,8 +154,7 @@ public before anyone has reviewed the PR.
 
 The backend will run on a dedicated server in a private network (ADR 0003), as staging and
 production with separate data. The server fetches new versions itself. `deploy/` holds the
-setup for the machine in use. Once production runs there, the Pages site is only a preview.
-`apps/server` is still the trial with a counter.
+setup for the machine in use. `apps/server` is still the trial with a counter.
 
 ## Actions budget
 
