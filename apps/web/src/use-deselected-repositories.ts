@@ -1,12 +1,18 @@
-import { deselectedRepositoriesSchema } from '@orghanize/core';
 import { useState } from 'react';
+import { z } from 'zod';
 
 const storageKey = 'orghanize.deselectedRepositories';
+
+/**
+ * Stores the deselected repositories instead of the selected ones, so that a repository that
+ * appears later is selected.
+ */
+const storedSchema = z.array(z.string());
 
 function load(): ReadonlySet<string> {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
-    return new Set(deselectedRepositoriesSchema.parse(stored));
+    return new Set(storedSchema.parse(stored));
   } catch {
     // Unreadable or blocked by the browser: start with all repositories.
     return new Set();

@@ -1,4 +1,3 @@
-import { z } from 'zod';
 import type { PullRequest } from './snapshot.ts';
 
 interface RepositoryCount {
@@ -8,7 +7,7 @@ interface RepositoryCount {
 }
 
 /** Every repository with at least one pull request, from A to Z. */
-export function countByRepository(
+export function countPullRequestsByRepository(
   pullRequests: readonly Pick<PullRequest, 'repository'>[],
 ): RepositoryCount[] {
   const counts = new Map<string, number>();
@@ -19,9 +18,3 @@ export function countByRepository(
     .map(([repository, count]) => ({ repository, pullRequests: count }))
     .sort((a, b) => a.repository.localeCompare(b.repository, 'en'));
 }
-
-/**
- * What the browser stores: the deselected repositories instead of the selected ones, so that a
- * repository that appears later is selected.
- */
-export const deselectedRepositoriesSchema = z.array(z.string());

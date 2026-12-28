@@ -1,4 +1,4 @@
-import { countByRepository, type PullRequest } from '@orghanize/core';
+import { countPullRequestsByRepository, type PullRequest } from '@orghanize/core';
 import { Button, Checkbox } from '@primer/react';
 import { useMemo } from 'react';
 import styles from './RepositoryFilter.module.css';
@@ -11,7 +11,7 @@ interface Props {
 
 /** Lets the user select the repositories whose pull requests are shown. Closed until needed. */
 export function RepositoryFilter({ pullRequests, deselected, onChange }: Props) {
-  const repositories = useMemo(() => countByRepository(pullRequests), [pullRequests]);
+  const repositories = useMemo(() => countPullRequestsByRepository(pullRequests), [pullRequests]);
 
   const selectedCount = repositories.filter(({ repository }) => !deselected.has(repository)).length;
 
