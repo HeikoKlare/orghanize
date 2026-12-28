@@ -2,10 +2,6 @@ import { z } from 'zod';
 import type { GithubClient } from '../github-client.ts';
 import { reviewFragment, reviewSchema, reviewStates, type GithubReview } from './review.ts';
 
-/**
- * GitHub returns at most 100 reviews at once. The latest ones come with the pull request, which is
- * enough for nearly all of them. Only for the others, `loadAllReviews` asks for the older ones.
- */
 const reviewPageFragment = `
   fragment reviewPage on PullRequestReviewConnection {
     totalCount
@@ -50,8 +46,11 @@ export const latestReviewsSchema = z.object({ id: z.string(), reviews: reviewPag
 const olderReviewsSchema = z.object({ node: z.object({ reviews: reviewPageSchema }) });
 
 /**
- * Returns all submitted reviews of a pull request, oldest first. Goes back page by page from the
- * latest ones. Fails rather than returning only a part of them.
+ * Returns all submitted reviews of a pull request, oldest first.
+ *
+ * GitHub returns at most 100 reviews at once. The latest ones come with the pull request, which is
+ * nearly always enough. Only if there are more, this goes back page by page to the oldest one.
+ * Fails rather than returning only a part of them.
  */
 export async function loadAllReviews(
   pullRequest: z.infer<typeof latestReviewsSchema>,

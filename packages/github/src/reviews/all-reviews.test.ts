@@ -42,11 +42,11 @@ interface GraphqlRequest {
 }
 
 /** Hands out the latest 100 reviews before the cursor, oldest first, as GitHub does. */
-function pageOf(reviews: Review[], before?: string) {
+function pageOf(reviews: Review[], before?: string, totalCount = reviews.length) {
   const end = before === undefined ? reviews.length : Number(before);
   const start = Math.max(0, end - 100);
   return {
-    totalCount: reviews.length,
+    totalCount,
     pageInfo: { hasPreviousPage: start > 0, startCursor: String(start) },
     nodes: reviews.slice(start, end),
   };
@@ -59,7 +59,7 @@ type Page = ReturnType<typeof pageOf>;
  * `change` alters each page of older reviews.
  */
 function simulate(
-  pullRequests: { reviews: Review[]; visibility?: string }[],
+  pullRequests: { reviews: Review[]; totalCount?: number; visibility?: string }[],
   change: (page: Page) => object = (page) => page,
 ) {
   const requests: GraphqlRequest[] = [];
@@ -72,7 +72,7 @@ function simulate(
         const page = pageOf(reviews, variables.before);
         return HttpResponse.json({ data: { node: { reviews: change(page) } } });
       }
-      const nodes = pullRequests.map(({ reviews, visibility = 'PUBLIC' }, index) => ({
+      const nodes = pullRequests.map(({ reviews, totalCount, visibility = 'PUBLIC' }, index) => ({
         id: String(index),
         number: index,
         title: 'Change',
@@ -82,7 +82,7 @@ function simulate(
         timelineItems: { nodes: [] },
         headRefOid: 'head',
         author: { login: 'octocat' },
-        reviews: pageOf(reviews),
+        reviews: pageOf(reviews, undefined, totalCount),
         repository: { nameWithOwner: 'octo-org/tools', visibility, isFork: false },
       }));
       const pageInfo = { hasNextPage: false, endCursor: null };
@@ -149,6 +149,7 @@ test('asks for the latest submitted reviews, then for those before them', async 
 
   const [latest, older] = requests.map(({ query }) => query);
   const states = 'states: [APPROVED, CHANGES_REQUESTED, COMMENTED, DISMISSED]';
+  expect(latest).toMatch(/\.\.\.latestReviews\s/);
   expect(latest).toMatch(/on PullRequest \{\s+id\s/);
   expect(latest).toContain(`reviews(${states}, last: 100)`);
   expect(older).toContain('node(id: $id)');
@@ -175,6 +176,10 @@ test('fails if GitHub returns fewer reviews than it counted', async () => {
   simulate([{ reviews: replies(150) }], (page) => ({ ...page, nodes: page.nodes.slice(1) }));
 
   await expect(collect()).rejects.toThrow('149 of 150 reviews');
+
+  simulate([{ reviews: replies(2), totalCount: 3 }]);
+
+  await expect(collect()).rejects.toThrow('2 of 3 reviews');
 });
 
 test('fails if GitHub announces older reviews but does not say which', async () => {
