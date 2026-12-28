@@ -1,0 +1,37 @@
+.entries {
+  margin-top: var(--base-size-16);
+}
+
+.later,
+.later:hover {
+  background-color: transparent;
+}
+
+.entries .later * {
+  color: var(--fgColor-muted);
+  cursor: not-allowed;
+}
+
+.navigation .button {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  /* The button is next to the app name, and the open menu has a row of its own below them. */
+  .navigation {
+    display: contents;
+  }
+
+  .navigation .button {
+    display: inline-flex;
+  }
+
+  .entries {
+    flex-basis: 100%;
+    margin-top: var(--base-size-8);
+  }
+
+  .entries[data-open='false'] {
+    display: none;
+  }
+}

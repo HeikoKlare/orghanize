@@ -67,7 +67,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
 }
 
-for (const width of [768, 1279, 1280]) {
+for (const width of [767, 768, 1024, 1280, 1407, 1408]) {
   test(`the list fits a window that is ${String(width)} pixels wide`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await open(page);
@@ -76,6 +76,9 @@ for (const width of [768, 1279, 1280]) {
       testSnapshot.pullRequests.length + 1,
     );
     await expectNoSidewaysScrolling(page);
+    // The panel starts at 768 pixels, and the table needs enough space next to it.
+    await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible({ visible: width < 768 });
+    await expect(pullRequestTable(page)).toHaveCSS('display', width < 1408 ? 'block' : 'table');
   });
 }
 
@@ -252,3 +255,118 @@ test('the page only runs its own scripts', async ({ page }) => {
   const policy = page.locator('meta[http-equiv="Content-Security-Policy"]');
   await expect(policy).toHaveAttribute('content', /default-src 'none'; script-src 'self';/);
 });
+
+const pages = (page: Page) => page.getByRole('navigation', { name: 'Pages' });
+
+test('the side panel is a menu on a phone and always visible on a desktop', async ({
+  page,
+  hasTouch,
+}) => {
+  await open(page);
+  const menu = page.getByRole('button', { name: 'Menu' });
+  const overview = pages(page).getByRole('link', { name: 'Overview' });
+  if (!hasTouch) {
+    await expect(menu).toBeHidden();
+    await page.setViewportSize({ width: 1440, height: 400 });
+    await expect(pullRequestTable(page)).toBeVisible();
+    await pullRequestTable(page).getByRole('row').last().scrollIntoViewIfNeeded();
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
+    await expect(overview).toBeInViewport({ ratio: 1 });
+
+    // In a very low window the panel scrolls on its own.
+    await page.setViewportSize({ width: 1440, height: 130 });
+    const last = pages(page).getByRole('link', { name: 'Configuration Later' });
+    await expect(last).not.toBeInViewport();
+    await page.getByRole('banner').hover();
+    await page.mouse.wheel(0, 500);
+    await expect(last).toBeInViewport();
+    return;
+  }
+
+  await expect(overview).toBeHidden();
+  await menu.tap();
+  for (const name of ['Overview', 'Notifications Later', 'Configuration Later']) {
+    await expect(pages(page).getByRole('link', { name })).toBeInViewport({ ratio: 1 });
+  }
+  await expectNoSidewaysScrolling(page);
+
+  await menu.tap();
+  await expect(overview).toBeHidden();
+
+  await menu.tap();
+  await overview.tap();
+  await expect(overview).toBeHidden();
+  await expect(page.getByRole('main')).toBeFocused();
+  await expect(menu).toBeInViewport({ ratio: 1 });
+});
+
+test('the whole page can be used with the keyboard alone', async ({ page, hasTouch }) => {
+  await open(page);
+  await expect(pullRequestTable(page)).toBeVisible();
+  const menu = page.getByRole('button', { name: 'Menu' });
+  const overview = pages(page).getByRole('link', { name: 'Overview' });
+
+  await page.keyboard.press('Tab');
+  if (hasTouch) {
+    await expect(menu).toBeFocused();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Escape');
+    await expect(overview).toBeHidden();
+    await expect(menu).toBeFocused();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+  }
+  await expect(overview).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Refresh on GitHub' })).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(overview).toBeFocused();
+  await page.keyboard.press('Enter');
+  if (hasTouch) await expect(overview).toBeHidden();
+
+  // Entries that are not available yet are skipped, and the page continues with its content.
+  const main = page.getByRole('main');
+  const inTable = pullRequestTable(page).locator('a, button');
+  const controls = [
+    main.getByRole('link', { name: 'Refresh on GitHub' }),
+    page.locator('summary'),
+    ...(await inTable.all()),
+  ];
+  for (const control of controls) {
+    await page.keyboard.press('Tab');
+    await expect(control).toBeFocused();
+    await expect(control).toBeInViewport();
+  }
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`the navigation is accessible and follows the device in ${colorScheme} mode`, async ({
+    page,
+    hasTouch,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    await open(page);
+    await expect(pullRequestTable(page)).toBeVisible();
+    if (hasTouch) await page.getByRole('button', { name: 'Menu' }).tap();
+    await expect(pages(page)).toBeVisible();
+
+    const brightness = (element: Element) =>
+      Number(/\d+/.exec(getComputedStyle(element).backgroundColor)?.[0]);
+    const values = [
+      await page.getByRole('banner').evaluate(brightness),
+      await page.locator('body').evaluate(brightness),
+    ];
+    for (const value of values) {
+      if (colorScheme === 'light') expect(value).toBeGreaterThan(200);
+      else expect(value).toBeLessThan(60);
+    }
+    const textColor = (name: string) =>
+      pages(page)
+        .getByText(name)
+        .evaluate((element) => getComputedStyle(element).color);
+    expect(await textColor('Notifications')).toBe(await textColor('Configuration'));
+    expect(await textColor('Notifications')).not.toBe(await textColor('Overview'));
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  });
+}
