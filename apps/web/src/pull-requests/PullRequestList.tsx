@@ -31,7 +31,7 @@ export function PullRequestList({ pullRequests, now }: Props) {
         </Heading>
         <CounterLabel>{pullRequests.length}</CounterLabel>
         <div className={styles.right}>
-          {isWide && <TitleSwitch checked={fullTitles} onChange={setFullTitles} />}
+          {isWide && <FullTitlesSwitch checked={fullTitles} onChange={setFullTitles} />}
         </div>
       </div>
       <div role="status">
@@ -50,10 +50,10 @@ export function PullRequestList({ pullRequests, now }: Props) {
   );
 }
 
-function TitleSwitch(props: { checked: boolean; onChange: (checked: boolean) => void }) {
+function FullTitlesSwitch(props: { checked: boolean; onChange: (checked: boolean) => void }) {
   const id = useId();
   return (
-    <div className={styles.titleSwitch}>
+    <div className={styles.fullTitlesSwitch}>
       <span id={id}>Full titles</span>
       <ToggleSwitch size="small" aria-labelledby={id} {...props} />
     </div>

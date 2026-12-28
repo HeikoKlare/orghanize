@@ -9,7 +9,7 @@
   margin-left: auto;
 }
 
-.titleSwitch {
+.fullTitlesSwitch {
   display: flex;
   align-items: center;
   gap: var(--base-size-8);

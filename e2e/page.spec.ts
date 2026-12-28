@@ -538,7 +538,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
 }
 
-const titleSwitch = (page: Page) => page.getByRole('button', { name: 'Full titles' });
+const fullTitlesSwitch = (page: Page) => page.getByRole('button', { name: 'Full titles' });
 const scrollArea = (page: Page) => page.getByRole('region', { name: /^Table of pull requests/ });
 
 /** Opens the page in a window that has room for the table. */
@@ -584,7 +584,7 @@ for (const width of [1408, 1440]) {
           [...table.querySelectorAll('td, td *')].map((part) => getComputedStyle(part).fontSize),
         );
       const sizeBefore = await fontSize();
-      if (full) await titleSwitch(page).click();
+      if (full) await fullTitlesSwitch(page).click();
       expect(await fontSize()).toEqual(sizeBefore);
 
       expect(new Set(await heights(page)).size).toBe(1);
@@ -629,7 +629,7 @@ test('the title stays in place while the table scrolls sideways, unless it is co
   await expectNoSidewaysScrolling(page);
 
   await scroll(0);
-  await titleSwitch(page).click();
+  await fullTitlesSwitch(page).click();
   await scroll(200);
   expect(await left()).toBe((start ?? 0) - 200);
 });
