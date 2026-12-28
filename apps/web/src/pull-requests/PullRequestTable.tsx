@@ -1,5 +1,4 @@
 import { copilotReviewStates, humanReviewStates, type PullRequest } from '@orghanize/core';
-import { Link } from '@primer/react';
 import {
   createColumnHelper,
   createSortedRowModel,
@@ -9,9 +8,7 @@ import {
   useTable,
 } from '@tanstack/react-table';
 import { useMemo } from 'react';
-import { Age } from './Age.tsx';
-import { CopilotReviewState } from './reviews/CopilotReviewState.tsx';
-import { HumanReviewState } from './reviews/HumanReviewState.tsx';
+import { PullRequestRow } from './PullRequestRow.tsx';
 import styles from './PullRequestTable.module.css';
 import { SortableHeading } from './SortableHeading.tsx';
 import { SortControls } from './SortControls.tsx';
@@ -81,20 +78,16 @@ export function PullRequestTable({ pullRequests, now }: Props) {
     enableSortingRemoval: false,
     enableMultiSort: false,
   });
-  const sortedColumn = table.getAllLeafColumns().find((column) => column.getIsSorted());
+  const headers = table.getFlatHeaders();
+  const sortedColumn = headers.find(({ column }) => column.getIsSorted())?.column;
   return (
     <>
       {sortedColumn && (
         <SortControls
-          columns={table.getFlatHeaders().map(({ id, column }) => ({
-            id,
-            name: String(column.columnDef.header),
-          }))}
+          columns={headers.map(({ id, column }) => ({ id, name: String(column.columnDef.header) }))}
           sortedBy={sortedColumn.id}
           direction={sortedColumn.getIsSorted() || 'asc'}
-          onColumnChange={(id) => {
-            table.getColumn(id)?.toggleSorting();
-          }}
+          onColumnChange={(id) => table.getColumn(id)?.toggleSorting()}
           onReverse={() => {
             sortedColumn.toggleSorting();
           }}
@@ -103,7 +96,7 @@ export function PullRequestTable({ pullRequests, now }: Props) {
       <table className={styles.table} aria-label="Pull requests">
         <thead>
           <tr>
-            {table.getFlatHeaders().map((header) => (
+            {headers.map((header) => (
               <SortableHeading
                 key={header.id}
                 direction={header.column.getIsSorted()}
@@ -115,43 +108,9 @@ export function PullRequestTable({ pullRequests, now }: Props) {
           </tr>
         </thead>
         <tbody>
-          {table
-            .getRowModel()
-            .rows.map(
-              ({
-                original: {
-                  url,
-                  title,
-                  number,
-                  repository,
-                  createdAt,
-                  readySince,
-                  humanReview,
-                  copilotReview,
-                },
-              }) => (
-                <tr key={url}>
-                  <td className={styles.title}>
-                    <Link href={url}>
-                      {title} <span className={styles.number}>#{number}</span>
-                    </Link>
-                  </td>
-                  <td className={styles.repository}>{repository}</td>
-                  <td className={styles.age} data-label="Open">
-                    <Age since={new Date(createdAt)} now={now} />
-                  </td>
-                  <td className={styles.age} data-label="Ready">
-                    {readySince ? <Age since={new Date(readySince)} now={now} /> : 'Draft'}
-                  </td>
-                  <td className={styles.review} data-label="Human review">
-                    <HumanReviewState review={humanReview} />
-                  </td>
-                  <td className={styles.review} data-label="Copilot review">
-                    {copilotReview && <CopilotReviewState review={copilotReview} />}
-                  </td>
-                </tr>
-              ),
-            )}
+          {table.getRowModel().rows.map(({ id, original }) => (
+            <PullRequestRow key={id} pullRequest={original} now={now} />
+          ))}
         </tbody>
       </table>
     </>
