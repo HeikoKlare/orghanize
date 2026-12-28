@@ -12,6 +12,7 @@
 }
 
 .details {
-  color: var(--fgColor-muted);
+  padding: var(--base-size-8) var(--base-size-12);
   font-size: var(--text-body-size-small);
+  overflow-wrap: anywhere;
 }
