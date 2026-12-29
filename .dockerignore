@@ -4,6 +4,8 @@
 !package-lock.json
 !packages/core/package.json
 !packages/core/src
+!packages/github/package.json
+!packages/github/src
 !apps/server/package.json
 !apps/server/src
 !apps/web/dist

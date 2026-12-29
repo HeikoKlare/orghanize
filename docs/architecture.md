@@ -28,16 +28,17 @@ backend (container)                  web app
   reminders, events
 ```
 
-The backend already serves the web app (ADR 0003). GitHub access and reminders follow. It will
-reuse the collector's code and serve the same format, so the web app needs no rebuild of
+The backend already serves the web app and loads the pull requests (ADR 0003). Reminders follow. It
+uses the same code as the collector and serves the same format, so the web app needs no rebuild of
 its foundations. The preview on Pages has no server: it uses the snapshot, and the browser
 stores what the user enters.
 
 One build serves everywhere. A server says in the data whether it is staging or production.
 Data without that comes from a preview.
 
-Until the server loads the data live (#89), its image contains the list that the collector
-wrote before the build, so the list is as old as the last merge or release.
+The server loads the list after every start and keeps it in memory. Its image also contains the
+list that the collector wrote before the build. The server shows that one until loading is done,
+if it fails, and if there is no token.
 
 ## Stack
 
@@ -56,13 +57,13 @@ wrote before the build, so the list is as old as the last merge or release.
 ## Modules
 
 One repository with npm workspaces, so that parts can be deployed separately. An arrow
-means "may import"; the dashed arrow comes later.
+means "may import".
 
 ```mermaid
 flowchart TD
   collector["apps/collector"] --> github["packages/github"]
   collector --> core["packages/core"]
-  server["apps/server"] -.-> github
+  server["apps/server"] --> github
   server --> core
   web["apps/web"] --> core
   github --> core
@@ -74,7 +75,7 @@ flowchart TD
 | `packages/github` | GitHub queries and mapping to the data model. Lets only public data through | Octokit, Zod |
 | `apps/collector` | Command-line entry point used by the Action. Writes `snapshot.json` | |
 | `apps/web` | User interface. Reads `snapshot.json` over HTTP and checks it against the contract | React, Primer, TanStack, Zod |
-| `apps/server` | Backend. Serves the web app and its data. Later it loads PRs live and stores reminders and tokens, and replaces the collector, except perhaps for the preview | Hono, SQLite |
+| `apps/server` | Backend. Serves the web app and loads the PRs. Later it stores reminders, and replaces the collector, except perhaps for the preview | Hono, SQLite |
 
 `e2e/` holds the browser tests of the built site.
 
@@ -117,8 +118,8 @@ Tests find elements as a user does, by heading, label or text, not by position. 
 test about the order itself uses positions. Moving a column must not break other tests.
 
 Testcontainers runs the server's real image with invented pull requests, also in a browser.
-The `image` workflow publishes exactly the image that passed. Once the server loads data
-itself, it runs against a fake GitHub server.
+The `image` workflow publishes exactly the image that passed. A fake GitHub server takes the place
+of the real one, as the variable `GITHUB_API_URL` sets its address.
 
 ## Security
 
@@ -127,8 +128,9 @@ GitHub Pro, so open-source tools take their place.
 
 | Risk | Measure |
 |---|---|
-| Private data on the public page | The collector requests public PRs only **and** drops any result whose repository is not public. A test proves both |
+| Private data on the public page | `packages/github` requests public PRs only **and** drops any result whose repository is not public. A test proves both |
 | Token in the site | The app build receives no token. CI searches the built files for token patterns |
+| Token of the server | Only in its environment, without any permissions. Errors are logged without the request, and browsers never get them |
 | Secrets in git | Gitleaks on every PR |
 | Vulnerable code | Semgrep on every PR |
 | Vulnerable dependencies | Dependabot, `npm audit` on every PR |

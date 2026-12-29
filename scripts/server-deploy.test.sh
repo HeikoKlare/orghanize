@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 name=orghanize-deploy-test-$$
 folder=$(mktemp -d)
 export COMPOSE_PROJECT_NAME=$name STAGING_PORT=18081 PRODUCTION_PORT=18080 IMAGE=localhost:15000/orghanize
-export HOST_NAMES=server.example
+export HOST_NAMES=server.example GITHUB_USER='' GITHUB_TOKEN=''
 trap 'docker compose -f "$folder/compose.yaml" down --timeout 1 >/dev/null 2>&1
   docker rm -fv "$name" >/dev/null 2>&1
   docker images -q "$IMAGE" | sort -u | xargs -r docker image rm -f >/dev/null 2>&1
@@ -50,10 +50,12 @@ expect() { # <description> <port> <version> <counter>
 }
 
 cp deploy/server/* "$folder"
-# Compose reads this file as well. It only shortens the waiting.
+# Compose reads this file as well. It shortens the waiting and keeps the test away from GitHub.
 cat >"$folder/compose.override.yaml" <<'YAML'
 services:
-  staging: &fast { healthcheck: { interval: 1s, start_period: 20s, start_interval: 200ms } }
+  staging: &fast
+    healthcheck: { interval: 1s, start_period: 20s, start_interval: 200ms }
+    environment: { GITHUB_API_URL: 'http://127.0.0.1:12345' }
   production: *fast
 YAML
 docker run -d --name "$name" -p 127.0.0.1:15000:5000 registry:2 >/dev/null
@@ -81,6 +83,27 @@ for port in 18081 18080; do
   [[ $names == "200 403 " ]] || { echo "FAIL  only configured host names work: $names"; exit 1; }
 done
 echo "ok    only configured host names work"
+
+for service in staging production; do
+  if docker compose -f "$folder/compose.yaml" logs "$service" 2>&1 | grep -q 'Loading the pull'; then
+    echo "FAIL  without a token, $service asks GitHub"; exit 1
+  fi
+done
+echo "ok    without a token, nobody asks GitHub"
+printf 'GITHUB_USER=octocat\nGITHUB_TOKEN=secret-token\n' >"$folder/.env"
+env -u GITHUB_USER -u GITHUB_TOKEN sh "$folder/update.sh" >"$folder/log" 2>&1 || { cat "$folder/log"; exit 1; }
+for service in staging production; do
+  for _ in {1..20}; do
+    log=$(docker compose -f "$folder/compose.yaml" logs "$service" 2>&1)
+    [[ $log == *'Loading the pull requests failed'* ]] && break
+    sleep 0.5
+  done
+  [[ $log == *'Loading the pull requests failed'* && $log != *secret-token* ]] ||
+    { echo "FAIL  $service uses the token from .env and does not log it: $log"; exit 1; }
+done
+echo "ok    both use the token from .env and do not log it"
+expect "the app works although GitHub cannot be reached" 18081 one 1
+rm "$folder/.env"
 
 count 18080
 

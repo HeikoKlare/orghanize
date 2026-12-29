@@ -55,8 +55,8 @@ survive a page reload in the same browser.
 
 The page shows when its data was collected, and warns when that is more than 24
 hours ago. In the preview, a link leads to the GitHub workflow where people with access to the
-repository can refresh the list. On a server, the list is as old as the version until the
-server loads it live.
+repository can refresh the list. A server loads the list whenever it starts. Until that is
+done, if it fails or if the server has no token, the list is as old as the version.
 
 **Ready since.** The time of the latest "ready for review" event. If there is none
 and the PR is not a draft, the creation time.
