@@ -1,14 +1,34 @@
 import { snapshotSchema } from '@orghanize/core';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-async function loadSnapshot() {
-  // GitHub Pages lets browsers reuse files for ten minutes, which would hide a refresh.
-  const response = await fetch('./snapshot.json', { cache: 'no-cache' });
+const queryKey = ['snapshot'];
+
+async function loadSnapshot(url: string, options: RequestInit) {
+  const response = await fetch(url, options);
   if (!response.ok) throw new Error(`Loading the snapshot failed: ${String(response.status)}`);
   return snapshotSchema.parse(await response.json());
 }
 
 /** The collected data. It is loaded once, however many parts of the page use it. */
 export function useSnapshot() {
-  return useQuery({ queryKey: ['snapshot'], queryFn: loadSnapshot, retry: false });
+  return useQuery({
+    queryKey,
+    // GitHub Pages lets browsers reuse files for ten minutes, which would hide a refresh.
+    queryFn: () => loadSnapshot('./snapshot.json', { cache: 'no-cache' }),
+    retry: false,
+  });
+}
+
+/** Lets the server load the data from GitHub, and then shows it everywhere on the page. */
+export function useRefresh() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => loadSnapshot('./refresh', { method: 'POST' }),
+    networkMode: 'always', // fails without a connection instead of waiting for it
+    onSuccess: async (snapshot) => {
+      // An answer that is still on its way may be older.
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData(queryKey, snapshot);
+    },
+  });
 }

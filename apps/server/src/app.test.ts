@@ -2,9 +2,10 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { Snapshot } from '@orghanize/core';
-import { afterEach, beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createApp } from './app.ts';
 import { openCounter } from './counter.ts';
+import { createList } from './list.ts';
 
 const snapshot: Snapshot = {
   collectedAt: '2026-12-24T12:00:00Z',
@@ -13,6 +14,8 @@ const snapshot: Snapshot = {
 };
 const home = '192.168.1.2:8081';
 
+const load = vi.fn<() => Promise<Snapshot>>();
+let list: ReturnType<typeof createList>;
 let counter: ReturnType<typeof openCounter>;
 let app: ReturnType<typeof createApp>;
 let site: string;
@@ -24,7 +27,11 @@ beforeEach(() => {
   writeFileSync(path.join(site, 'assets', 'index-abc.js'), 'start()');
   writeFileSync(path.join(site, 'snapshot.json'), 'as collected');
   counter = openCounter(':memory:');
-  app = createApp({ counter, hostNames: ['SERVER.example.net'], site, snapshot: () => snapshot });
+  load.mockReset();
+  vi.spyOn(console, 'log').mockReturnValue();
+  vi.spyOn(console, 'error').mockReturnValue();
+  list = createList(snapshot, load);
+  app = createApp({ counter, hostNames: ['SERVER.example.net'], site, list });
 });
 afterEach(() => {
   counter.close();
@@ -47,7 +54,41 @@ test('serves the web app', async () => {
 
 test('serves the data of this installation instead of the collected file', async () => {
   const response = await request('/snapshot.json');
-  expect(await response.json()).toEqual(snapshot);
+  expect(await response.json()).toEqual({ ...snapshot, canRefresh: true });
+});
+
+const refresh = (origin = `http://${home}`) =>
+  request('/refresh', { method: 'POST', headers: { origin } });
+
+test('loads the list when it is refreshed, and keeps it', async () => {
+  const collectedAt = '2026-12-25T12:00:00Z';
+  load.mockResolvedValue({ collectedAt, pullRequests: [] });
+  const expected = { ...snapshot, collectedAt, canRefresh: true };
+
+  const response = await refresh();
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual(expected);
+  expect(await (await request('/snapshot.json')).json()).toEqual(expected);
+});
+
+test('says that refreshing failed without details, and keeps the list', async () => {
+  load.mockRejectedValue(new Error('secret-token is wrong'));
+
+  const response = await refresh();
+  expect(response.status).toBe(502);
+  expect(await response.text()).toBe('The pull requests could not be loaded from GitHub.');
+  expect(await (await request('/snapshot.json')).json()).toMatchObject(snapshot);
+});
+
+test('cannot be refreshed without a token', async () => {
+  app = createApp({ counter, hostNames: [], site, list: createList(snapshot) });
+  expect((await refresh()).status).toBe(404);
+});
+
+test('foreign websites and links cannot refresh the list', async () => {
+  expect((await refresh('https://evil.example')).status).toBe(403);
+  expect((await request('/refresh')).status).toBe(404);
+  expect(load).not.toHaveBeenCalled();
 });
 
 test('an update shows at once, as only files with a new name per version are cached', async () => {
@@ -114,14 +155,14 @@ test.each([
 });
 
 test('rejects a broken host name also if none is configured', async () => {
-  app = createApp({ counter, hostNames: [''], site, snapshot: () => snapshot });
+  app = createApp({ counter, hostNames: [''], site, list });
   expect((await request('/', { host: 'not a host' })).status).toBe(403);
   expect((await request('/')).status).toBe(200);
 });
 
 test('understands configured host names that were copied with more than the name', async () => {
   const hostNames = ['https://one.example:8443/', 'http://two.example', 'three.example:8080'];
-  app = createApp({ counter, hostNames, site, snapshot: () => snapshot });
+  app = createApp({ counter, hostNames, site, list });
   for (const host of ['one.example:8443', 'two.example', 'three.example']) {
     expect((await request('/', { host })).status, host).toBe(200);
   }

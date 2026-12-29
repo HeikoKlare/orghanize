@@ -80,7 +80,6 @@ test.concurrent('shows the pull requests, "Staging" and its version in a browser
 const fromGithub = {
   id: 'PR_1',
   number: 1,
-  title: 'Loaded from GitHub',
   url: 'https://github.com/octo-org/tools/pull/1',
   createdAt: '2026-12-01T12:00:00Z',
   isDraft: false,
@@ -91,10 +90,12 @@ const fromGithub = {
   repository: { nameWithOwner: 'octo-org/tools', visibility: 'PUBLIC', isFork: false },
 };
 
-test.concurrent('replaces the pull requests of the image with those from GitHub', async () => {
+test.concurrent('shows the pull requests from GitHub after the start and a refresh', async () => {
+  let title = 'Loaded after the start';
   const pageInfo = { hasNextPage: false, endCursor: null };
-  const answer = { data: { search: { issueCount: 1, pageInfo, nodes: [fromGithub] } } };
   const github = createServer((_, response) => {
+    const nodes = [{ ...fromGithub, title }];
+    const answer = { data: { search: { issueCount: 1, pageInfo, nodes } } };
     response.setHeader('content-type', 'application/json').end(JSON.stringify(answer));
   }).listen(0);
   await once(github, 'listening');
@@ -104,13 +105,22 @@ test.concurrent('replaces the pull requests of the image with those from GitHub'
     GITHUB_USER: 'octocat',
     GITHUB_TOKEN: 'test-token',
   });
+  const browser = await chromium.launch();
   try {
     await vi.waitFor(async () => {
       const text = await (await fetch(`${url()}/snapshot.json`)).text();
-      expect(text).toContain('Loaded from GitHub');
+      expect(text).toContain('Loaded after the start');
       expect(text).not.toContain('Add a list of open pull requests');
     }, 10_000);
+
+    const page = await browser.newPage();
+    await page.goto(url());
+    await page.getByRole('link', { name: 'Loaded after the start' }).waitFor();
+    title = 'Loaded by the refresh';
+    await page.getByRole('button', { name: 'Refresh' }).click();
+    await page.getByRole('link', { name: 'Loaded by the refresh' }).waitFor();
   } finally {
+    await browser.close();
     await container.stop();
     github.close();
   }

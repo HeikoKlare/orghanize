@@ -24,6 +24,8 @@ export const snapshotSchema = z.object({
   collectedAt: z.iso.datetime(),
   /** Which installation the server is. Missing if there is no server, so in a preview */
   environment: z.enum(['staging', 'production']).optional(),
+  /** Whether the server can load the pull requests again. It cannot without a token */
+  canRefresh: z.boolean().optional(),
   pullRequests: z.array(pullRequestSchema),
 });
 

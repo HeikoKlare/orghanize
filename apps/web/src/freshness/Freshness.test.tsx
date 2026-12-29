@@ -1,11 +1,49 @@
 // @vitest-environment jsdom
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import { App } from '../App.tsx';
-import { fetchMock, findRows, hour, pullRequest, serve } from '../shared/test-page.ts';
+import {
+  fetchMock,
+  findRows,
+  hour,
+  pullRequest,
+  serve,
+  shownNumbers,
+} from '../shared/test-page.ts';
 
 /** The only place that knows the wording, so that a new one cannot hide a wrong warning. */
 const queryOldDataWarning = () => screen.queryByText(/24 hours old/);
+
+const queryRefresh = () => screen.queryByRole('button', { name: /^Refresh/ });
+const queryFailure = () => screen.queryByText('Refreshing failed');
+
+/** A server whose list is from March 5. `refresh` answers when the user asks for a newer one. */
+function onServer({
+  canRefresh = true,
+  refresh = () => Promise.resolve(new Response('', { status: 404 })),
+}: {
+  canRefresh?: boolean;
+  refresh?: () => Promise<Response>;
+}) {
+  const refreshes = vi.fn(refresh);
+  fetchMock.mockImplementation((url, options) => {
+    if (url === './refresh' && options?.method === 'POST') return refreshes();
+    return Promise.resolve(serverData('2026-03-05T12:00:00Z', 7, canRefresh));
+  });
+  return refreshes;
+}
+
+const serverData = (collectedAt: string, number: number, canRefresh = true) =>
+  Response.json({
+    collectedAt,
+    environment: 'staging',
+    canRefresh,
+    pullRequests: [pullRequest(number, 49)],
+  });
+
+const clickRefresh = async () => {
+  fireEvent.click(await screen.findByRole('button', { name: /^Refresh/ }));
+};
 
 test.each([
   ['a list', [pullRequest(7, 49)]],
@@ -17,6 +55,7 @@ test.each([
   render(<App />);
 
   expect(await screen.findByText(/^Collected Mar 5, 2026, \d/)).toBeTruthy();
+  expect(queryRefresh()).toBeNull();
   const link = screen.getByRole('link', { name: 'Refresh on GitHub' });
   // Any repository, so that the test still holds if this one is moved.
   expect(link.getAttribute('href')).toMatch(
@@ -24,20 +63,13 @@ test.each([
   );
 });
 
-test('has no link to refresh the list on a server, as the workflow does not reach it', async () => {
-  fetchMock.mockImplementation(() =>
-    Promise.resolve(
-      Response.json({
-        collectedAt: '2026-03-05T12:00:00Z',
-        environment: 'staging',
-        pullRequests: [],
-      }),
-    ),
-  );
+test('has neither a link nor a button on a server without a token', async () => {
+  onServer({ canRefresh: false });
   render(<App />);
 
   expect(await screen.findByText(/^Collected Mar 5, 2026, \d/)).toBeTruthy();
   expect(screen.queryByRole('link', { name: 'Refresh on GitHub' })).toBeNull();
+  expect(queryRefresh()).toBeNull();
 });
 
 test.each([
@@ -90,4 +122,74 @@ test('warns while the page stays visible', async () => {
   });
 
   expect(queryOldDataWarning()).toBeTruthy();
+});
+
+test('refreshing on a server changes the list and its time', async () => {
+  onServer({ refresh: () => Promise.resolve(serverData('2026-03-06T12:00:00Z', 8)) });
+  render(<App />);
+  expect(await shownNumbers()).toEqual([7]);
+  expect(screen.queryByRole('link', { name: 'Refresh on GitHub' })).toBeNull();
+
+  await clickRefresh();
+
+  expect(await screen.findByText(/^Collected Mar 6, 2026, \d/)).toBeTruthy();
+  expect(await shownNumbers()).toEqual([8]);
+  expect(queryFailure()).toBeNull();
+});
+
+test('shows that it is refreshing, and does not start again meanwhile', async () => {
+  let finish: (response: Response) => void = () => undefined;
+  const refreshes = onServer({ refresh: () => new Promise((resolve) => (finish = resolve)) });
+  render(<App />);
+
+  await clickRefresh();
+  await waitFor(() => {
+    expect(queryRefresh()?.getAttribute('aria-disabled')).toBe('true');
+  });
+  expect(screen.getAllByText('Refreshing…').length).toBeGreaterThan(0);
+  await clickRefresh();
+  expect(refreshes).toHaveBeenCalledTimes(1);
+
+  finish(serverData('2026-03-06T12:00:00Z', 8));
+  await waitFor(() => {
+    expect(queryRefresh()?.getAttribute('aria-disabled')).not.toBe('true');
+  });
+  expect(screen.queryByText('Refreshing…')).toBeNull();
+});
+
+test.each([
+  ['GitHub cannot be reached', () => Promise.resolve(new Response('', { status: 502 }))],
+  ['the server cannot be reached', () => Promise.reject(new TypeError('Failed to fetch'))],
+  ['the answer is invalid', () => Promise.resolve(Response.json({ pullRequests: [] }))],
+])('keeps the list and says so if %s, until it works again', async (_, refresh) => {
+  const refreshes = onServer({ refresh });
+  render(<App />);
+
+  await clickRefresh();
+  await waitFor(() => {
+    expect(queryFailure()).toBeTruthy();
+  });
+  expect(screen.getByRole('alert').textContent).toContain('Refreshing failed');
+  expect(await shownNumbers()).toEqual([7]);
+  expect(screen.getByText(/^Collected Mar 5, 2026, \d/)).toBeTruthy();
+
+  refreshes.mockResolvedValue(serverData('2026-03-06T12:00:00Z', 8));
+  await clickRefresh();
+  await waitFor(() => {
+    expect(queryFailure()).toBeNull();
+  });
+  expect(await shownNumbers()).toEqual([8]);
+});
+
+test('says at once that refreshing failed if the device is offline', async () => {
+  onServer({ refresh: () => Promise.reject(new TypeError('Failed to fetch')) });
+  render(<App />);
+  await findRows();
+  window.dispatchEvent(new Event('offline'));
+
+  await clickRefresh();
+
+  await waitFor(() => {
+    expect(queryFailure()).toBeTruthy();
+  });
 });

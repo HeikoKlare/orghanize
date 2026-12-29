@@ -16,16 +16,15 @@ const {
 } = process.env;
 
 const collected = readSnapshot(path.join(SITE_DIR, 'snapshot.json'), ENVIRONMENT);
-const load = configureGithub(process.env);
-const list = createList(collected, load);
+const list = createList(collected, configureGithub(process.env));
 const counter = openCounter(path.join(DATA_DIR, 'orghanize.db'));
 const hostNames = HOST_NAMES.split(',').map((name) => name.trim());
-const app = createApp({ counter, hostNames, site: SITE_DIR, snapshot: list.current });
+const app = createApp({ counter, hostNames, site: SITE_DIR, list });
 
 const server = serve({ fetch: app.fetch, port: Number(PORT) }, ({ port }: AddressInfo) => {
   console.log(`${String(collected.environment)} on port ${String(port)}`);
 });
-if (load) void list.refresh();
+if (list.canRefresh) void list.refresh();
 
 // Docker stops containers with SIGTERM. Without a handler it would wait and then kill them.
 process.once('SIGTERM', () => {

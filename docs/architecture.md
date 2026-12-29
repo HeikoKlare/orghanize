@@ -36,9 +36,9 @@ stores what the user enters.
 One build serves everywhere. A server says in the data whether it is staging or production.
 Data without that comes from a preview.
 
-The server loads the list after every start and keeps it in memory. Its image also contains the
-list that the collector wrote before the build. The server shows that one until loading is done,
-if it fails, and if there is no token.
+The server loads the list after every start and when the user refreshes it, and keeps it in
+memory. Its image also contains the list that the collector wrote before the build. The server
+shows that one until loading worked for the first time, and if there is no token.
 
 ## Stack
 

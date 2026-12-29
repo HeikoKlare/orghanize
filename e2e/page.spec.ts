@@ -55,7 +55,7 @@ async function cellIn(row: Locator, heading: string) {
   return row.getByRole('cell').nth(index);
 }
 
-/** Leaves out hidden elements, as their animations may never finish. */
+/** Leaves out what never finishes: hidden elements, and endless animations such as a spinner. */
 async function waitForAnimations(page: Page) {
   await page.waitForFunction(() =>
     document
@@ -63,6 +63,7 @@ async function waitForAnimations(page: Page) {
       .every(
         ({ playState, effect }) =>
           playState !== 'running' ||
+          effect?.getComputedTiming().endTime === Infinity ||
           !(effect instanceof KeyframeEffect && effect.target?.checkVisibility()),
       ),
   );
@@ -489,6 +490,44 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(page.getByRole('link', { name: 'Refresh on GitHub' })).toBeVisible();
     await expectNoSidewaysScrolling(page);
     await expectAccessible(page);
+  });
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`the list on a server can be refreshed with the keyboard in ${colorScheme} mode`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    let answer: (data: unknown) => void = () => undefined;
+    await page.route(
+      (url) => url.pathname === '/orghanize/preview/pr-1/refresh',
+      async (route) => {
+        await route.fulfill({ json: await new Promise((resolve) => (answer = resolve)) });
+      },
+    );
+    await open(page, { ...testSnapshot, environment: 'staging', canRefresh: true });
+
+    const button = page.getByRole('button', { name: 'Refresh' });
+    await button.focus();
+    const place = await button.boundingBox();
+    await page.keyboard.press('Enter');
+    await expect(button).toHaveAccessibleDescription('Refreshing…');
+    await expectAccessible(page);
+
+    answer({ message: 'not a list' });
+    await expect(page.getByRole('alert')).toContainText('Refreshing failed');
+    await expect(entries(page)).toHaveCount(testSnapshot.pullRequests.length);
+    await expectAccessible(page);
+    await expectNoSidewaysScrolling(page);
+    // Trying again needs no search for the button.
+    await expect(button).toBeFocused();
+    expect(await button.boundingBox()).toEqual(place);
+
+    await page.keyboard.press('Enter');
+    await expect(button).toHaveAccessibleDescription('Refreshing…');
+    answer({ ...testSnapshot, environment: 'staging', canRefresh: true, pullRequests: [] });
+    await expect(page.getByText('No open pull requests')).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveCount(0);
   });
 }
 
