@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Runs the files for the NAS against a local registry, as the NAS does. Needs root, as there,
-# and the image from "npm run build:image".
+# Runs the files in deploy/server against a local registry. Needs root, as in real use, and the
+# image from "npm run build:image".
 set -euo pipefail
 cd "$(dirname "$0")/.."
-name=orghanize-nas-test-$$
+name=orghanize-deploy-test-$$
 folder=$(mktemp -d)
 export COMPOSE_PROJECT_NAME=$name STAGING_PORT=18081 PRODUCTION_PORT=18080 IMAGE=localhost:15000/orghanize
 trap 'docker compose -f "$folder/compose.yaml" down --timeout 1 >/dev/null 2>&1
@@ -39,7 +39,7 @@ expect() { # <description> <port> <version> <counter>
   printf 'FAIL  %s\n%s\n' "$1" "$page"; cat "$folder/log"; exit 1
 }
 
-cp deploy/nas/* "$folder"
+cp deploy/server/* "$folder"
 # Compose reads this file as well. It only shortens the waiting.
 cat >"$folder/compose.override.yaml" <<'YAML'
 services:

@@ -1,4 +1,4 @@
-# Runs staging and production on the NAS. See README.md.
+# Runs staging and production on the server. See README.md.
 name: orghanize
 
 x-server: &server
