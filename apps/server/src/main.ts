@@ -13,10 +13,20 @@ const {
   ENVIRONMENT,
   HOST_NAMES = '',
   SITE_DIR = path.join(import.meta.dirname, '../../web/dist'),
+  GITHUB_USER = '',
+  GITHUB_TOKEN = '',
+  GITHUB_API_URL,
 } = process.env;
+const user = GITHUB_USER.trim();
+const token = GITHUB_TOKEN.trim();
+// Does not stop the server, as the rest of the app works without it.
+if (token && !user) {
+  console.error('The pull requests are not loaded, as GITHUB_USER is missing.');
+}
 
 const collected = readSnapshot(path.join(SITE_DIR, 'snapshot.json'), ENVIRONMENT);
-const list = createList(collected, configureGithub(process.env));
+const load = token && user ? configureGithub(user, token, GITHUB_API_URL) : undefined;
+const list = createList(collected, load);
 const counter = openCounter(path.join(DATA_DIR, 'orghanize.db'));
 const hostNames = HOST_NAMES.split(',').map((name) => name.trim());
 const app = createApp({ counter, hostNames, site: SITE_DIR, list });
