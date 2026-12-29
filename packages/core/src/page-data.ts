@@ -29,8 +29,8 @@ export const snapshotSchema = z.object({
   pullRequests: z.array(pullRequestSchema),
 });
 
-/** Why a server has no data. */
-const missingDataSchema = z.object({
+/** Why a server has no data. Strict, so that invalid data is not mistaken for missing data. */
+const missingDataSchema = z.strictObject({
   environment: environmentSchema,
   /** `not-configured` means that it does not know the user or has no token. */
   status: z.enum(['loading', 'failed', 'not-configured']),
