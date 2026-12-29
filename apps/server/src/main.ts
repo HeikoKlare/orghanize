@@ -3,9 +3,8 @@ import path from 'node:path';
 import { serve } from '@hono/node-server';
 import { createApp } from './app.ts';
 import { openCounter } from './counter.ts';
-import { configureGithub } from './github.ts';
-import { createList } from './list.ts';
-import { readSnapshot } from './snapshot.ts';
+import { createLiveSnapshot } from './live-snapshot.ts';
+import { loadFromGithub, readSnapshot } from './snapshot.ts';
 
 const {
   DATA_DIR = '.',
@@ -25,16 +24,16 @@ if (token && !user) {
 }
 
 const collected = readSnapshot(path.join(SITE_DIR, 'snapshot.json'), ENVIRONMENT);
-const load = token && user ? configureGithub(user, token, GITHUB_API_URL) : undefined;
-const list = createList(collected, load);
+const load = token && user ? () => loadFromGithub(user, token, GITHUB_API_URL) : undefined;
+const snapshot = createLiveSnapshot(collected, load);
 const counter = openCounter(path.join(DATA_DIR, 'orghanize.db'));
 const hostNames = HOST_NAMES.split(',').map((name) => name.trim());
-const app = createApp({ counter, hostNames, site: SITE_DIR, list });
+const app = createApp({ counter, hostNames, site: SITE_DIR, snapshot });
 
 const server = serve({ fetch: app.fetch, port: Number(PORT) }, ({ port }: AddressInfo) => {
   console.log(`${String(collected.environment)} on port ${String(port)}`);
 });
-if (list.canRefresh) void list.refresh();
+if (load) void snapshot.refresh(); // the app can be used meanwhile
 
 // Docker stops containers with SIGTERM. Without a handler it would wait and then kill them.
 process.once('SIGTERM', () => {

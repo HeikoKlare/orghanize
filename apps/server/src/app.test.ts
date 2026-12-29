@@ -5,9 +5,9 @@ import type { Snapshot } from '@orghanize/core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createApp } from './app.ts';
 import { openCounter } from './counter.ts';
-import { createList } from './list.ts';
+import { createLiveSnapshot } from './live-snapshot.ts';
 
-const snapshot: Snapshot = {
+const collected: Snapshot = {
   collectedAt: '2026-12-24T12:00:00Z',
   environment: 'staging',
   pullRequests: [],
@@ -15,7 +15,7 @@ const snapshot: Snapshot = {
 const home = '192.168.1.2:8081';
 
 const load = vi.fn<() => Promise<Snapshot>>();
-let list: ReturnType<typeof createList>;
+let snapshot: ReturnType<typeof createLiveSnapshot>;
 let counter: ReturnType<typeof openCounter>;
 let app: ReturnType<typeof createApp>;
 let site: string;
@@ -30,8 +30,8 @@ beforeEach(() => {
   load.mockReset();
   vi.spyOn(console, 'log').mockReturnValue();
   vi.spyOn(console, 'error').mockReturnValue();
-  list = createList(snapshot, load);
-  app = createApp({ counter, hostNames: ['SERVER.example.net'], site, list });
+  snapshot = createLiveSnapshot(collected, load);
+  app = createApp({ counter, hostNames: ['SERVER.example.net'], site, snapshot });
 });
 afterEach(() => {
   counter.close();
@@ -54,7 +54,7 @@ test('serves the web app', async () => {
 
 test('serves the data of this installation instead of the collected file', async () => {
   const response = await request('/snapshot.json');
-  expect(await response.json()).toEqual({ ...snapshot, canRefresh: true });
+  expect(await response.json()).toEqual({ ...collected, canRefresh: true });
 });
 
 const refresh = (origin = `http://${home}`) =>
@@ -63,7 +63,7 @@ const refresh = (origin = `http://${home}`) =>
 test('loads the list when it is refreshed, and keeps it', async () => {
   const collectedAt = '2026-12-25T12:00:00Z';
   load.mockResolvedValue({ collectedAt, pullRequests: [] });
-  const expected = { ...snapshot, collectedAt, canRefresh: true };
+  const expected = { ...collected, collectedAt, canRefresh: true };
 
   const response = await refresh();
   expect(response.status).toBe(200);
@@ -77,11 +77,11 @@ test('says that refreshing failed without details, and keeps the list', async ()
   const response = await refresh();
   expect(response.status).toBe(502);
   expect(await response.text()).toBe('The pull requests could not be loaded from GitHub.');
-  expect(await (await request('/snapshot.json')).json()).toMatchObject(snapshot);
+  expect(await (await request('/snapshot.json')).json()).toMatchObject(collected);
 });
 
 test('cannot be refreshed without a token', async () => {
-  app = createApp({ counter, hostNames: [], site, list: createList(snapshot) });
+  app = createApp({ counter, hostNames: [], site, snapshot: createLiveSnapshot(collected) });
   expect((await refresh()).status).toBe(404);
 });
 
@@ -155,14 +155,14 @@ test.each([
 });
 
 test('rejects a broken host name also if none is configured', async () => {
-  app = createApp({ counter, hostNames: [''], site, list });
+  app = createApp({ counter, hostNames: [''], site, snapshot });
   expect((await request('/', { host: 'not a host' })).status).toBe(403);
   expect((await request('/')).status).toBe(200);
 });
 
 test('understands configured host names that were copied with more than the name', async () => {
   const hostNames = ['https://one.example:8443/', 'http://two.example', 'three.example:8080'];
-  app = createApp({ counter, hostNames, site, list });
+  app = createApp({ counter, hostNames, site, snapshot });
   for (const host of ['one.example:8443', 'two.example', 'three.example']) {
     expect((await request('/', { host })).status, host).toBe(200);
   }

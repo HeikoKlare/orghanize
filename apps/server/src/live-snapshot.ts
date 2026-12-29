@@ -1,11 +1,11 @@
 import type { Snapshot } from '@orghanize/core';
 
 /**
- * The pull requests that this installation shows. At first those that came with the version, then
- * those of the latest successful refresh. Kept in memory only, as every start loads them again.
- * Without `load`, they cannot be refreshed.
+ * The snapshot that this installation shows. At first the one that came with the version, then the
+ * one of the latest successful refresh. Kept in memory only, as every start loads it again.
+ * Without `load`, it cannot be refreshed.
  */
-export function createList(collected: Snapshot, load?: () => Promise<Snapshot>) {
+export function createLiveSnapshot(collected: Snapshot, load?: () => Promise<Snapshot>) {
   const { environment } = collected;
   const canRefresh = load !== undefined;
   let current: Snapshot = { ...collected, canRefresh };
@@ -29,8 +29,8 @@ export function createList(collected: Snapshot, load?: () => Promise<Snapshot>) 
     canRefresh,
     current: () => current,
     /**
-     * Loads the pull requests and returns whether that worked. If not, the previous ones stay.
-     * Whoever asks while they are being loaded, for example on another device, waits for the same.
+     * Loads a new snapshot and returns whether that worked. If not, the previous one stays.
+     * Whoever asks while it is being loaded, for example on another device, waits for the same.
      */
     refresh: () =>
       (running ??= loadOnce().finally(() => {
@@ -39,4 +39,4 @@ export function createList(collected: Snapshot, load?: () => Promise<Snapshot>) 
   };
 }
 
-export type List = ReturnType<typeof createList>;
+export type LiveSnapshot = ReturnType<typeof createLiveSnapshot>;
