@@ -1,6 +1,6 @@
 import { isIP } from 'node:net';
 import { serveStatic } from '@hono/node-server/serve-static';
-import type { Snapshot } from '@orghanize/core';
+import type { InstallationData } from '@orghanize/core';
 import { Hono } from 'hono';
 import type { Counter } from './counter.ts';
 
@@ -11,7 +11,7 @@ interface Options {
   /** The folder with the built web app. */
   site: string;
   /** What the app shows at the moment. */
-  snapshot: () => Snapshot;
+  data: () => InstallationData;
 }
 
 /** Without the port, and written in the same way as every other name. */
@@ -19,7 +19,7 @@ const nameIn = (host: string) => URL.parse(`http://${host}`)?.hostname;
 
 const isAddress = (name: string) => isIP(name.replace(/^\[|\]$/g, '')) !== 0;
 
-export function createApp({ counter, hostNames, site, snapshot }: Options) {
+export function createApp({ counter, hostNames, site, data }: Options) {
   const allowedNames = new Set(hostNames.map((name) => nameIn(name.replace(/^https?:\/\//, ''))));
   const app = new Hono();
 
@@ -57,7 +57,7 @@ export function createApp({ counter, hostNames, site, snapshot }: Options) {
     return c.text(String(counter.value()));
   });
 
-  app.get('/snapshot.json', (c) => c.json(snapshot()));
+  app.get('/snapshot.json', (c) => c.json(data()));
   // The name of a file in this folder changes with its content.
   app.use(
     '/assets/*',

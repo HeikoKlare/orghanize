@@ -33,8 +33,7 @@ uses the same code as the collector and serves the same format, so the web app n
 its foundations. The preview on Pages has no server: it uses the snapshot, and the browser
 stores what the user enters.
 
-One build serves everywhere. A server says in the data whether it is staging or production.
-Data without that comes from a preview.
+One build serves everywhere. The data says whether it comes from a preview, staging or production.
 
 The server loads the list after every start and keeps it in memory. Its image also contains the
 list that the collector wrote before the build. The server shows that one until loading is done,

@@ -24,7 +24,10 @@ test('writes the collected data into a new folder', async () => {
   await collect('octocat', 'test-token', file);
 
   expect(fetchSnapshot).toHaveBeenCalledWith('octocat', 'test-token');
-  expect(JSON.parse(await readFile(file, 'utf8'))).toEqual(snapshot);
+  expect(JSON.parse(await readFile(file, 'utf8'))).toEqual({
+    environment: 'preview',
+    snapshot,
+  });
 });
 
 test('keeps the previous file if collecting fails', async () => {

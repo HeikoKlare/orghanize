@@ -12,7 +12,12 @@ test.each([
   ['an empty list', []],
 ])('shows when %s was collected and links to where it can be refreshed', async (_, list) => {
   fetchMock.mockImplementation(() =>
-    Promise.resolve(Response.json({ collectedAt: '2026-03-05T12:00:00Z', pullRequests: list })),
+    Promise.resolve(
+      Response.json({
+        environment: 'preview',
+        snapshot: { collectedAt: '2026-03-05T12:00:00Z', pullRequests: list },
+      }),
+    ),
   );
   render(<App />);
 
@@ -28,9 +33,8 @@ test('has no link to refresh the list on a server, as the workflow does not reac
   fetchMock.mockImplementation(() =>
     Promise.resolve(
       Response.json({
-        collectedAt: '2026-03-05T12:00:00Z',
         environment: 'staging',
-        pullRequests: [],
+        snapshot: { collectedAt: '2026-03-05T12:00:00Z', pullRequests: [] },
       }),
     ),
   );

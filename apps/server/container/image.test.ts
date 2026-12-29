@@ -26,7 +26,10 @@ async function start(volume: 'shared' | 'new' = 'shared', environment = {}) {
     .withEnvironment({ ENVIRONMENT: 'staging', ...environment })
     .withExtraHosts([{ host: 'github.test', ipAddress: 'host-gateway' }])
     .withCopyContentToContainer([
-      { content: JSON.stringify(testSnapshot), target: '/app/apps/web/dist/snapshot.json' },
+      {
+        content: JSON.stringify({ environment: 'preview', snapshot: testSnapshot }),
+        target: '/app/apps/web/dist/snapshot.json',
+      },
     ])
     .withBindMounts(volume === 'shared' ? [{ source: data, target: '/data' }] : [])
     .withExposedPorts(8080)

@@ -7,24 +7,25 @@ import { PullRequestList } from './pull-requests/PullRequestList.tsx';
 import { RepositoryFilter } from './repositories/RepositoryFilter.tsx';
 import { useDeselectedRepositories } from './repositories/use-deselected-repositories.ts';
 import { useNow } from './shared/use-now.ts';
-import { useSnapshot } from './shared/use-snapshot.ts';
+import { useInstallationData } from './shared/use-installation-data.ts';
 
 export function Overview() {
   const now = useNow();
-  const { data, isError } = useSnapshot();
+  const { data, isError } = useInstallationData();
 
   if (data) {
+    const { collectedAt, pullRequests } = data.snapshot;
     return (
       <>
         <Freshness
-          collectedAt={new Date(data.collectedAt)}
+          collectedAt={new Date(collectedAt)}
           now={now}
-          isPreview={!data.environment}
+          isPreview={data.environment === 'preview'}
         />
-        {data.pullRequests.length === 0 ? (
+        {pullRequests.length === 0 ? (
           <p className={styles.empty}>No open pull requests</p>
         ) : (
-          <PullRequests pullRequests={data.pullRequests} now={now} />
+          <PullRequests pullRequests={pullRequests} now={now} />
         )}
       </>
     );

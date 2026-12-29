@@ -5,13 +5,14 @@ import { createServer, type RequestListener } from 'node:http';
 import { connect, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import type { Snapshot } from '@orghanize/core';
+import type { InstallationData } from '@orghanize/core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 let folder: string;
 beforeEach(() => {
   folder = mkdtempSync(path.join(tmpdir(), 'orghanize-'));
-  const collected = { collectedAt: '2026-12-24T12:00:00Z', pullRequests: [] };
+  const snapshot = { collectedAt: '2026-12-24T12:00:00Z', pullRequests: [] };
+  const collected = { environment: 'preview', snapshot };
   writeFileSync(path.join(folder, 'snapshot.json'), JSON.stringify(collected));
 });
 afterEach(() => {
@@ -74,8 +75,8 @@ async function withGithub(
   }
 }
 
-const loadSnapshot = async (url: string) =>
-  (await (await fetch(`${url}/snapshot.json`)).json()) as Snapshot;
+const loadData = async (url: string) =>
+  (await (await fetch(`${url}/snapshot.json`)).json()) as InstallationData;
 
 const noPullRequests = {
   data: {
@@ -131,8 +132,8 @@ test('loads the pull requests from GitHub after the start', async () => {
       const log = await withServer(
         async (url) => {
           await vi.waitFor(async () => {
-            const { collectedAt, environment } = await loadSnapshot(url);
-            expect(collectedAt >= before).toBe(true);
+            const { environment, snapshot } = await loadData(url);
+            expect(snapshot.collectedAt >= before).toBe(true);
             expect(environment).toBe('staging');
           }, 3000);
         },
@@ -156,7 +157,7 @@ test('shows the list of the version if GitHub rejects the token, and does not lo
         await vi.waitFor(() => {
           expect(output()).toContain('Loading the pull requests failed: Bad credentials');
         }, 3000);
-        expect((await loadSnapshot(url)).collectedAt).toBe('2026-12-24T12:00:00Z');
+        expect((await loadData(url)).snapshot.collectedAt).toBe('2026-12-24T12:00:00Z');
       }, settings);
       expect(log).not.toContain('secret-token');
     },
@@ -169,7 +170,7 @@ test('shows the list of the version while GitHub does not answer, and can still 
     () => undefined,
     async (settings) => {
       await withServer(async (url) => {
-        expect((await loadSnapshot(url)).collectedAt).toBe('2026-12-24T12:00:00Z');
+        expect((await loadData(url)).snapshot.collectedAt).toBe('2026-12-24T12:00:00Z');
         stopped = Date.now();
       }, settings);
       expect(Date.now() - stopped).toBeLessThan(3000);
@@ -188,7 +189,7 @@ test('asks nobody without a token', async () => {
       const log = await withServer(
         async (url) => {
           await new Promise((resolve) => setTimeout(resolve, 200));
-          expect((await loadSnapshot(url)).collectedAt).toBe('2026-12-24T12:00:00Z');
+          expect((await loadData(url)).snapshot.collectedAt).toBe('2026-12-24T12:00:00Z');
         },
         { ...settings, GITHUB_TOKEN: '' },
       );
@@ -201,7 +202,7 @@ test('asks nobody without a token', async () => {
 test('shows the list of the version if the user is missing next to the token', async () => {
   const log = await withServer(
     async (url) => {
-      expect((await loadSnapshot(url)).collectedAt).toBe('2026-12-24T12:00:00Z');
+      expect((await loadData(url)).snapshot.collectedAt).toBe('2026-12-24T12:00:00Z');
     },
     { GITHUB_TOKEN: 'secret-token' },
   );

@@ -22,22 +22,22 @@ if (token && !user) {
   console.error('The pull requests are not loaded, as GITHUB_USER is missing.');
 }
 
-let snapshot = readSnapshot(path.join(SITE_DIR, 'snapshot.json'), ENVIRONMENT);
+let data = readSnapshot(path.join(SITE_DIR, 'snapshot.json'), ENVIRONMENT);
 const counter = openCounter(path.join(DATA_DIR, 'orghanize.db'));
 const hostNames = HOST_NAMES.split(',').map((name) => name.trim());
-const app = createApp({ counter, hostNames, site: SITE_DIR, snapshot: () => snapshot });
+const app = createApp({ counter, hostNames, site: SITE_DIR, data: () => data });
 
 const server = serve({ fetch: app.fetch, port: Number(PORT) }, ({ port }: AddressInfo) => {
-  console.log(`${String(snapshot.environment)} on port ${String(port)}`);
+  console.log(`${data.environment} on port ${String(port)}`);
 });
 
 // The app can be used meanwhile, with the data that came with the version. If loading fails, that
 // data stays.
 if (token && user) {
   loadFromGithub(user, token, GITHUB_API_URL).then(
-    (loaded) => {
-      snapshot = { ...loaded, environment: snapshot.environment };
-      console.log(`Loaded ${String(loaded.pullRequests.length)} pull requests.`);
+    (snapshot) => {
+      data = { ...data, snapshot };
+      console.log(`Loaded ${String(snapshot.pullRequests.length)} pull requests.`);
     },
     (error: unknown) => {
       // Only the message, as the error also contains the request.
