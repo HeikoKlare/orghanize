@@ -10,9 +10,10 @@ export function usePullRequests() {
     queryKey,
     queryFn: () => loadJson('./pull-requests.json', pullRequestDataSchema),
     retry: false,
-    refetchInterval: ({ state }) => {
-      if (state.status === 'error') return 5000; // perhaps the connection is only interrupted
-      return state.data?.status === 'loading' ? 1000 : false; // newer ones follow soon
+    refetchInterval: ({ state: { data, status } }) => {
+      if (!data) return false;
+      if (status === 'error') return 5000; // perhaps the connection is only interrupted
+      return data.status === 'loading' ? 1000 : false; // newer ones follow soon
     },
   });
   return {

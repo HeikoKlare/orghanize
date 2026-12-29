@@ -46,3 +46,17 @@ test('says what is missing on a server without a token, and where to find out mo
     /^https:\/\/github\.com\/.*deploy\/server\/README\.md/,
   );
 });
+
+test('keeps the message if nothing could be loaded at all', async () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+  respondWith(() => new Response('Not found', { status: 404 }));
+  render(<App />);
+  const message = await screen.findByRole('alert');
+  expect(message.textContent).toContain('Reload the page to try again');
+
+  // Every new attempt would replace the message for a moment.
+  fetchMock.mockClear();
+  await act(() => vi.advanceTimersByTimeAsync(60_000));
+  expect(fetchMock).not.toHaveBeenCalled();
+  expect(screen.getByRole('alert')).toBe(message);
+});
