@@ -1,6 +1,7 @@
+import { inspect } from 'node:util';
 import { afterEach, expect, test, vi } from 'vitest';
 import { fetchOpenPullRequests } from './pull-requests.ts';
-import { fetchSnapshot } from './snapshot.ts';
+import { fetchPullRequestSnapshot } from './pull-request-snapshot.ts';
 
 vi.mock(import('./pull-requests.ts'));
 
@@ -27,7 +28,9 @@ test('contains the pull requests and when their collection started', async () =>
     return Promise.resolve([pullRequest]);
   });
 
-  expect(await fetchSnapshot('octocat', 'test-token', 'https://github.example/api/v3')).toEqual({
+  expect(
+    await fetchPullRequestSnapshot('octocat', 'test-token', 'https://github.example/api/v3'),
+  ).toEqual({
     collectedAt: '2026-12-24T12:00:00.000Z',
     pullRequests: [pullRequest],
   });
@@ -43,5 +46,20 @@ test('fails if a pull request does not match the format', async () => {
     { ...pullRequest, url: 'javascript:alert(1)' },
   ]);
 
-  await expect(fetchSnapshot('octocat', 'test-token')).rejects.toThrow('url');
+  await expect(fetchPullRequestSnapshot('octocat', 'test-token')).rejects.toThrow('url');
+});
+
+test('removes the token from an error that repeats it', async () => {
+  const answer = { response: { data: 'token test-token' } };
+  const error = Object.assign(new Error('Wrong: token test-token'), answer);
+  vi.mocked(fetchOpenPullRequests).mockRejectedValue(error);
+
+  const reason: unknown = await fetchPullRequestSnapshot('octocat', 'test-token').catch(
+    (e: unknown) => e,
+  );
+
+  // Node prints errors that nobody catches like this, including all their properties.
+  const printed = inspect(reason, { depth: null });
+  expect(printed).toContain('Wrong: token ***');
+  expect(printed).not.toContain('test-token');
 });

@@ -11,7 +11,12 @@ test.each([
   ['a list', [pullRequest(7, 49)]],
   ['an empty list', []],
 ])('shows when %s was collected and links to where it can be refreshed', async (_, list) => {
-  respondWith(() => Response.json({ collectedAt: '2026-03-05T12:00:00Z', pullRequests: list }));
+  respondWith(() =>
+    Response.json({
+      status: 'ready',
+      snapshot: { collectedAt: '2026-03-05T12:00:00Z', pullRequests: list },
+    }),
+  );
   render(<App />);
 
   expect(await screen.findByText(/^Collected Mar 5, 2026, \d/)).toBeTruthy();
@@ -24,7 +29,11 @@ test.each([
 
 test('has no link to refresh the list on a server, as the workflow does not reach it', async () => {
   respondWith(
-    () => Response.json({ collectedAt: '2026-03-05T12:00:00Z', pullRequests: [] }),
+    () =>
+      Response.json({
+        status: 'ready',
+        snapshot: { collectedAt: '2026-03-05T12:00:00Z', pullRequests: [] },
+      }),
     'staging',
   );
   render(<App />);

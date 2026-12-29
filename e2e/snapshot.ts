@@ -1,4 +1,8 @@
-import type { CopilotReviewSummary, HumanReviewSummary, Snapshot } from '@orghanize/core';
+import type {
+  CopilotReviewSummary,
+  HumanReviewSummary,
+  PullRequestSnapshot,
+} from '@orghanize/core';
 
 export const ago = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
 
@@ -23,7 +27,7 @@ const pullRequest = (
 });
 
 /** Invented pull requests, including texts that are hard to display. */
-export const testSnapshot: Snapshot = {
+export const testSnapshot: PullRequestSnapshot = {
   collectedAt: ago(0.5),
   pullRequests: [
     pullRequest(

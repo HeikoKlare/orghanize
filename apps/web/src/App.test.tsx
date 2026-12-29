@@ -19,7 +19,11 @@ test('says so if there is no open pull request', async () => {
 
 test.each([
   ['missing', () => new Response('Not found', { status: 404 })],
-  ['invalid', () => Response.json({ collectedAt: new Date(), pullRequests: [{}] })],
+  [
+    'invalid',
+    () =>
+      Response.json({ status: 'ready', snapshot: { collectedAt: new Date(), pullRequests: [{}] } }),
+  ],
 ])('does not claim that there are no pull requests if the data is %s', async (_, respond) => {
   respondWith(respond);
   render(<App />);

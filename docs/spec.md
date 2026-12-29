@@ -55,8 +55,9 @@ survive a page reload in the same browser.
 
 The page shows when its data was collected, and warns when that is more than 24
 hours ago. In the preview, a link leads to the GitHub workflow where people with access to the
-repository can refresh the list. A server loads the list whenever it starts. Until that is
-done, if it fails or if the server has no token, the list is as old as the version.
+repository can refresh the list. A server loads the list from GitHub whenever it starts.
+It never shows one that it did not load itself. Until then, the page says that it is loading, that
+this failed, or that the server has no token.
 
 **Ready since.** The time of the latest "ready for review" event. If there is none
 and the PR is not a draft, the creation time.
@@ -98,7 +99,8 @@ is marked "outdated".
 
 ## States that must be handled
 
-No open PRs; no repository selected; data missing or invalid; data outdated.
+No open PRs; no repository selected; data missing or invalid; data outdated; on a
+server, data still loading, loading failed and no token.
 
 ## Reminders *(outline)*
 

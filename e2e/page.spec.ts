@@ -3,6 +3,7 @@ import {
   expectAccessible,
   expectNoSidewaysScrolling,
   open,
+  openOnServer,
   pages,
   pullRequestTable,
   test,
@@ -19,6 +20,21 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expectNoSidewaysScrolling(page);
     await expectAccessible(page);
   });
+}
+
+for (const status of ['failed', 'not-configured']) {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`the message "${status}" of a server is accessible in ${colorScheme} mode`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme });
+      await openOnServer(page, () => ({ status }));
+
+      await expect(page.getByRole('alert')).toBeVisible();
+      await expectNoSidewaysScrolling(page);
+      await expectAccessible(page);
+    });
+  }
 }
 
 test('the page only runs its own scripts', async ({ page }) => {

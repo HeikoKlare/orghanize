@@ -1,14 +1,14 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import type { Installation, Snapshot } from '@orghanize/core';
+import type { Installation, PullRequestSnapshotState } from '@orghanize/core';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { createApp } from './app.ts';
 import { openCounter } from './counter.ts';
 
-const snapshot: Snapshot = {
-  collectedAt: '2026-12-24T12:00:00Z',
-  pullRequests: [],
+const pullRequests: PullRequestSnapshotState = {
+  status: 'ready',
+  snapshot: { collectedAt: '2026-12-24T12:00:00Z', pullRequests: [] },
 };
 const installation: Installation = { environment: 'staging' };
 const home = '192.168.1.2:8081';
@@ -30,7 +30,7 @@ beforeEach(() => {
     hostNames: ['SERVER.example.net'],
     site,
     installation,
-    snapshot: () => snapshot,
+    pullRequests: () => pullRequests,
   });
 });
 afterEach(() => {
@@ -53,7 +53,7 @@ test('serves the web app', async () => {
 });
 
 test('answers itself instead of serving the files of a preview', async () => {
-  expect(await (await request('/pull-requests.json')).json()).toEqual(snapshot);
+  expect(await (await request('/pull-requests.json')).json()).toEqual(pullRequests);
   expect(await (await request('/installation.json')).json()).toEqual(installation);
 });
 
@@ -127,14 +127,20 @@ test.each([
 });
 
 test('rejects a broken host name also if none is configured', async () => {
-  app = createApp({ counter, hostNames: [''], site, installation, snapshot: () => snapshot });
+  app = createApp({
+    counter,
+    hostNames: [''],
+    site,
+    installation,
+    pullRequests: () => pullRequests,
+  });
   expect((await request('/', { host: 'not a host' })).status).toBe(403);
   expect((await request('/')).status).toBe(200);
 });
 
 test('understands configured host names that were copied with more than the name', async () => {
   const hostNames = ['https://one.example:8443/', 'http://two.example', 'three.example:8080'];
-  app = createApp({ counter, hostNames, site, installation, snapshot: () => snapshot });
+  app = createApp({ counter, hostNames, site, installation, pullRequests: () => pullRequests });
   for (const host of ['one.example:8443', 'two.example', 'three.example']) {
     expect((await request('/', { host })).status, host).toBe(200);
   }

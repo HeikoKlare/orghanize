@@ -13,4 +13,12 @@ export {
 } from './reviews/human-review.ts';
 export { countPullRequestsByRepository, shortRepositoryName } from './repositories.ts';
 export { installationSchema, type Installation } from './installation.ts';
-export { snapshotSchema, type PullRequest, type Snapshot } from './snapshot.ts';
+export {
+  pullRequestSnapshotStateSchema,
+  type PullRequestSnapshotState,
+} from './pull-request-snapshot-state.ts';
+export {
+  pullRequestSnapshotSchema,
+  type PullRequest,
+  type PullRequestSnapshot,
+} from './pull-request-snapshot.ts';

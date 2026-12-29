@@ -7,8 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
 import { GenericContainer, Wait } from 'testcontainers';
-import { afterAll, beforeAll, expect, test, vi } from 'vitest';
-import { testSnapshot } from '../../../e2e/snapshot.ts';
+import { afterAll, beforeAll, expect, test } from 'vitest';
 
 // Tests the image "orghanize" as it is, so that the image workflow can publish the tested one.
 const data = mkdtempSync(path.join(tmpdir(), 'orghanize-'));
@@ -20,14 +19,11 @@ afterAll(() => {
   rmSync(data, { recursive: true });
 });
 
-/** Runs the image with invented pull requests, and with the shared data or a new volume. */
+/** Runs the image with the shared data or a new volume. */
 async function start(volume: 'shared' | 'new' = 'shared', environment = {}) {
   const container = await new GenericContainer('orghanize')
     .withEnvironment({ ENVIRONMENT: 'staging', ...environment })
     .withExtraHosts([{ host: 'github.test', ipAddress: 'host-gateway' }])
-    .withCopyContentToContainer([
-      { content: JSON.stringify(testSnapshot), target: '/app/apps/web/dist/pull-requests.json' },
-    ])
     .withBindMounts(volume === 'shared' ? [{ source: data, target: '/data' }] : [])
     .withExposedPorts(8080)
     .withWaitStrategy(Wait.forHealthCheck())
@@ -41,8 +37,42 @@ const count = async (url: string, origin = url) =>
   fetch(`${url}/count`, { method: 'POST', headers: { origin } });
 const counted = async (url: string) => (await fetch(`${url}/count`)).text();
 
-test.concurrent('shows the pull requests, "Staging" and its version in a browser', async () => {
-  const { container, url } = await start('new');
+/** What GitHub answers if the user has a single pull request. */
+const fromGithub = {
+  id: 'PR_1',
+  number: 1,
+  title: 'Add a list of open pull requests',
+  url: 'https://github.com/octo-org/tools/pull/1',
+  createdAt: '2026-12-01T12:00:00Z',
+  isDraft: false,
+  timelineItems: { nodes: [] },
+  headRefOid: 'head',
+  author: { login: 'octocat' },
+  reviews: { totalCount: 0, pageInfo: { hasPreviousPage: false, startCursor: null }, nodes: [] },
+  repository: { nameWithOwner: 'octo-org/tools', visibility: 'PUBLIC', isFork: false },
+};
+
+/** Runs a server in place of GitHub, and passes the settings that lead to it. */
+async function startGithub() {
+  const pageInfo = { hasNextPage: false, endCursor: null };
+  const answer = { data: { search: { issueCount: 1, pageInfo, nodes: [fromGithub] } } };
+  const github = createServer((_, response) => {
+    response.setHeader('content-type', 'application/json').end(JSON.stringify(answer));
+  }).listen(0);
+  await once(github, 'listening');
+  const { port } = github.address() as AddressInfo;
+  const settings = {
+    // The name leads from the container to this machine.
+    GITHUB_API_URL: `http://github.test:${String(port)}`,
+    GITHUB_USER: 'octocat',
+    GITHUB_TOKEN: 'test-token',
+  };
+  return { github, settings };
+}
+
+test.concurrent('shows the pull requests from GitHub, "Staging" and its version', async () => {
+  const { github, settings } = await startGithub();
+  const { container, url } = await start('new', settings);
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
@@ -59,10 +89,9 @@ test.concurrent('shows the pull requests, "Staging" and its version in a browser
     });
     await page.goto(url());
 
-    const links = page.getByRole('table', { name: 'Pull requests' }).getByRole('link');
-    await links.first().waitFor();
-    expect((await links.allTextContents()).join()).toContain('Add a list of open pull requests');
-    expect(await links.count()).toBe(testSnapshot.pullRequests.length);
+    const table = page.getByRole('table', { name: 'Pull requests' });
+    await table.getByRole('link', { name: 'Add a list of open pull requests' }).waitFor();
+    expect(await table.getByRole('link').count()).toBe(1);
 
     const version = execFileSync('git', ['rev-parse', '--short=7', 'HEAD'], { encoding: 'utf8' });
     expect(await page.getByRole('banner').textContent()).toContain(
@@ -73,47 +102,16 @@ test.concurrent('shows the pull requests, "Staging" and its version in a browser
   } finally {
     await browser.close();
     await container.stop();
+    github.close();
   }
 });
 
-/** What GitHub answers if the user has a single pull request. */
-const fromGithub = {
-  id: 'PR_1',
-  number: 1,
-  title: 'Loaded from GitHub',
-  url: 'https://github.com/octo-org/tools/pull/1',
-  createdAt: '2026-12-01T12:00:00Z',
-  isDraft: false,
-  timelineItems: { nodes: [] },
-  headRefOid: 'head',
-  author: { login: 'octocat' },
-  reviews: { totalCount: 0, pageInfo: { hasPreviousPage: false, startCursor: null }, nodes: [] },
-  repository: { nameWithOwner: 'octo-org/tools', visibility: 'PUBLIC', isFork: false },
-};
-
-test.concurrent('replaces the pull requests of the image with those from GitHub', async () => {
-  const pageInfo = { hasNextPage: false, endCursor: null };
-  const answer = { data: { search: { issueCount: 1, pageInfo, nodes: [fromGithub] } } };
-  const github = createServer((_, response) => {
-    response.setHeader('content-type', 'application/json').end(JSON.stringify(answer));
-  }).listen(0);
-  await once(github, 'listening');
-  const { port } = github.address() as AddressInfo;
-  const { container, url } = await start('new', {
-    GITHUB_API_URL: `http://github.test:${String(port)}`,
-    GITHUB_USER: 'octocat',
-    GITHUB_TOKEN: 'test-token',
+test.concurrent('shows no pull requests without a token', async () => {
+  const { container, url } = await start('new');
+  expect(await (await fetch(`${url()}/pull-requests.json`)).json()).toEqual({
+    status: 'not-configured',
   });
-  try {
-    await vi.waitFor(async () => {
-      const text = await (await fetch(`${url()}/pull-requests.json`)).text();
-      expect(text).toContain('Loaded from GitHub');
-      expect(text).not.toContain('Add a list of open pull requests');
-    }, 10_000);
-  } finally {
-    await container.stop();
-    github.close();
-  }
+  await container.stop();
 });
 
 test.concurrent('runs without root and stops before Docker has to kill it', async () => {

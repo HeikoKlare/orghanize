@@ -79,7 +79,7 @@ export function respondWith(respond: () => Response, environment = 'preview') {
 
 export function serve(pullRequests: PullRequest[], hoursSinceCollection = 0) {
   const collectedAt = new Date(Date.now() - hoursSinceCollection * hour).toISOString();
-  respondWith(() => Response.json({ collectedAt, pullRequests }));
+  respondWith(() => Response.json({ status: 'ready', snapshot: { collectedAt, pullRequests } }));
 }
 
 /** The table of pull requests, once it is shown. */

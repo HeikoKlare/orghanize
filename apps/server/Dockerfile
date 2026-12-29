@@ -12,7 +12,7 @@ RUN npm ci --workspace @orghanize/server --omit=dev --ignore-scripts && npm cach
 COPY packages/core/src packages/core/src
 COPY packages/github/src packages/github/src
 COPY apps/server/src apps/server/src
-# The same files as on GitHub Pages, with the pull requests that were collected before the build.
+# The same files as on GitHub Pages, but without collected pull requests.
 COPY apps/web/dist apps/web/dist
 
 RUN mkdir /data && chown node:node /data

@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@orghanize/core": "^0.0.0",
     "@orghanize/github": "^0.0.0"
   }
 }

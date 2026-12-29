@@ -12,14 +12,13 @@ trap 'docker compose -f "$folder/compose.yaml" down --timeout 1 >/dev/null 2>&1
   docker images -q "$IMAGE" | sort -u | xargs -r docker image rm -f >/dev/null 2>&1
   rm -rf "$folder"' EXIT
 
-# The tested image with a file that tells the versions apart, and without pull requests.
+# The tested image with a file that tells the versions apart.
 publish() { # <version> <tag>...
   local version=$1 tag; shift
   for tag in "$@"; do
     docker build --quiet -t "$IMAGE:$tag" - >/dev/null <<DOCKERFILE
 FROM orghanize
 USER root
-RUN echo '{"collectedAt":"2026-12-24T12:00:00Z","pullRequests":[]}' >../web/dist/pull-requests.json
 RUN echo $version >../web/dist/version.txt
 USER node
 DOCKERFILE

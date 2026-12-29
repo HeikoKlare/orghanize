@@ -1,6 +1,6 @@
 import type { PullRequest } from '@orghanize/core';
-import { Banner } from '@primer/react';
-import { useMemo } from 'react';
+import { Banner, Link } from '@primer/react';
+import { useMemo, type ReactNode } from 'react';
 import { Freshness } from './freshness/Freshness.tsx';
 import styles from './Overview.module.css';
 import { PullRequestList } from './pull-requests/PullRequestList.tsx';
@@ -10,39 +10,63 @@ import { useNow } from './shared/use-now.ts';
 import { useInstallation } from './shared/use-installation.ts';
 import { usePullRequests } from './shared/use-pull-requests.ts';
 
+const guideUrl = 'https://github.com/HeikoKlare/orghanize/blob/main/deploy/server/README.md';
+
 export function Overview() {
   const now = useNow();
   const { data: installation } = useInstallation();
   const { data, isError } = usePullRequests();
 
-  if (data) {
+  if (data?.status === 'ready') {
+    const { collectedAt, pullRequests } = data.snapshot;
     return (
       <>
         <Freshness
-          collectedAt={new Date(data.collectedAt)}
+          collectedAt={new Date(collectedAt)}
           now={now}
           isPreview={installation?.environment === 'preview'}
         />
-        {data.pullRequests.length === 0 ? (
+        {pullRequests.length === 0 ? (
           <p className={styles.empty}>No open pull requests</p>
         ) : (
-          <PullRequests pullRequests={data.pullRequests} now={now} />
+          <PullRequests pullRequests={pullRequests} now={now} />
         )}
       </>
     );
   }
+  if (data?.status === 'not-configured') {
+    return (
+      <Problem title="The server has no access to GitHub">
+        GITHUB_USER or GITHUB_TOKEN is not set on the server. The{' '}
+        <Link inline href={guideUrl}>
+          guide
+        </Link>{' '}
+        describes how to do that.
+      </Problem>
+    );
+  }
+  if (data?.status === 'failed') {
+    return (
+      <Problem title="The pull requests could not be loaded from GitHub">
+        The server tries again when it is restarted. Its log says why it failed.
+      </Problem>
+    );
+  }
   if (isError) {
     return (
-      <div role="alert">
-        <Banner
-          variant="critical"
-          title="The pull requests could not be loaded"
-          description="Reload the page to try again."
-        />
-      </div>
+      <Problem title="The pull requests could not be loaded">Reload the page to try again.</Problem>
     );
   }
   return <p>Loading…</p>;
+}
+
+/** Shown instead of the pull requests. */
+function Problem({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div role="alert">
+      <Banner variant="critical" title={title} description={children} />
+    </div>
+  );
 }
 
 /** The pull requests of the repositories that the user selects above them. */
