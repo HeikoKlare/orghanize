@@ -1,6 +1,9 @@
 import {
   copilotReviewStates,
   humanReviewStates,
+  inDefaultOrder,
+  openAgeOf,
+  readyAgeOf,
   shortRepositoryName,
   type PullRequest,
 } from '@orghanize/core';
@@ -34,13 +37,6 @@ const features = tableFeatures({
   sortFns: { text: sortFn_text },
 });
 
-/** Greater for older dates, as the page shows them as ages. */
-const ageOf = (date: string) => -Date.parse(date);
-
-/** Drafts count as ready for the shortest time, the newest first. No real age is this small. */
-const readyAgeOf = ({ readySince, createdAt }: PullRequest) =>
-  readySince ? ageOf(readySince) : ageOf(createdAt) - 1e14;
-
 const orderOf = <State,>(states: readonly State[], review: { state: State } | null) =>
   review ? states.indexOf(review.state) : undefined;
 
@@ -62,7 +58,7 @@ const columns = column.columns([
     header: 'Repository',
     sortFn: 'text',
   }),
-  column.accessor(({ createdAt }) => ageOf(createdAt), {
+  column.accessor(openAgeOf, {
     id: 'openSince',
     header: 'Open since',
     sortDescFirst: true,
@@ -91,18 +87,16 @@ const nameOf = (column: { columnDef: { header?: unknown } }) => String(column.co
 
 const initialState = { sorting: [{ id: 'readySince', desc: false }] };
 
-/** Pull requests that are equal in the sorted column stay in the order of "Ready since". */
+/** Sorting keeps the order of rows that are equal in the sorted column. */
 const rowsOf = (pullRequests: PullRequest[], isTable: boolean): Row[] =>
-  pullRequests
-    .toSorted((a, b) => readyAgeOf(a) - readyAgeOf(b))
-    .map((pullRequest) => {
-      const { repository } = pullRequest;
-      // A table shows short names. Those that are the same are sorted by owner.
-      const repositoryOrder = isTable
-        ? `${shortRepositoryName(repository)} ${repository}`
-        : repository;
-      return { ...pullRequest, repositoryOrder };
-    });
+  inDefaultOrder(pullRequests).map((pullRequest) => {
+    const { repository } = pullRequest;
+    // A table shows short names. Those that are the same are sorted by owner.
+    const repositoryOrder = isTable
+      ? `${shortRepositoryName(repository)} ${repository}`
+      : repository;
+    return { ...pullRequest, repositoryOrder };
+  });
 
 export function PullRequestTable({ pullRequests, now, layout, fullTitles }: Props) {
   const isTable = layout !== 'blocks';
