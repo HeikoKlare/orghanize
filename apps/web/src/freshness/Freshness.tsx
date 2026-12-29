@@ -5,8 +5,15 @@ import styles from './Freshness.module.css';
 
 const refreshUrl = 'https://github.com/HeikoKlare/orghanize/actions/workflows/site.yml';
 
+interface Props {
+  collectedAt: Date;
+  now: Date;
+  /** The workflow only refreshes the preview, not the list on a server. */
+  isPreview: boolean;
+}
+
 /** Tells when the data was collected, and warns if that is too long ago. */
-export function Freshness({ collectedAt, now }: { collectedAt: Date; now: Date }) {
+export function Freshness({ collectedAt, now, isPreview }: Props) {
   return (
     <>
       {isOutdated(collectedAt, now) && (
@@ -17,10 +24,16 @@ export function Freshness({ collectedAt, now }: { collectedAt: Date; now: Date }
         />
       )}
       <p className={styles.collected}>
-        Collected {formatExactDate(collectedAt)} ·{' '}
-        <Link inline href={refreshUrl}>
-          Refresh on GitHub
-        </Link>
+        Collected {formatExactDate(collectedAt)}
+        {isPreview && (
+          <>
+            {' '}
+            ·{' '}
+            <Link inline href={refreshUrl}>
+              Refresh on GitHub
+            </Link>
+          </>
+        )}
       </p>
     </>
   );
