@@ -150,8 +150,8 @@ table above.
 ## Daily use
 
 - **Release:** publish a draft release on GitHub, prepared as described under "Releases" in
-  [the process](../../docs/process.md#releases). The app shows the first seven characters of
-  its commit a few minutes later.
+  [the process](../../docs/process.md#releases), if staging shows the version named in it.
+  Production shows the same version a few minutes later.
 - **"This host name is not listed in HOST_NAMES":** see step 4 of the VPN. If the NAS was set up
   before there was `HOST_NAMES`, first replace its `compose.yaml` with the current one.
 - **"The server cannot be reached":** away from home, check the VPN first.
@@ -172,7 +172,7 @@ afterwards.
 
   ```
   cd /volume1/docker/orghanize
-  echo PRODUCTION_TAG=v0.0.1 >> .env
+  echo PRODUCTION_TAG=v0.1.0 >> .env
   sh update.sh
   ```
 

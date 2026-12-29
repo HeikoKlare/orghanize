@@ -18,8 +18,9 @@ Follow "Releases" in `docs/process.md`. In addition, as an agent:
    `target_commitish` and `previous_tag_name`. The first release has no previous one: say
    what the app can do, and leave out this list.
 5. Create the draft through `gh api repos/{owner}/{repo}/releases` with `draft=true` and the
-   full hash of the commit as `target_commitish`. Read it back to check that it is a draft
-   with the right commit.
+   full hash of the commit as `target_commitish` (`-F draft=true`, as `-f` sends text). The
+   notes start with "Version in staging: `<first seven characters of the commit>`". Read the
+   draft back to check that it is a draft with the right commit.
 6. Send the owner the link, the notes, and the first seven characters of the commit to
    compare with the version that staging shows.
 

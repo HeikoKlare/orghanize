@@ -130,8 +130,12 @@ something useful, or an urgent fix, has been tested in staging.
   - *What's new* and *Fixed*
   - *Before you update:* what has to be done on the server, such as a new setting
   - *All changes:* the list of PRs that GitHub generates. Internal work appears only here.
-- **Publishing:** the notes are prepared as a draft release on GitHub. The owner checks
-  staging and publishes the draft, which is the approval. Nobody else publishes it.
+- **Publishing:** the notes are prepared as a draft release on GitHub, which starts with the
+  short hash of its commit. The owner tests staging and publishes the draft if staging shows
+  the same version. Otherwise the draft is updated first. Publishing is the approval, and
+  nobody else does it.
+- **Afterwards,** the owner checks production. If it is broken, go back to the previous
+  release first, as reverting on `main` only changes staging. Then fix it in a new release.
 
 The notes exist only on GitHub's releases page, and there is no changelog file to maintain.
 How a release reaches the server and how to go back is in `deploy/server/README.md`.
