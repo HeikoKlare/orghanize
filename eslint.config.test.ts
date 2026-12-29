@@ -60,6 +60,26 @@ test.each([
   expect(await violations(file, code, boundary)).toBe(0);
 });
 
+test.each(['apps/server/src/app.ts', 'packages/github/src/a.ts', 'apps/web/src/a.ts'])(
+  'only entry points read environment variables, not %s',
+  async (file) => {
+    const read = 'const a = process.env.A;';
+    expect(await violations(file, read, 'no-restricted-properties')).toBe(1);
+    const destructure = 'const { A } = process.env;';
+    expect(await violations(file, destructure, 'no-restricted-properties')).toBe(1);
+    const passedOn = 'function f(environment: NodeJS.ProcessEnv) { return environment; }';
+    expect(await violations(file, passedOn, '@typescript-eslint/no-restricted-types')).toBe(1);
+  },
+);
+
+test.each(['apps/server/src/main.ts', 'apps/server/src/backup.ts', 'apps/collector/src/main.ts'])(
+  'the entry point %s reads environment variables',
+  async (file) => {
+    const read = 'const a = process.env.A;';
+    expect(await violations(file, read, 'no-restricted-properties')).toBe(0);
+  },
+);
+
 test('core cannot access the network', async () => {
   const file = 'packages/core/src/a.ts';
   expect(await violations(file, "await fetch('/a');", 'no-restricted-globals')).toBe(1);
