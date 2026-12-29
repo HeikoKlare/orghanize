@@ -1,12 +1,12 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import type { Installation, PullRequestData } from '@orghanize/core';
+import type { Installation, PullRequestSnapshotState } from '@orghanize/core';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { createApp } from './app.ts';
 import { openCounter } from './counter.ts';
 
-const pullRequests: PullRequestData = {
+const pullRequests: PullRequestSnapshotState = {
   status: 'ready',
   snapshot: { collectedAt: '2026-12-24T12:00:00Z', pullRequests: [] },
 };

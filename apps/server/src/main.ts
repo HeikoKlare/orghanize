@@ -1,8 +1,8 @@
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { serve } from '@hono/node-server';
-import type { Installation, PullRequestData } from '@orghanize/core';
-import { fetchSnapshot } from '@orghanize/github';
+import type { Installation, PullRequestSnapshotState } from '@orghanize/core';
+import { fetchPullRequestSnapshot } from '@orghanize/github';
 import { createApp } from './app.ts';
 import { openCounter } from './counter.ts';
 
@@ -24,7 +24,9 @@ const user = GITHUB_USER.trim();
 const token = GITHUB_TOKEN.trim();
 
 // Kept in memory only, as every start loads it again.
-let pullRequests: PullRequestData = { status: token && user ? 'loading' : 'not-configured' };
+let pullRequests: PullRequestSnapshotState = {
+  status: token && user ? 'loading' : 'not-configured',
+};
 const counter = openCounter(path.join(DATA_DIR, 'orghanize.db'));
 const hostNames = HOST_NAMES.split(',').map((name) => name.trim());
 const app = createApp({
@@ -40,7 +42,7 @@ const server = serve({ fetch: app.fetch, port: Number(PORT) }, ({ port }: Addres
 });
 
 if (token && user) {
-  fetchSnapshot(user, token, GITHUB_API_URL).then(
+  fetchPullRequestSnapshot(user, token, GITHUB_API_URL).then(
     (snapshot) => {
       pullRequests = { status: 'ready', snapshot };
       console.log(`Loaded ${String(snapshot.pullRequests.length)} pull requests.`);

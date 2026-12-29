@@ -1,15 +1,15 @@
-import { snapshotSchema, type Snapshot } from '@orghanize/core';
+import { pullRequestSnapshotSchema, type PullRequestSnapshot } from '@orghanize/core';
 import { fetchOpenPullRequests } from './pull-requests.ts';
 
 /**
  * Collects the open pull requests of the user. The result only contains what is already public on
  * GitHub. An error never contains the token.
  */
-export async function fetchSnapshot(
+export async function fetchPullRequestSnapshot(
   login: string,
   token: string,
   apiUrl?: string,
-): Promise<Snapshot> {
+): Promise<PullRequestSnapshot> {
   // Taken first, so that the data is never older than it says.
   const collectedAt = new Date().toISOString();
   const pullRequests = await fetchOpenPullRequests(login, token, apiUrl).catch((error: unknown) => {
@@ -17,5 +17,5 @@ export async function fetchSnapshot(
     const reason = error instanceof Error ? error.message : 'unknown error';
     throw new Error(reason.replaceAll(token, '***'));
   });
-  return snapshotSchema.parse({ collectedAt, pullRequests });
+  return pullRequestSnapshotSchema.parse({ collectedAt, pullRequests });
 }

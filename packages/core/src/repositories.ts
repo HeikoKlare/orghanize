@@ -1,4 +1,4 @@
-import type { PullRequest } from './snapshot.ts';
+import type { PullRequest } from './pull-request-snapshot.ts';
 
 interface RepositoryCount {
   /** `owner/name` */

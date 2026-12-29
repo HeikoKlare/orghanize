@@ -5,7 +5,7 @@ import { createServer, type RequestListener } from 'node:http';
 import { connect, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import type { PullRequestData } from '@orghanize/core';
+import type { PullRequestSnapshotState } from '@orghanize/core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 let folder: string;
@@ -73,7 +73,7 @@ async function withGithub(
 }
 
 const loadPullRequests = async (url: string) =>
-  (await (await fetch(`${url}/pull-requests.json`)).json()) as PullRequestData;
+  (await (await fetch(`${url}/pull-requests.json`)).json()) as PullRequestSnapshotState;
 
 const noPullRequests = {
   data: {

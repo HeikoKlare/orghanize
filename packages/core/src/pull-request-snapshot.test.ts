@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { snapshotSchema } from './snapshot.ts';
+import { pullRequestSnapshotSchema } from './pull-request-snapshot.ts';
 
 const pullRequest = {
   number: 7,
@@ -21,12 +21,12 @@ const collectedAt = '2026-12-24T12:00:00Z';
 
 test('accepts a list of pull requests', () => {
   const snapshot = { collectedAt, pullRequests: [pullRequest] };
-  expect(snapshotSchema.parse(snapshot)).toEqual(snapshot);
+  expect(pullRequestSnapshotSchema.parse(snapshot)).toEqual(snapshot);
 });
 
 test('accepts a draft, which is not ready', () => {
   const snapshot = { collectedAt, pullRequests: [{ ...pullRequest, readySince: null }] };
-  expect(snapshotSchema.parse(snapshot)).toEqual(snapshot);
+  expect(pullRequestSnapshotSchema.parse(snapshot)).toEqual(snapshot);
 });
 
 test('accepts a pull request without a review', () => {
@@ -34,12 +34,12 @@ test('accepts a pull request without a review', () => {
     collectedAt,
     pullRequests: [{ ...pullRequest, humanReview: null, copilotReview: null }],
   };
-  expect(snapshotSchema.parse(snapshot)).toEqual(snapshot);
+  expect(pullRequestSnapshotSchema.parse(snapshot)).toEqual(snapshot);
 });
 
 test('accepts an empty list', () => {
   const snapshot = { collectedAt, pullRequests: [] };
-  expect(snapshotSchema.parse(snapshot)).toEqual(snapshot);
+  expect(pullRequestSnapshotSchema.parse(snapshot)).toEqual(snapshot);
 });
 
 test('removes fields that are not part of the format', () => {
@@ -48,7 +48,10 @@ test('removes fields that are not part of the format', () => {
     pullRequests: [{ ...pullRequest, secret: 'x' }],
     secret: 'x',
   };
-  expect(snapshotSchema.parse(snapshot)).toEqual({ collectedAt, pullRequests: [pullRequest] });
+  expect(pullRequestSnapshotSchema.parse(snapshot)).toEqual({
+    collectedAt,
+    pullRequests: [pullRequest],
+  });
 });
 
 test.each([
@@ -76,13 +79,15 @@ test.each([
   ['a missing title', { title: undefined }],
 ])('rejects %s', (_, change) => {
   const snapshot = { collectedAt, pullRequests: [{ ...pullRequest, ...change }] };
-  expect(snapshotSchema.safeParse(snapshot).success).toBe(false);
+  expect(pullRequestSnapshotSchema.safeParse(snapshot).success).toBe(false);
 });
 
 test('rejects data without a list', () => {
-  expect(snapshotSchema.safeParse({ collectedAt }).success).toBe(false);
+  expect(pullRequestSnapshotSchema.safeParse({ collectedAt }).success).toBe(false);
 });
 
 test.each([undefined, 'yesterday'])('rejects %s as the time of collection', (time) => {
-  expect(snapshotSchema.safeParse({ collectedAt: time, pullRequests: [] }).success).toBe(false);
+  expect(pullRequestSnapshotSchema.safeParse({ collectedAt: time, pullRequests: [] }).success).toBe(
+    false,
+  );
 });
