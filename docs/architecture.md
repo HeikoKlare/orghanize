@@ -114,8 +114,8 @@ to adapt it. Show anything that does not match as unknown, and list the format h
 Tests find elements as a user does, by heading, label or text, not by position. Only a
 test about the order itself uses positions. Moving a column must not break other tests.
 
-Testcontainers is not used in the MVP: there is no service to start. With a backend,
-it runs the real container against a fake GitHub server.
+Testcontainers runs the server's real image. The `image` workflow publishes exactly the image
+that passed. Once the server loads data itself, it runs against a fake GitHub server.
 
 ## Security
 
@@ -164,5 +164,6 @@ and three of GitHub's own Pages deployment, if GitHub bills those. Every hour du
 day would need up to 2,400 minutes per month. The MVP therefore collects every 12 hours, at
 05:17 and 17:17 UTC, which needs up to 300, plus on every release and on demand.
 Checks, security scans and the preview take about five more minutes per push to a PR.
+Building, testing and publishing the image takes about five minutes per merge or release.
 The weekly mutation tests take about three minutes, so up to 15 per month. Set
 a spending limit so that exceeding the budget stops jobs instead of costing money.
