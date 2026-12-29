@@ -39,7 +39,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # No other step gets the token. The collector only lets public pull requests through.
+      # No other step that runs code of the project gets the token. The collector only lets public pull requests through.
       - name: Collect the pull requests
         run: npm run collect -- "$GITHUB_REPOSITORY_OWNER"
         env:

@@ -146,9 +146,10 @@ it, so open-source tools do their work.
 | Runtime weaknesses | OWASP ZAP baseline scan of the built site, weekly |
 
 **Everything here is public:** the repository with its whole history, issues, pull requests and
-the logs of Actions, as well as the Pages site. Data about other repositories only gets there if it
-is already public on GitHub. This includes test data, screenshots and previews. Tokens never
-appear in code, builds or logs.
+the logs of Actions, as well as the Pages site. Never put private data there, such as personal
+details or details of the private network, or data from other repositories that is not already
+public on GitHub. This includes test data, screenshots and previews. Tokens never appear in code,
+builds or logs.
 
 **All Pages sites of one account share one browser origin.** Another project page
 under `heikoklare.github.io`, or a PR preview, could read tokens this app stores in
