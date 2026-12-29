@@ -1,4 +1,4 @@
-import { pullRequestDataSchema } from '@orghanize/core';
+import { pullRequestSnapshotStateSchema } from '@orghanize/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { loadJson } from './load-json.ts';
 
@@ -8,7 +8,7 @@ const queryKey = ['pull-requests'];
 export function usePullRequests() {
   const { data, isError } = useQuery({
     queryKey,
-    queryFn: () => loadJson('./pull-requests.json', pullRequestDataSchema),
+    queryFn: () => loadJson('./pull-requests.json', pullRequestSnapshotStateSchema),
     retry: false,
     refetchInterval: ({ state: { data, status } }) => {
       if (!data) return false;

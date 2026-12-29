@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { fetchSnapshot } from '@orghanize/github';
+import { fetchPullRequestSnapshot } from '@orghanize/github';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { collect } from './collect.ts';
 
@@ -18,17 +18,17 @@ afterEach(async () => {
 });
 
 test('writes the collected data into a new folder', async () => {
-  vi.mocked(fetchSnapshot).mockResolvedValue(snapshot);
+  vi.mocked(fetchPullRequestSnapshot).mockResolvedValue(snapshot);
   const file = path.join(folder, 'public', 'pull-requests.json');
 
   await collect('octocat', 'test-token', file);
 
-  expect(fetchSnapshot).toHaveBeenCalledWith('octocat', 'test-token');
+  expect(fetchPullRequestSnapshot).toHaveBeenCalledWith('octocat', 'test-token');
   expect(JSON.parse(await readFile(file, 'utf8'))).toEqual({ status: 'ready', snapshot });
 });
 
 test('keeps the previous file if collecting fails', async () => {
-  vi.mocked(fetchSnapshot).mockRejectedValue(new Error('Invalid'));
+  vi.mocked(fetchPullRequestSnapshot).mockRejectedValue(new Error('Invalid'));
   const file = path.join(folder, 'pull-requests.json');
   await writeFile(file, 'previous');
 

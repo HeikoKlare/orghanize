@@ -1,9 +1,9 @@
-import type { PullRequestData, Snapshot } from '@orghanize/core';
+import type { PullRequestSnapshotState, PullRequestSnapshot } from '@orghanize/core';
 
 /** The pull requests of a server. Kept in memory only, as every start loads them again. */
-export function createLivePullRequests(load: () => Promise<Snapshot>) {
-  let snapshot: Snapshot | undefined;
-  let data: PullRequestData = { status: 'loading' };
+export function createLivePullRequests(load: () => Promise<PullRequestSnapshot>) {
+  let snapshot: PullRequestSnapshot | undefined;
+  let data: PullRequestSnapshotState = { status: 'loading' };
   let isLoading = false;
 
   return {

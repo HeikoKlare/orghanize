@@ -1,6 +1,6 @@
 import { isIP } from 'node:net';
 import { serveStatic } from '@hono/node-server/serve-static';
-import type { Installation, PullRequestData } from '@orghanize/core';
+import type { Installation, PullRequestSnapshotState } from '@orghanize/core';
 import { Hono } from 'hono';
 import type { Counter } from './counter.ts';
 
@@ -11,7 +11,7 @@ interface Options {
   /** The folder with the built web app. */
   site: string;
   installation: Installation;
-  pullRequests: () => PullRequestData;
+  pullRequests: () => PullRequestSnapshotState;
   /** Starts to load the pull requests again. Missing if the server cannot do that. */
   refresh: (() => Promise<void>) | undefined;
 }

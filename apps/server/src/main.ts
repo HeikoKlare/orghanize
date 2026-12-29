@@ -2,7 +2,7 @@ import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { serve } from '@hono/node-server';
 import type { Installation } from '@orghanize/core';
-import { fetchSnapshot } from '@orghanize/github';
+import { fetchPullRequestSnapshot } from '@orghanize/github';
 import { createApp } from './app.ts';
 import { openCounter } from './counter.ts';
 import { createLivePullRequests } from './live-pull-requests.ts';
@@ -26,7 +26,7 @@ const token = GITHUB_TOKEN.trim();
 
 const live =
   token && user
-    ? createLivePullRequests(() => fetchSnapshot(user, token, GITHUB_API_URL))
+    ? createLivePullRequests(() => fetchPullRequestSnapshot(user, token, GITHUB_API_URL))
     : undefined;
 if (live) {
   void live.refresh();

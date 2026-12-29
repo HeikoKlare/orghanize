@@ -1,12 +1,12 @@
-import type { Snapshot } from '@orghanize/core';
+import type { PullRequestSnapshot } from '@orghanize/core';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { createLivePullRequests } from './live-pull-requests.ts';
 
-const first: Snapshot = { collectedAt: '2026-12-24T12:00:00Z', pullRequests: [] };
-const second: Snapshot = { collectedAt: '2026-12-25T12:00:00Z', pullRequests: [] };
+const first: PullRequestSnapshot = { collectedAt: '2026-12-24T12:00:00Z', pullRequests: [] };
+const second: PullRequestSnapshot = { collectedAt: '2026-12-25T12:00:00Z', pullRequests: [] };
 
 const log = vi.spyOn(console, 'error');
-const load = vi.fn<() => Promise<Snapshot>>();
+const load = vi.fn<() => Promise<PullRequestSnapshot>>();
 beforeEach(() => {
   vi.spyOn(console, 'log').mockReturnValue();
   log.mockReset().mockReturnValue();

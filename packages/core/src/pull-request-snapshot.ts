@@ -20,10 +20,10 @@ const pullRequestSchema = z.object({
 });
 
 /** The pull requests of a user at a point in time. */
-export const snapshotSchema = z.object({
+export const pullRequestSnapshotSchema = z.object({
   collectedAt: z.iso.datetime(),
   pullRequests: z.array(pullRequestSchema),
 });
 
 export type PullRequest = z.infer<typeof pullRequestSchema>;
-export type Snapshot = z.infer<typeof snapshotSchema>;
+export type PullRequestSnapshot = z.infer<typeof pullRequestSnapshotSchema>;
