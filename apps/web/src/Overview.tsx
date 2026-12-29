@@ -2,6 +2,7 @@ import type { PullRequest } from '@orghanize/core';
 import { Banner, Link } from '@primer/react';
 import { useMemo, type ReactNode } from 'react';
 import { Freshness } from './freshness/Freshness.tsx';
+import { RefreshButton } from './freshness/RefreshButton.tsx';
 import styles from './Overview.module.css';
 import { PullRequestList } from './pull-requests/PullRequestList.tsx';
 import { RepositoryFilter } from './repositories/RepositoryFilter.tsx';
@@ -44,14 +45,26 @@ export function Overview() {
       <Problem title="The pull requests could not be loaded">Reload the page to try again.</Problem>
     );
   }
-  if (data?.status === 'failed') {
-    return (
-      <Problem title="The pull requests could not be loaded from GitHub">
-        The server tries again when it is restarted. Its log says why it failed.
-      </Problem>
-    );
-  }
+  if (data) return <FirstLoad hasFailed={data.status === 'failed'} />;
   return <p>Loading…</p>;
+}
+
+/** Shown while the server has no pull requests yet. The button stays, and so does the focus on it. */
+function FirstLoad({ hasFailed }: { hasFailed: boolean }) {
+  return (
+    <>
+      {hasFailed ? (
+        <Problem title="The pull requests could not be loaded from GitHub">
+          Refresh to try again. The log of the server says why it failed.
+        </Problem>
+      ) : (
+        <p>Loading…</p>
+      )}
+      <div className={styles.retry}>
+        <RefreshButton />
+      </div>
+    </>
+  );
 }
 
 /** Shown instead of the pull requests. */

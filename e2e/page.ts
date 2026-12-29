@@ -64,7 +64,7 @@ export async function cellIn(row: Locator, heading: string) {
   return row.getByRole('cell').nth(index);
 }
 
-/** Leaves out hidden elements, as their animations may never finish. */
+/** Leaves out what never finishes: hidden elements, and endless animations such as a spinner. */
 export async function waitForAnimations(page: Page) {
   await page.waitForFunction(() =>
     document
@@ -72,6 +72,7 @@ export async function waitForAnimations(page: Page) {
       .every(
         ({ playState, effect }) =>
           playState !== 'running' ||
+          effect?.getComputedTiming().endTime === Infinity ||
           !(effect instanceof KeyframeEffect && effect.target?.checkVisibility()),
       ),
   );

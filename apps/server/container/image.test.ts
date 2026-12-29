@@ -55,8 +55,9 @@ const fromGithub = {
 /** Runs a server in place of GitHub, and passes the settings that lead to it. */
 async function startGithub() {
   const pageInfo = { hasNextPage: false, endCursor: null };
-  const answer = { data: { search: { issueCount: 1, pageInfo, nodes: [fromGithub] } } };
+  const pullRequest = { ...fromGithub };
   const github = createServer((_, response) => {
+    const answer = { data: { search: { issueCount: 1, pageInfo, nodes: [pullRequest] } } };
     response.setHeader('content-type', 'application/json').end(JSON.stringify(answer));
   }).listen(0);
   await once(github, 'listening');
@@ -67,11 +68,11 @@ async function startGithub() {
     GITHUB_USER: 'octocat',
     GITHUB_TOKEN: 'test-token',
   };
-  return { github, settings };
+  return { github, settings, pullRequest };
 }
 
-test.concurrent('shows the pull requests from GitHub, "Staging" and its version', async () => {
-  const { github, settings } = await startGithub();
+test.concurrent('shows and refreshes the pull requests from GitHub in a browser', async () => {
+  const { github, settings, pullRequest } = await startGithub();
   const { container, url } = await start('new', settings);
   const browser = await chromium.launch();
   try {
@@ -92,6 +93,10 @@ test.concurrent('shows the pull requests from GitHub, "Staging" and its version'
     const table = page.getByRole('table', { name: 'Pull requests' });
     await table.getByRole('link', { name: 'Add a list of open pull requests' }).waitFor();
     expect(await table.getByRole('link').count()).toBe(1);
+
+    pullRequest.title = 'Changed on GitHub';
+    await page.getByRole('button', { name: 'Refresh' }).click();
+    await table.getByRole('link', { name: 'Changed on GitHub' }).waitFor();
 
     const version = execFileSync('git', ['rev-parse', '--short=7', 'HEAD'], { encoding: 'utf8' });
     expect(await page.getByRole('banner').textContent()).toContain(

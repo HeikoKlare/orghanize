@@ -3,3 +3,7 @@
   font-weight: var(--base-text-weight-semibold);
   text-align: center;
 }
+
+.retry {
+  margin-top: var(--base-size-8);
+}
