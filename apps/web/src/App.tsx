@@ -1,13 +1,22 @@
 import { BaseStyles, Heading } from '@primer/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, type QueryClientConfig } from '@tanstack/react-query';
 import { useState } from 'react';
 import styles from './App.module.css';
 import { Installation } from './installation/Installation.tsx';
 import { Navigation } from './navigation/Navigation.tsx';
 import { Overview } from './Overview.tsx';
 
+// Browsers only know whether there is any network, not whether the server can be reached. So always
+// ask it, instead of waiting for the internet.
+const options = {
+  defaultOptions: {
+    queries: { networkMode: 'always', refetchOnReconnect: true },
+    mutations: { networkMode: 'always' },
+  },
+} satisfies QueryClientConfig;
+
 export function App() {
-  const [queryClient] = useState(() => new QueryClient());
+  const [queryClient] = useState(() => new QueryClient(options));
   return (
     <QueryClientProvider client={queryClient}>
       <BaseStyles>

@@ -12,6 +12,8 @@ interface Options {
   site: string;
   /** What the app shows at the moment. */
   data: () => PageData;
+  /** Starts to load newer data. Missing if the server cannot do that. */
+  refresh: (() => Promise<void>) | undefined;
 }
 
 /** Without the port, and written in the same way as every other name. */
@@ -19,7 +21,7 @@ const nameIn = (host: string) => URL.parse(`http://${host}`)?.hostname;
 
 const isAddress = (name: string) => isIP(name.replace(/^\[|\]$/g, '')) !== 0;
 
-export function createApp({ counter, hostNames, site, data }: Options) {
+export function createApp({ counter, hostNames, site, data, refresh }: Options) {
   const allowedNames = new Set(hostNames.map((name) => nameIn(name.replace(/^https?:\/\//, ''))));
   const app = new Hono();
 
@@ -58,6 +60,12 @@ export function createApp({ counter, hostNames, site, data }: Options) {
   });
 
   app.get('/snapshot.json', (c) => c.json(data()));
+  if (refresh) {
+    app.post('/refresh', (c) => {
+      void refresh(); // the data says when it is done
+      return c.body(null, 202);
+    });
+  }
   // The name of a file in this folder changes with its content.
   app.use(
     '/assets/*',

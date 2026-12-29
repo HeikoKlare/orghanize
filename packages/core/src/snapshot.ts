@@ -26,6 +26,8 @@ export const snapshotSchema = z.object({
   collectedAt: z.iso.datetime(),
   /** Which installation the server is. Missing if there is no server, so in a preview */
   environment: environmentSchema.optional(),
+  /** Whether a server is loading newer data, or failed to do so. Missing if neither is the case */
+  status: z.enum(['loading', 'failed']).optional(),
   pullRequests: z.array(pullRequestSchema),
 });
 

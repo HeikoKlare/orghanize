@@ -37,8 +37,9 @@ One build serves everywhere. A server says in the data whether it is staging or 
 Data without that comes from a preview.
 
 Each place has a single source of pull requests: a preview has the collected file, and a server
-loads them from GitHub after every start and keeps them in memory. Its image contains none. As
-long as a server has no list, it says why instead.
+loads them from GitHub after every start and on request, and keeps them in memory. Its image
+contains none. The server alone knows whether it is loading or failed to. The page asks for that
+together with the list, and asks again every second while the server is loading.
 
 ## Stack
 

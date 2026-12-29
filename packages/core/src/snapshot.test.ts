@@ -105,8 +105,8 @@ test.each(['loading', 'failed', 'not-configured'])(
   },
 );
 
-test('the page can get a list', () => {
-  const snapshot = { collectedAt, environment: 'staging', pullRequests: [pullRequest] };
+test.each([undefined, 'loading', 'failed'])('the page can get a list with state %s', (status) => {
+  const snapshot = { collectedAt, environment: 'staging', status, pullRequests: [pullRequest] };
   expect(pageDataSchema.parse(snapshot)).toEqual(snapshot);
 });
 

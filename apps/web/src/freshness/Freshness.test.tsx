@@ -17,6 +17,7 @@ test.each([
   render(<App />);
 
   expect(await screen.findByText(/^Collected Mar 5, 2026, \d/)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /^Refresh/ })).toBeNull();
   const link = screen.getByRole('link', { name: 'Refresh on GitHub' });
   // Any repository, so that the test still holds if this one is moved.
   expect(link.getAttribute('href')).toMatch(

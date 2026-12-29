@@ -2,6 +2,7 @@ import type { PullRequest } from '@orghanize/core';
 import { Banner, Link } from '@primer/react';
 import { useMemo, type ReactNode } from 'react';
 import { Freshness } from './freshness/Freshness.tsx';
+import { RefreshButton } from './freshness/RefreshButton.tsx';
 import styles from './Overview.module.css';
 import { PullRequestList } from './pull-requests/PullRequestList.tsx';
 import { RepositoryFilter } from './repositories/RepositoryFilter.tsx';
@@ -18,11 +19,7 @@ export function Overview() {
   if (data && 'pullRequests' in data) {
     return (
       <>
-        <Freshness
-          collectedAt={new Date(data.collectedAt)}
-          now={now}
-          isPreview={!data.environment}
-        />
+        <Freshness snapshot={data} now={now} />
         {data.pullRequests.length === 0 ? (
           <p className={styles.empty}>No open pull requests</p>
         ) : (
@@ -44,9 +41,14 @@ export function Overview() {
   }
   if (data?.status === 'failed') {
     return (
-      <Problem title="The pull requests could not be loaded from GitHub">
-        The server tries again when it is restarted. Its log says why it failed.
-      </Problem>
+      <>
+        <Problem title="The pull requests could not be loaded from GitHub">
+          Refresh to try again. The log of the server says why it failed.
+        </Problem>
+        <div className={styles.retry}>
+          <RefreshButton />
+        </div>
+      </>
     );
   }
   if (isError) {
