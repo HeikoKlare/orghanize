@@ -3,6 +3,7 @@
 x-scanner: &scanner
   read_only: true
   cap_drop: [ALL]
+  cap_add: [DAC_READ_SEARCH] # without it, they silently skip files that only the owner may read
   security_opt: ['no-new-privileges:true']
 
 services:
