@@ -45,3 +45,9 @@ test('fails if a pull request does not match the format', async () => {
 
   await expect(fetchSnapshot('octocat', 'test-token')).rejects.toThrow('url');
 });
+
+test('removes the token from an error that repeats it', async () => {
+  vi.mocked(fetchOpenPullRequests).mockRejectedValue(new Error('Wrong: token test-token'));
+
+  await expect(fetchSnapshot('octocat', 'test-token')).rejects.toThrow(/^Wrong: token \*\*\*$/);
+});

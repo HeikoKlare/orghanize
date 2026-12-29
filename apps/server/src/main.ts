@@ -2,9 +2,9 @@ import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { serve } from '@hono/node-server';
 import type { PageData } from '@orghanize/core';
+import { fetchSnapshot } from '@orghanize/github';
 import { createApp } from './app.ts';
 import { openCounter } from './counter.ts';
-import { loadFromGithub } from './load-from-github.ts';
 
 const {
   DATA_DIR = '.',
@@ -35,7 +35,7 @@ const server = serve({ fetch: app.fetch, port: Number(PORT) }, ({ port }: Addres
 });
 
 if (token && user) {
-  loadFromGithub(user, token, GITHUB_API_URL).then(
+  fetchSnapshot(user, token, GITHUB_API_URL).then(
     (loaded) => {
       data = { ...loaded, environment };
       console.log(`Loaded ${String(loaded.pullRequests.length)} pull requests.`);
