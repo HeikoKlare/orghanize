@@ -26,6 +26,8 @@ export const snapshotSchema = z.object({
   environment: z.enum(['staging', 'production']).optional(),
   /** Whether the server can load the pull requests again. It cannot without a token */
   canRefresh: z.boolean().optional(),
+  /** Whether the server is loading them at the moment, so that newer ones follow soon */
+  isRefreshing: z.boolean().optional(),
   pullRequests: z.array(pullRequestSchema),
 });
 

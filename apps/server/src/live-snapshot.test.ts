@@ -18,11 +18,16 @@ beforeEach(() => {
 test('is the collected one until the first refresh is done', async () => {
   const snapshot = createLiveSnapshot(collected, () => Promise.resolve(newer));
   const refresh = snapshot.refresh();
-  expect(snapshot.current()).toEqual({ ...collected, canRefresh: true });
+  expect(snapshot.current()).toEqual({ ...collected, canRefresh: true, isRefreshing: true });
 
   expect(await refresh).toBe(true);
 
-  expect(snapshot.current()).toEqual({ ...newer, environment: 'staging', canRefresh: true });
+  expect(snapshot.current()).toEqual({
+    ...newer,
+    environment: 'staging',
+    canRefresh: true,
+    isRefreshing: false,
+  });
 });
 
 test('stays as it was if a refresh fails, and says why in the log', async () => {
@@ -33,7 +38,12 @@ test('stays as it was if a refresh fails, and says why in the log', async () => 
 
   expect(await snapshot.refresh()).toBe(false);
 
-  expect(snapshot.current()).toEqual({ ...newer, environment: 'staging', canRefresh: true });
+  expect(snapshot.current()).toEqual({
+    ...newer,
+    environment: 'staging',
+    canRefresh: true,
+    isRefreshing: false,
+  });
   expect(log).toHaveBeenCalledExactlyOnceWith('Loading the pull requests failed: Bad credentials');
 });
 
@@ -65,7 +75,7 @@ test('can be refreshed again after a failure', async () => {
 
 test('says that it cannot be refreshed without a way to load it', async () => {
   const snapshot = createLiveSnapshot(collected);
-  expect(snapshot.current()).toEqual({ ...collected, canRefresh: false });
+  expect(snapshot.current()).toEqual({ ...collected, canRefresh: false, isRefreshing: false });
   expect(await snapshot.refresh()).toBe(false);
   expect(log).not.toHaveBeenCalled();
 });

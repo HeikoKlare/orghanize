@@ -16,6 +16,8 @@ export function useSnapshot() {
     // GitHub Pages lets browsers reuse files for ten minutes, which would hide a refresh.
     queryFn: () => loadSnapshot('./snapshot.json', { cache: 'no-cache' }),
     retry: false,
+    // The server is still loading, for example after its start. Then newer data follows soon.
+    refetchInterval: ({ state }) => (state.data?.isRefreshing ? 2000 : false),
   });
 }
 

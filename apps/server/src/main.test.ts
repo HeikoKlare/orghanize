@@ -169,7 +169,9 @@ test('shows the list of the version while GitHub does not answer, and can still 
     () => undefined,
     async (settings) => {
       await withServer(async (url) => {
-        expect((await loadSnapshot(url)).collectedAt).toBe('2026-12-24T12:00:00Z');
+        const { collectedAt, isRefreshing } = await loadSnapshot(url);
+        expect(collectedAt).toBe('2026-12-24T12:00:00Z');
+        expect(isRefreshing).toBe(true);
         stopped = Date.now();
       }, settings);
       expect(Date.now() - stopped).toBeLessThan(3000);

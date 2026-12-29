@@ -47,8 +47,11 @@ test.each(['staging', 'production'])('accepts a server that says it is %s', (env
   expect(snapshotSchema.parse(snapshot)).toEqual(snapshot);
 });
 
-test.each([true, false])('accepts whether the server can refresh the list: %j', (canRefresh) => {
-  const snapshot = { collectedAt, environment: 'staging', canRefresh, pullRequests: [] };
+test.each([
+  { canRefresh: false, isRefreshing: false },
+  { canRefresh: true, isRefreshing: true },
+])('accepts whether the server can refresh the data and does so: %j', (state) => {
+  const snapshot = { collectedAt, environment: 'staging', ...state, pullRequests: [] };
   expect(snapshotSchema.parse(snapshot)).toEqual(snapshot);
 });
 

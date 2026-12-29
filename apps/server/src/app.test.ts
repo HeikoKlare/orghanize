@@ -54,7 +54,7 @@ test('serves the web app', async () => {
 
 test('serves the data of this installation instead of the collected file', async () => {
   const response = await request('/snapshot.json');
-  expect(await response.json()).toEqual({ ...collected, canRefresh: true });
+  expect(await response.json()).toEqual({ ...collected, canRefresh: true, isRefreshing: false });
 });
 
 const refresh = (origin = `http://${home}`) =>
@@ -63,7 +63,7 @@ const refresh = (origin = `http://${home}`) =>
 test('loads the list when it is refreshed, and keeps it', async () => {
   const collectedAt = '2026-12-25T12:00:00Z';
   load.mockResolvedValue({ collectedAt, pullRequests: [] });
-  const expected = { ...collected, collectedAt, canRefresh: true };
+  const expected = { ...collected, collectedAt, canRefresh: true, isRefreshing: false };
 
   const response = await refresh();
   expect(response.status).toBe(200);

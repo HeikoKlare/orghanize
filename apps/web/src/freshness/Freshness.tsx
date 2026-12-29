@@ -15,6 +15,8 @@ interface Props {
 export function Freshness({ snapshot, now }: Props) {
   const collectedAt = new Date(snapshot.collectedAt);
   const refresh = useRefresh();
+  // The server also loads after its start, or because another device asked for it.
+  const isRefreshing = refresh.isPending || snapshot.isRefreshing === true;
   // A newer list can still arrive, for example when the user returns to the page.
   const hasFailed = refresh.isError && refresh.variables === snapshot.collectedAt;
   return (
@@ -43,7 +45,7 @@ export function Freshness({ snapshot, now }: Props) {
         {snapshot.canRefresh && (
           <Button
             size="small"
-            loading={refresh.isPending}
+            loading={isRefreshing}
             loadingAnnouncement="Refreshing…"
             onClick={() => {
               refresh.mutate(snapshot.collectedAt);
@@ -55,7 +57,7 @@ export function Freshness({ snapshot, now }: Props) {
       </div>
       {snapshot.canRefresh && (
         <VisuallyHidden role="status">
-          {refresh.isPending ? 'Refreshing…' : refresh.isSuccess && 'List refreshed'}
+          {isRefreshing ? 'Refreshing…' : refresh.isSuccess && 'List refreshed'}
         </VisuallyHidden>
       )}
       {hasFailed && (

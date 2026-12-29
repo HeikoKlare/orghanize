@@ -33,11 +33,12 @@ function onServer({
   return refreshes;
 }
 
-const serverData = (collectedAt: string, number: number, canRefresh = true) =>
+const serverData = (collectedAt: string, number: number, canRefresh = true, isRefreshing = false) =>
   Response.json({
     collectedAt,
     environment: 'staging',
     canRefresh,
+    isRefreshing,
     pullRequests: [pullRequest(number, 49)],
   });
 
@@ -248,4 +249,27 @@ test('tells screen readers when refreshing starts and is done', async () => {
   await waitFor(() => {
     expect(announced()).toBe('List refreshed');
   });
+});
+
+test('shows that the server is still loading after its start, then shows the new list', async () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+  fetchMock.mockImplementation(() =>
+    Promise.resolve(serverData('2026-03-05T12:00:00Z', 7, true, true)),
+  );
+  render(<App />);
+  expect(await shownNumbers()).toEqual([7]);
+  expect(queryRefresh()?.getAttribute('aria-disabled')).toBe('true');
+  expect(screen.getAllByText('Refreshing…').length).toBeGreaterThan(0);
+
+  fetchMock.mockImplementation(() => Promise.resolve(serverData('2026-03-06T12:00:00Z', 8)));
+  await act(() => vi.advanceTimersByTimeAsync(2000));
+
+  expect(await screen.findByText(/^Collected Mar 6, 2026, \d/)).toBeTruthy();
+  expect(await shownNumbers()).toEqual([8]);
+  expect(queryRefresh()?.getAttribute('aria-disabled')).not.toBe('true');
+
+  // The page does not keep asking.
+  fetchMock.mockClear();
+  await act(() => vi.advanceTimersByTimeAsync(60_000));
+  expect(fetchMock).not.toHaveBeenCalled();
 });

@@ -8,14 +8,14 @@ import type { Snapshot } from '@orghanize/core';
 export function createLiveSnapshot(collected: Snapshot, load?: () => Promise<Snapshot>) {
   const { environment } = collected;
   const canRefresh = load !== undefined;
-  let current: Snapshot = { ...collected, canRefresh };
+  let latest = collected;
   let running: Promise<boolean> | undefined;
 
   async function loadOnce() {
     if (!load) return false;
     try {
-      current = { ...(await load()), environment, canRefresh };
-      console.log(`Loaded ${String(current.pullRequests.length)} pull requests.`);
+      latest = await load();
+      console.log(`Loaded ${String(latest.pullRequests.length)} pull requests.`);
       return true;
     } catch (error) {
       // Only the message, as the error also contains the request.
@@ -27,7 +27,12 @@ export function createLiveSnapshot(collected: Snapshot, load?: () => Promise<Sna
 
   return {
     canRefresh,
-    current: () => current,
+    current: (): Snapshot => ({
+      ...latest,
+      environment,
+      canRefresh,
+      isRefreshing: running !== undefined,
+    }),
     /**
      * Loads a new snapshot and returns whether that worked. If not, the previous one stays.
      * Whoever asks while it is being loaded, for example on another device, waits for the same.
