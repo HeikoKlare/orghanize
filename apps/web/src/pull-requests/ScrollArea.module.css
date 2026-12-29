@@ -1,7 +1,7 @@
 .area {
   overflow-x: auto;
   /* Keeps what gets the focus clear of the title column, which stays in place. */
-  scroll-padding-left: 12rem;
+  scroll-padding-left: 11.5rem;
   /* Room for its outline at the other edge. */
   scroll-padding-right: var(--base-size-4);
 }
