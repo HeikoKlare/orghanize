@@ -3,3 +3,7 @@
   color: var(--fgColor-muted);
   font-size: var(--text-body-size-small);
 }
+
+.failure {
+  margin-bottom: var(--base-size-8);
+}

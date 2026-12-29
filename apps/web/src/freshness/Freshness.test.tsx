@@ -2,7 +2,15 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import { App } from '../App.tsx';
-import { fetchMock, findRows, hour, pullRequest, respondWith, serve } from '../shared/test-page.ts';
+import {
+  fetchMock,
+  findRows,
+  hour,
+  pullRequest,
+  respondWith,
+  serve,
+  shownNumbers,
+} from '../shared/test-page.ts';
 
 /** The only place that knows the wording, so that a new one cannot hide a wrong warning. */
 const queryOldDataWarning = () => screen.queryByText(/24 hours old/);
@@ -93,4 +101,49 @@ test('warns while the page stays visible', async () => {
   });
 
   expect(queryOldDataWarning()).toBeTruthy();
+});
+
+/** Shows a list from a server, which then cannot be reached when the user returns to the page. */
+async function loseConnection(environment: string) {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+  const answer = (collectedAt: string, number: number) => () =>
+    Response.json({
+      status: 'ready',
+      snapshot: { collectedAt, pullRequests: [pullRequest(number, 49)] },
+    });
+  respondWith(answer('2026-03-05T12:00:00Z', 7), environment);
+  render(<App />);
+  expect(await shownNumbers()).toEqual([7]);
+
+  respondWith(() => Response.error(), environment);
+  fetchMock.mockClear();
+  document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+  await waitFor(() => {
+    expect(fetchMock).toHaveBeenCalledWith('./pull-requests.json', expect.anything());
+  });
+  return () => {
+    respondWith(answer('2026-03-06T12:00:00Z', 8), environment);
+  };
+}
+const queryLost = () => screen.queryByText('The server cannot be reached');
+
+test('says so if the server cannot be reached, and keeps the list and trying', async () => {
+  const reconnect = await loseConnection('staging');
+  await waitFor(() => {
+    expect(queryLost()).toBeTruthy();
+  });
+  expect(await shownNumbers()).toEqual([7]);
+
+  // Nobody returns to the page.
+  reconnect();
+  await act(() => vi.advanceTimersByTimeAsync(5000));
+  expect(await shownNumbers()).toEqual([8]);
+  expect(queryLost()).toBeNull();
+});
+
+test('a preview does not mention a server, as it has none', async () => {
+  await loseConnection('preview');
+  await act(() => vi.advanceTimersByTimeAsync(1000));
+  expect(await shownNumbers()).toEqual([7]);
+  expect(queryLost()).toBeNull();
 });

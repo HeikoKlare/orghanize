@@ -1,22 +1,26 @@
 import { isOutdated } from '@orghanize/core';
 import { Banner, Link } from '@primer/react';
 import { formatExactDate } from '../shared/exact-date.ts';
+import { useInstallation } from '../shared/use-installation.ts';
+import { usePullRequests } from '../shared/use-pull-requests.ts';
 import styles from './Freshness.module.css';
 
 const refreshUrl = 'https://github.com/HeikoKlare/orghanize/actions/workflows/site.yml';
 
 interface Props {
-  collectedAt: Date;
+  collectedAt: string;
   now: Date;
-  /** The workflow only refreshes the preview, not the list on a server. */
-  isPreview: boolean;
 }
 
-/** Tells when the data was collected, and warns if that is too long ago. */
-export function Freshness({ collectedAt, now, isPreview }: Props) {
+/** Tells when the data was collected, and warns if that is too long ago or cannot change. */
+export function Freshness({ collectedAt, now }: Props) {
+  const { data: installation } = useInstallation();
+  const { isError } = usePullRequests();
+  const isPreview = installation?.environment === 'preview';
+  const isServer = installation && !isPreview;
   return (
     <>
-      {isOutdated(collectedAt, now) && (
+      {isOutdated(new Date(collectedAt), now) && (
         <Banner
           variant="warning"
           title="This data is more than 24 hours old"
@@ -24,7 +28,7 @@ export function Freshness({ collectedAt, now, isPreview }: Props) {
         />
       )}
       <p className={styles.collected}>
-        Collected {formatExactDate(collectedAt)}
+        Collected {formatExactDate(new Date(collectedAt))}
         {isPreview && (
           <>
             {' '}
@@ -35,6 +39,15 @@ export function Freshness({ collectedAt, now, isPreview }: Props) {
           </>
         )}
       </p>
+      {isServer && isError && (
+        <div role="alert" className={styles.failure}>
+          <Banner
+            variant="critical"
+            title="The server cannot be reached"
+            description="The list may be out of date. The page keeps trying."
+          />
+        </div>
+      )}
     </>
   );
 }
