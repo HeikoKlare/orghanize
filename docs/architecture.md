@@ -121,6 +121,15 @@ to adapt it. Show anything that does not match as unknown, and list the format h
 Tests find elements as a user does, by heading, label or text, not by position. Only a
 test about the order itself uses positions. Moving a column must not break other tests.
 
+A component test renders the smallest component that shows the behaviour, together with its real
+children. A component that only needs properties is rendered directly. The whole `App` is for what
+depends on several topics, on choices that the browser stores, or on answers of the server. Only
+the edges are replaced, such as the network, the time and what the simulated browser lacks, never
+our own components.
+
+Rules that need no React, such as an order or a calculation, are pure functions with unit tests of
+their own: in `packages/core` if they are about the data, otherwise next to the component.
+
 Testcontainers runs the server's real image with invented pull requests, also in a browser.
 The `image` workflow publishes exactly the image that passed. A fake GitHub server takes the place
 of the real one, as the variable `GITHUB_API_URL` sets its address.
