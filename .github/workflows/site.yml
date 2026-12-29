@@ -39,8 +39,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # The token cannot read pull requests of this private repository, only public ones.
-      # No other step gets it.
+      # No other step gets the token. The collector only lets public pull requests through.
       - name: Collect the pull requests
         run: npm run collect -- "$GITHUB_REPOSITORY_OWNER"
         env:
