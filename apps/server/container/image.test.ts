@@ -21,6 +21,7 @@ async function start(volume: 'shared' | 'new' = 'shared') {
     .withExposedPorts(8080)
     .withWaitStrategy(Wait.forHealthCheck())
     .start();
+  // Not localhost, as only IP addresses work without configuration.
   const url = () => `http://127.0.0.1:${String(container.getMappedPort(8080))}`;
   return { container, url };
 }
@@ -39,7 +40,7 @@ test.concurrent('runs without root and stops before Docker has to kill it', asyn
 // scripts/nas.test.sh tests the same with different versions.
 test.concurrent('keeps the counter after a restart and in a new container', async () => {
   const old = await start();
-  await fetch(`${old.url()}/count`, { method: 'POST' });
+  await fetch(`${old.url()}/count`, { method: 'POST', headers: { origin: old.url() } });
   await old.container.restart();
   expect(await page(old.url())).toContain('<output>1</output>');
   await old.container.stop();

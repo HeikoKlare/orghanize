@@ -88,7 +88,19 @@ Only needed to open the app away from home.
    The first command may show a link to turn on HTTPS. If `tailscale` is not found, use
    `/var/packages/Tailscale/target/bin/tailscale`. Never use `tailscale funnel`: it would
    open the page to the internet.
-4. Turn SSH off again.
+4. Allow the name of the NAS, still in the same window. Without this, the app only opens by IP
+   address and rejects every name, as a foreign website could otherwise use a name of its own
+   to get at the data. Use the name from `tailscale serve status`, without `https://` and port:
+
+   ```
+   cd /volume1/docker/orghanize
+   echo HOST_NAMES=<nas>.<tailnet>.ts.net >> .env
+   sh update.sh
+   ```
+
+   Separate several names with commas, for example to add the name of the NAS at home. The
+   names apply to staging and production. To change them later, edit this line in `.env`.
+5. Turn SSH off again.
 
 ### 5. VPN on the phone (optional)
 
@@ -99,6 +111,8 @@ table above.
 
 - **Release:** create a release on GitHub with a new tag like `v0.0.1` on `main`. The page
   shows this version a few minutes later.
+- **"This host name is not listed in HOST_NAMES":** see step 4 of the VPN. If the NAS was set up
+  before there was `HOST_NAMES`, first replace its `compose.yaml` with the current one.
 - **Updates stop arriving:** choose the task and **Action > View Result**. The usual reason
   is an expired token; repeat step 2. The server keeps running meanwhile.
 

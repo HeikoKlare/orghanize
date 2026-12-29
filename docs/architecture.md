@@ -47,7 +47,7 @@ Data without that comes from a preview.
 | Validation | Zod, for the snapshot and all stored data |
 | GitHub access | Octokit with GraphQL; works for Enterprise via its base URL |
 | Loading data | TanStack Query |
-| Later: backend | Hono on Node, SQLite, one container |
+| Backend | Hono on Node, SQLite, one container |
 | Runtime | Current Node LTS, npm |
 
 ## Modules
@@ -131,6 +131,8 @@ GitHub Pro, so open-source tools take their place.
 | Vulnerable dependencies | Dependabot, `npm audit` on every PR |
 | Manipulated Actions | Actions pinned to commit hashes, minimal permissions per job |
 | Script injection through PR titles | React escaping, no raw HTML (lint rule), strict content security policy |
+| Foreign websites changing data on the server | Changes need an `Origin` header with the address of the server itself |
+| Foreign websites reading the server's data by pointing their name to it (DNS rebinding) | Only IP addresses and the names in `HOST_NAMES` are accepted as `Host` |
 | Runtime weaknesses | OWASP ZAP baseline scan of the built site, weekly |
 
 **The Pages site is public** even though the repository is private. Never publish
