@@ -117,37 +117,21 @@ runtime dependencies still need the owner.
 
 ## Independent review
 
-Every PR is reviewed before its merge by someone who did not write it, also a small fix
-without an issue. The review looks for reasons not to merge: it checks the PR against the
-story, the spec, the design agreements and the security rules. The owner's approval does
-not replace it.
+Before the merge, someone who did not write the PR looks for reasons not to merge it. The
+owner's approval does not replace this. Only changes that cannot affect behaviour or the
+meaning of a rule need no review, such as typos or formatting. Refactoring does need one.
 
-No review is needed if a change cannot affect behaviour or the meaning of a rule: typos,
-formatting, comments in code, or wording with the same meaning. Refactoring is not among
-them. A PR comment says that the review was skipped and why. If in doubt, review.
+Agents start the `pr-reviewer` agent. They give it only the number of the PR, and for a
+repeated review the commit reviewed before, as anything else could influence it.
 
-Agents start the `pr-reviewer` agent for this, without being asked. They give it only the
-number of the PR, and for a repeated review the commit reviewed before. Explanations, test
-results or limits would influence it. If that agent is not available, they start a general
-one, and give it only the same information and `.claude/agents/pr-reviewer.md` from `main`
-as its instructions.
+The author checks suspected problems and fixes bugs, security problems, unmet criteria and
+broken rules, unless the owner decides otherwise. Other findings are fixed if that is worth
+the added complexity. Problems that already exist on `main` become issues, but security
+problems among them go only to the owner in chat, never to GitHub.
 
-The author weighs the findings:
-
-- **Must be fixed:** bugs, security problems, unmet acceptance criteria, and broken promises
-  of the spec or rules in `docs/`. If one is only suspected, the author finds out whether it
-  is real. If the author does not want to fix a real one, the owner decides.
-- **Worth it or not:** anything else is fixed only if the benefit outweighs the additional
-  code and complexity. Otherwise it is rejected with a short reason.
-- **Not caused by the PR:** a real problem becomes an issue of its own. A security problem that
-  already exists on `main` goes only to the owner in chat, as issues and comments are public.
-
-After each review, a PR comment names the reviewed commit and every finding with its
-severity and how it was resolved, also rejected ones with the reason, or says that there
-were none. Security problems that already exist on `main` are left out.
-
-Changes after a review need another one, except trivial ones as above and small, direct
-fixes of its findings. The comment names those that were not reviewed again.
+A PR comment names the reviewed commit and how each finding was resolved, or why there was
+no review. Later changes need another review, unless they directly fix a finding or need
+none as above.
 
 ## Learning from mistakes
 
