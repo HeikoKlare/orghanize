@@ -135,8 +135,8 @@ of the real one, as the variable `GITHUB_API_URL` sets its address.
 
 ## Security
 
-GitHub's CodeQL and secret scanning are not available for private repositories on
-GitHub Pro, so open-source tools take their place.
+The repository was private at first. GitHub's CodeQL and secret scanning were not available for
+it, so open-source tools do their work.
 
 | Risk | Measure |
 |---|---|
@@ -153,9 +153,11 @@ GitHub Pro, so open-source tools take their place.
 | Private data in the image | It contains the same app as the public page and the server's code, but no pull requests |
 | Runtime weaknesses | OWASP ZAP baseline scan of the built site, weekly |
 
-**The Pages site is public** even though the repository is private. Never publish
-anything there that is not already public on GitHub. This includes test data, screenshots
-and previews. Tokens never appear in code, builds or logs.
+**Everything here is public:** the repository with its whole history, issues, pull requests and
+the logs of Actions, as well as the Pages site. Never put private data there, such as personal
+details, real addresses and names in the private network, or data from other repositories that is
+not already public on GitHub. This includes test data, screenshots and previews. Tokens never
+appear in code, builds or logs.
 
 **All Pages sites of one account share one browser origin.** Another project page
 under `heikoklare.github.io`, or a PR preview, could read tokens this app stores in
@@ -177,14 +179,7 @@ production with separate data. The server fetches new versions itself. `deploy/`
 setup for the machine in use. Until there are reminders, a counter under `/count` tests that
 stored data survives updates.
 
-## Actions budget
+## Actions
 
-GitHub Pro includes 3,000 minutes per month for private repositories, and each job
-is rounded up to full minutes. A refresh takes up to five: two jobs of the `site` workflow
-and three of GitHub's own Pages deployment, if GitHub bills those. Every hour during the
-day would need up to 2,400 minutes per month. The MVP therefore collects every 12 hours, at
-05:17 and 17:17 UTC, which needs up to 300, plus on every release and on demand.
-Checks, security scans and the preview take about five more minutes per push to a PR.
-Building, testing and publishing the image takes about five minutes per merge or release.
-The weekly mutation tests take about three minutes, so up to 15 per month. Set
-a spending limit so that exceeding the budget stops jobs instead of costing money.
+Actions are free for public repositories on GitHub's standard runners. The list is collected every
+12 hours, at 05:17 and 17:17 UTC, plus on every merge and on demand.
