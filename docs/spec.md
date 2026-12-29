@@ -57,7 +57,8 @@ The page shows when its data was collected, and warns when that is more than 24
 hours ago. In the preview, a link leads to the GitHub workflow where people with access to the
 repository can refresh the list. A server loads the list from GitHub whenever it starts.
 It never shows one that it did not load itself. Until then, the page says that it is loading, that
-this failed, or that the server has no token.
+this failed, or that the server has no token. If the server cannot be reached, the page says so and
+keeps the list that it has.
 
 **Ready since.** The time of the latest "ready for review" event. If there is none
 and the PR is not a draft, the creation time.

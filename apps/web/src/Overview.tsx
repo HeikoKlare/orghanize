@@ -7,33 +7,14 @@ import { PullRequestList } from './pull-requests/PullRequestList.tsx';
 import { RepositoryFilter } from './repositories/RepositoryFilter.tsx';
 import { useDeselectedRepositories } from './repositories/use-deselected-repositories.ts';
 import { useNow } from './shared/use-now.ts';
-import { useInstallation } from './shared/use-installation.ts';
 import { usePullRequests } from './shared/use-pull-requests.ts';
 
 const guideUrl = 'https://github.com/HeikoKlare/orghanize/blob/main/deploy/server/README.md';
 
 export function Overview() {
   const now = useNow();
-  const { data: installation } = useInstallation();
   const { data, isError } = usePullRequests();
 
-  if (data?.status === 'ready') {
-    const { collectedAt, pullRequests } = data.snapshot;
-    return (
-      <>
-        <Freshness
-          collectedAt={new Date(collectedAt)}
-          now={now}
-          isPreview={installation?.environment === 'preview'}
-        />
-        {pullRequests.length === 0 ? (
-          <p className={styles.empty}>No open pull requests</p>
-        ) : (
-          <PullRequests pullRequests={pullRequests} now={now} />
-        )}
-      </>
-    );
-  }
   if (data?.status === 'not-configured') {
     return (
       <Problem title="The server has no access to GitHub">
@@ -45,16 +26,29 @@ export function Overview() {
       </Problem>
     );
   }
-  if (data?.status === 'failed') {
+  if (data?.snapshot) {
+    const { collectedAt, pullRequests } = data.snapshot;
     return (
-      <Problem title="The pull requests could not be loaded from GitHub">
-        The server tries again when it is restarted. Its log says why it failed.
-      </Problem>
+      <>
+        <Freshness collectedAt={collectedAt} now={now} />
+        {pullRequests.length === 0 ? (
+          <p className={styles.empty}>No open pull requests</p>
+        ) : (
+          <PullRequests pullRequests={pullRequests} now={now} />
+        )}
+      </>
     );
   }
   if (isError) {
     return (
       <Problem title="The pull requests could not be loaded">Reload the page to try again.</Problem>
+    );
+  }
+  if (data?.status === 'failed') {
+    return (
+      <Problem title="The pull requests could not be loaded from GitHub">
+        The server tries again when it is restarted. Its log says why it failed.
+      </Problem>
     );
   }
   return <p>Loading…</p>;
