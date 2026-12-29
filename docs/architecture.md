@@ -36,9 +36,9 @@ stores what the user enters.
 One build serves everywhere. A server says in the data whether it is staging or production.
 Data without that comes from a preview.
 
-The server loads the list after every start and when the user refreshes it, and keeps it in
-memory. Its image also contains the list that the collector wrote before the build. The server
-shows that one until loading worked for the first time, and if there is no token.
+Each place has a single source of pull requests: a preview has the collected file, and a server
+loads them from GitHub after every start and keeps them in memory. Its image contains none. As
+long as a server has no list, it says why instead.
 
 ## Stack
 
@@ -141,7 +141,7 @@ GitHub Pro, so open-source tools take their place.
 | Script injection through PR titles | React escaping, no raw HTML (lint rule), strict content security policy |
 | Foreign websites changing data on the server | Changes need an `Origin` header with the address of the server itself |
 | Foreign websites reading the server's data by pointing their name to it (DNS rebinding) | Only IP addresses and the names in `HOST_NAMES` are accepted as `Host` |
-| Private data in the image | It contains the same files as the public page, plus the server's code |
+| Private data in the image | It contains the same app as the public page and the server's code, but no pull requests |
 | Runtime weaknesses | OWASP ZAP baseline scan of the built site, weekly |
 
 **The Pages site is public** even though the repository is private. Never publish

@@ -28,20 +28,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --only-shell chromium
-      # The token cannot read pull requests of this private repository, only public ones.
-      # No other step gets it.
-      - name: Collect the pull requests
-        run: npm run collect -- "$GITHUB_REPOSITORY_OWNER"
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
       - name: Build and test the image
         run: npm run check:container
-      # The tests replace the collected data with invented pull requests.
-      - name: Start the image with its own data
-        run: |
-          docker run --detach --name own-data --env ENVIRONMENT=staging --publish 127.0.0.1:8080:8080 orghanize
-          curl -sSf --retry 20 --retry-all-errors --retry-delay 1 -o /dev/null http://127.0.0.1:8080/snapshot.json ||
-            { docker logs own-data; exit 1; }
       - name: Search the built app for tokens (Gitleaks)
         run: >
           docker compose --file .github/scanners/compose.yaml run --rm gitleaks

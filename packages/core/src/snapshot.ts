@@ -19,17 +19,26 @@ const pullRequestSchema = z.object({
   copilotReview: copilotReviewSummarySchema.nullable(),
 });
 
-/** The contract between whoever collects the data and the web app. */
+const environmentSchema = z.enum(['staging', 'production']);
+
+/** The collected data. */
 export const snapshotSchema = z.object({
   collectedAt: z.iso.datetime(),
   /** Which installation the server is. Missing if there is no server, so in a preview */
-  environment: z.enum(['staging', 'production']).optional(),
-  /** Whether the server can load the pull requests again. It cannot without a token */
-  canRefresh: z.boolean().optional(),
-  /** Whether the server is loading them at the moment, so that newer ones follow soon */
-  isRefreshing: z.boolean().optional(),
+  environment: environmentSchema.optional(),
   pullRequests: z.array(pullRequestSchema),
 });
 
+/** Why a server has no data. */
+const missingDataSchema = z.object({
+  environment: environmentSchema,
+  /** `not-configured` means that it does not know the user or has no token. */
+  status: z.enum(['loading', 'failed', 'not-configured']),
+});
+
+/** The contract between whoever collects the data and the web app. */
+export const pageDataSchema = z.union([snapshotSchema, missingDataSchema]);
+
+export type PageData = z.infer<typeof pageDataSchema>;
 export type PullRequest = z.infer<typeof pullRequestSchema>;
 export type Snapshot = z.infer<typeof snapshotSchema>;

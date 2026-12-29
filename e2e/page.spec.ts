@@ -1,6 +1,5 @@
-import { expect, type Route } from '@playwright/test';
+import { expect } from '@playwright/test';
 import {
-  entries,
   expectAccessible,
   expectNoSidewaysScrolling,
   open,
@@ -22,47 +21,19 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
 }
 
-for (const colorScheme of ['light', 'dark'] as const) {
-  test(`the list on a server can be refreshed with the keyboard in ${colorScheme} mode`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ colorScheme });
-    const requests: Route[] = [];
-    await page.route(
-      (url) => url.pathname === '/orghanize/preview/pr-1/refresh',
-      (route) => {
-        requests.push(route);
-      },
-    );
-    const answer = (json: unknown) => requests.pop()?.fulfill({ json });
-    const refreshWithKeyboard = async () => {
-      await page.keyboard.press('Enter');
-      await expect.poll(() => requests.length).toBe(1);
-    };
-    await open(page, { ...testSnapshot, environment: 'staging', canRefresh: true });
+for (const status of ['failed', 'not-configured']) {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`the message "${status}" of a server is accessible in ${colorScheme} mode`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme });
+      await open(page, { environment: 'staging', status });
 
-    const button = page.getByRole('button', { name: 'Refresh' });
-    await button.focus();
-    const place = await button.boundingBox();
-    await refreshWithKeyboard();
-    await expect(button).toHaveAccessibleDescription('Refreshing…');
-    await expectAccessible(page);
-
-    await answer({ message: 'not a list' });
-    await expect(page.getByRole('alert')).toContainText('Refreshing failed');
-    await expect(entries(page)).toHaveCount(testSnapshot.pullRequests.length);
-    await expectAccessible(page);
-    await expectNoSidewaysScrolling(page);
-    // Trying again needs no search for the button.
-    await expect(button).toBeFocused();
-    expect(await button.boundingBox()).toEqual(place);
-
-    await refreshWithKeyboard();
-    await expect(button).toHaveAccessibleDescription('Refreshing…');
-    await answer({ ...testSnapshot, environment: 'staging', canRefresh: true, pullRequests: [] });
-    await expect(page.getByText('No open pull requests')).toBeVisible();
-    await expect(page.getByRole('alert')).toHaveCount(0);
-  });
+      await expect(page.getByRole('alert')).toBeVisible();
+      await expectNoSidewaysScrolling(page);
+      await expectAccessible(page);
+    });
+  }
 }
 
 test('the page only runs its own scripts', async ({ page }) => {
