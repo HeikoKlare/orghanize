@@ -3,9 +3,7 @@ import path from 'node:path';
 import { serve } from '@hono/node-server';
 import { createApp } from './app.ts';
 import { openCounter } from './counter.ts';
-import { configureGithub } from './github.ts';
-import { createList } from './list.ts';
-import { readSnapshot } from './snapshot.ts';
+import { loadFromGithub, readSnapshot } from './snapshot.ts';
 
 const {
   DATA_DIR = '.',
@@ -24,17 +22,30 @@ if (token && !user) {
   console.error('The pull requests are not loaded, as GITHUB_USER is missing.');
 }
 
-const collected = readSnapshot(path.join(SITE_DIR, 'snapshot.json'), ENVIRONMENT);
-const load = token && user ? configureGithub(user, token, GITHUB_API_URL) : undefined;
-const list = createList(collected, load);
+let snapshot = readSnapshot(path.join(SITE_DIR, 'snapshot.json'), ENVIRONMENT);
 const counter = openCounter(path.join(DATA_DIR, 'orghanize.db'));
 const hostNames = HOST_NAMES.split(',').map((name) => name.trim());
-const app = createApp({ counter, hostNames, site: SITE_DIR, snapshot: list.current });
+const app = createApp({ counter, hostNames, site: SITE_DIR, snapshot: () => snapshot });
 
 const server = serve({ fetch: app.fetch, port: Number(PORT) }, ({ port }: AddressInfo) => {
-  console.log(`${String(collected.environment)} on port ${String(port)}`);
+  console.log(`${String(snapshot.environment)} on port ${String(port)}`);
 });
-if (load) void list.refresh();
+
+// The app can be used meanwhile, with the data that came with the version. If loading fails, that
+// data stays.
+if (token && user) {
+  loadFromGithub(user, token, GITHUB_API_URL).then(
+    (loaded) => {
+      snapshot = { ...loaded, environment: snapshot.environment };
+      console.log(`Loaded ${String(loaded.pullRequests.length)} pull requests.`);
+    },
+    (error: unknown) => {
+      // Only the message, as the error also contains the request.
+      const reason = error instanceof Error ? error.message : 'unknown error';
+      console.error(`Loading the pull requests failed: ${reason}`);
+    },
+  );
+}
 
 // Docker stops containers with SIGTERM. Without a handler it would wait and then kill them.
 process.once('SIGTERM', () => {
