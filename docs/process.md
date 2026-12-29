@@ -125,13 +125,13 @@ Agents start the `pr-reviewer` agent. They give it only the number of the PR, an
 repeated review the commit reviewed before, as anything else could influence it.
 
 The author checks suspected problems and fixes bugs, security problems, unmet criteria and
-broken rules, unless the owner decides otherwise. Other findings are fixed if that is worth
-the added complexity. Problems that already exist on `main` become issues, but security
+broken promises or rules, unless the owner decides otherwise. Other findings are fixed if
+that is worth the added complexity. Problems that already exist on `main` become issues, but security
 problems among them go only to the owner in chat, never to GitHub.
 
-A PR comment names the reviewed commit and how each finding was resolved, or why there was
-no review. Later changes need another review, unless they directly fix a finding or need
-none as above.
+Later changes need another review, except small, direct fixes of findings and what needs none
+as above. A PR comment names the reviewed commit, how each finding was resolved, and what
+was not reviewed and why.
 
 ## Learning from mistakes
 
