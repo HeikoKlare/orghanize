@@ -18,8 +18,6 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-    outputs:
-      tags: ${{ steps.meta.outputs.tags }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -29,22 +27,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # staging and production move to the image published last. The others stay, to go back to them.
-      # The tag with the highest priority is the version that the page shows.
-      - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
-        id: meta
-        with:
-          images: ghcr.io/heikoklare/orghanize
-          flavor: latest=false
-          tags: |
-            type=raw,value=staging,enable=${{ github.event_name == 'push' }}
-            type=sha,priority=300,enable=${{ github.event_name == 'push' }}
-            type=raw,value=production,enable=${{ github.event_name == 'release' }}
-            type=ref,event=tag
       - name: Build and test the image
-        run: npm run check:container
+        run: VERSION="${RELEASE:-sha-${GITHUB_SHA::7}}" npm run check:container
         env:
-          VERSION: ${{ steps.meta.outputs.version }}
+          RELEASE: ${{ github.event.release.tag_name }}
       - run: docker save orghanize | gzip >image.tar.gz
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -53,7 +39,8 @@ jobs:
           compression-level: 0
           retention-days: 1
 
-  # Runs no code of the project, as it may write to the registry. Publishes the tested image.
+  # Runs no code of the project, as it may write to the registry. Publishes the tested image,
+  # and decides about the tags itself.
   publish:
     needs: build
     runs-on: ubuntu-latest
@@ -69,9 +56,20 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
+      # staging and production move to the image published last. The others stay, to go back to them.
+      - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        id: meta
+        with:
+          images: ghcr.io/heikoklare/orghanize
+          flavor: latest=false
+          tags: |
+            type=raw,value=staging,enable=${{ github.event_name == 'push' }}
+            type=sha,enable=${{ github.event_name == 'push' }}
+            type=raw,value=production,enable=${{ github.event_name == 'release' }}
+            type=ref,event=tag
       - name: Publish the image
         env:
-          TAGS: ${{ needs.build.outputs.tags }}
+          TAGS: ${{ steps.meta.outputs.tags }}
         run: |
           docker load --input image.tar.gz
           for tag in $TAGS; do

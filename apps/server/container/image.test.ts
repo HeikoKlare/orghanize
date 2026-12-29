@@ -37,6 +37,12 @@ test.concurrent('runs without root and stops before Docker has to kill it', asyn
   expect(Date.now() - before).toBeLessThan(5_000);
 });
 
+test.concurrent('shows the version that it was built with', async () => {
+  const { container, url } = await start('new');
+  expect(await page(url())).toContain(`Version: ${process.env['VERSION'] ?? 'unknown'}<`);
+  await container.stop();
+});
+
 // scripts/nas.test.sh tests the same with different versions.
 test.concurrent('keeps the counter after a restart and in a new container', async () => {
   const old = await start();
