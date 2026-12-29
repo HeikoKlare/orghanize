@@ -13,7 +13,7 @@
   "scripts": {
     "dev": "npm run dev -w @orghanize/web",
     "build": "npm run build -w @orghanize/web",
-    "build:image": "docker build --build-arg VERSION --file apps/server/Dockerfile --tag orghanize .",
+    "build:image": "docker build --file apps/server/Dockerfile --tag orghanize .",
     "collect": "node apps/collector/src/main.ts apps/web/public/snapshot.json",
     "format": "prettier --write .",
     "check": "npm run check:format && npm run check:lint && npm run check:types && npm run check:unused && npm run check:unit && npm run check:scripts && npm run check:browser",
@@ -22,7 +22,7 @@
     "check:types": "tsc -p . && npm exec --workspaces -- tsc -p .",
     "check:unused": "knip",
     "check:unit": "vitest run --project unit",
-    "check:container": "npm run build:image && vitest run --project container",
+    "check:container": "npm run build && npm run build:image && vitest run --project container",
     "check:mutation": "stryker run",
     "check:scripts": "bash scripts/owner-gate.test.sh",
     "check:browser": "npm run build && playwright test"

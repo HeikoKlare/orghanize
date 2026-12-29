@@ -28,13 +28,16 @@ backend (container)                  web app
   reminders, events
 ```
 
-The backend comes with the first stored data, the reminders (ADR 0003). It reuses
-the collector's code and serves the same format, so the web app needs no rebuild of
+The backend already serves the web app (ADR 0003). GitHub access and reminders follow. It will
+reuse the collector's code and serve the same format, so the web app needs no rebuild of
 its foundations. The preview on Pages has no server: it uses the snapshot, and the browser
 stores what the user enters.
 
 One build serves everywhere. A server says in the data whether it is staging or production.
 Data without that comes from a preview.
+
+Until the server loads the data live (#89), its image contains the list that the collector
+wrote before the build, so the list is as old as the last merge or release.
 
 ## Stack
 
@@ -53,17 +56,16 @@ Data without that comes from a preview.
 ## Modules
 
 One repository with npm workspaces, so that parts can be deployed separately. An arrow
-means "may import"; dashed parts come later.
+means "may import"; the dashed arrow comes later.
 
 ```mermaid
 flowchart TD
   collector["apps/collector"] --> github["packages/github"]
   collector --> core["packages/core"]
   server["apps/server"] -.-> github
-  server -.-> core
+  server --> core
   web["apps/web"] --> core
   github --> core
-  style server stroke-dasharray: 5 5
 ```
 
 | Module | Task | Main libraries |
@@ -72,7 +74,7 @@ flowchart TD
 | `packages/github` | GitHub queries and mapping to the data model. Lets only public data through | Octokit, Zod |
 | `apps/collector` | Command-line entry point used by the Action. Writes `snapshot.json` | |
 | `apps/web` | User interface. Reads `snapshot.json` over HTTP and checks it against the contract | React, Primer, TanStack, Zod |
-| `apps/server` | Later: backend that loads PRs live and stores reminders and tokens. Replaces the collector, except perhaps for the preview | Hono, SQLite |
+| `apps/server` | Backend. Serves the web app and its data. Later it loads PRs live and stores reminders and tokens, and replaces the collector, except perhaps for the preview | Hono, SQLite |
 
 `e2e/` holds the browser tests of the built site.
 
@@ -114,8 +116,9 @@ to adapt it. Show anything that does not match as unknown, and list the format h
 Tests find elements as a user does, by heading, label or text, not by position. Only a
 test about the order itself uses positions. Moving a column must not break other tests.
 
-Testcontainers runs the server's real image. The `image` workflow publishes exactly the image
-that passed. Once the server loads data itself, it runs against a fake GitHub server.
+Testcontainers runs the server's real image with invented pull requests, also in a browser.
+The `image` workflow publishes exactly the image that passed. Once the server loads data
+itself, it runs against a fake GitHub server.
 
 ## Security
 
@@ -133,6 +136,7 @@ GitHub Pro, so open-source tools take their place.
 | Script injection through PR titles | React escaping, no raw HTML (lint rule), strict content security policy |
 | Foreign websites changing data on the server | Changes need an `Origin` header with the address of the server itself |
 | Foreign websites reading the server's data by pointing their name to it (DNS rebinding) | Only IP addresses and the names in `HOST_NAMES` are accepted as `Host` |
+| Private data in the image | It contains the same files as the public page, plus the server's code |
 | Runtime weaknesses | OWASP ZAP baseline scan of the built site, weekly |
 
 **The Pages site is public** even though the repository is private. Never publish
@@ -154,9 +158,10 @@ PRs by Dependabot get none, as they may not publish.
 Pages serves the branch `gh-pages`, which only the `site` workflow writes to. Previews are
 public before anyone has reviewed the PR.
 
-The backend will run on a dedicated server in a private network (ADR 0003), as staging and
+The backend runs on a dedicated server in a private network (ADR 0003), as staging and
 production with separate data. The server fetches new versions itself. `deploy/` holds the
-setup for the machine in use. `apps/server` is still the trial with a counter.
+setup for the machine in use. Until there are reminders, a counter under `/count` tests that
+stored data survives updates.
 
 ## Actions budget
 

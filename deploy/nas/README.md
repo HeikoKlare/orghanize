@@ -1,7 +1,8 @@
 # Running the server on the NAS
 
-A trial (#43) with invented data, written for a Synology DS923+ with DSM 7. ADR 0003 explains
-why there is a server and what it has to provide.
+Written for a Synology DS923+ with DSM 7. ADR 0003 explains why there is a server and what it
+has to provide. Both installations show the app. Its list is as old as the version, as the
+server does not load it from GitHub yet.
 
 | Installation | Changes with | Data | At home | Through the VPN |
 |---|---|---|---|---|
@@ -109,8 +110,8 @@ table above.
 
 ## Daily use
 
-- **Release:** create a release on GitHub with a new tag like `v0.0.1` on `main`. The page
-  shows this version a few minutes later.
+- **Release:** create a release on GitHub with a new tag like `v0.0.1` on `main`. The app
+  shows the first seven characters of its commit a few minutes later.
 - **"This host name is not listed in HOST_NAMES":** see step 4 of the VPN. If the NAS was set up
   before there was `HOST_NAMES`, first replace its `compose.yaml` with the current one.
 - **Updates stop arriving:** choose the task and **Action > View Result**. The usual reason
@@ -128,7 +129,7 @@ afterwards.
   ```
 
   To follow releases again, run `sed -i /PRODUCTION_TAG/d .env` and the update. For staging,
-  use `STAGING_TAG` and the version that its page showed, for example `sha-0123456`.
+  use `STAGING_TAG` and `sha-` with the version that the app showed, for example `sha-0123456`.
 - **Restore a backup,** here production from Monday. The replaced data is kept next to the
   scripts as `before-restore-…db`:
 

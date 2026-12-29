@@ -12,11 +12,17 @@ trap 'docker compose -f "$folder/compose.yaml" down --timeout 1 >/dev/null 2>&1
   docker images -q "$IMAGE" | sort -u | xargs -r docker image rm -f >/dev/null 2>&1
   rm -rf "$folder"' EXIT
 
-# The tested image with another version.
+# The tested image with a file that tells the versions apart, and without pull requests.
 publish() { # <version> <tag>...
   local version=$1 tag; shift
   for tag in "$@"; do
-    printf 'FROM orghanize\nENV VERSION=%s\n' "$version" | docker build --quiet -t "$IMAGE:$tag" - >/dev/null
+    docker build --quiet -t "$IMAGE:$tag" - >/dev/null <<DOCKERFILE
+FROM orghanize
+USER root
+RUN echo '{"collectedAt":"2026-12-24T12:00:00Z","pullRequests":[]}' >../web/dist/snapshot.json
+RUN echo $version >../web/dist/version.txt
+USER node
+DOCKERFILE
     docker push --quiet "$IMAGE:$tag" >/dev/null
   done
 }
@@ -38,9 +44,9 @@ count() { # <port>
   request "$1" /count -d '' -H "Origin: http://127.0.0.1:$1" >/dev/null
 }
 expect() { # <description> <port> <version> <counter>
-  local page; page=$(request "$2" /) || true
-  if [[ $page == *"Version: $3<"* && $page == *"<output>$4</output>"* ]]; then echo "ok    $1"; return; fi
-  printf 'FAIL  %s\n%s\n' "$1" "$page"; cat "$folder/log"; exit 1
+  local found; found="$(request "$2" /version.txt) $(request "$2" /count)" || true
+  if [[ $found == "$3 $4" ]]; then echo "ok    $1"; return; fi
+  printf 'FAIL  %s\n%s\n' "$1" "$found"; cat "$folder/log"; exit 1
 }
 
 cp deploy/nas/* "$folder"
