@@ -36,7 +36,9 @@ drafts included.
 | Human review | See below |
 | Copilot review | See below |
 
-Default order: longest ready first, drafts last. Every column can be sorted.
+Default order: drafts first, then shortest ready first. Drafts count as ready for the
+shortest time. Every column can be sorted. Pull requests that are equal in the sorted
+column keep the default order. Those without a review come last in both directions.
 Ages under 48 hours are shown in hours, others in days. The two-day waiting rule
 common in open source therefore stays readable to the hour.
 
@@ -52,8 +54,9 @@ available on hover or tap. The table scrolls on its own if it is too wide. Both 
 survive a page reload in the same browser.
 
 The page shows when its data was collected, and warns when that is more than 24
-hours ago. Until a backend loads the data live, a link leads to the GitHub
-workflow where people with access to the repository can refresh the list.
+hours ago. In the preview, a link leads to the GitHub workflow where people with access to the
+repository can refresh the list. On a server, the list is as old as the version until the
+server loads it live.
 
 **Ready since.** The time of the latest "ready for review" event. If there is none
 and the PR is not a draft, the creation time.

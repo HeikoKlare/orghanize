@@ -24,6 +24,22 @@ test.each([
   );
 });
 
+test('has no link to refresh the list on a server, as the workflow does not reach it', async () => {
+  fetchMock.mockImplementation(() =>
+    Promise.resolve(
+      Response.json({
+        collectedAt: '2026-03-05T12:00:00Z',
+        environment: 'staging',
+        pullRequests: [],
+      }),
+    ),
+  );
+  render(<App />);
+
+  expect(await screen.findByText(/^Collected Mar 5, 2026, \d/)).toBeTruthy();
+  expect(screen.queryByRole('link', { name: 'Refresh on GitHub' })).toBeNull();
+});
+
 test.each([
   ['a list', [pullRequest(7, 49)]],
   ['an empty list', []],

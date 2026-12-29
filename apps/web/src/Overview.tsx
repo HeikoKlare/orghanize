@@ -1,6 +1,5 @@
-import { snapshotSchema, type PullRequest } from '@orghanize/core';
+import type { PullRequest } from '@orghanize/core';
 import { Banner } from '@primer/react';
-import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { Freshness } from './freshness/Freshness.tsx';
 import styles from './Overview.module.css';
@@ -8,26 +7,20 @@ import { PullRequestList } from './pull-requests/PullRequestList.tsx';
 import { RepositoryFilter } from './repositories/RepositoryFilter.tsx';
 import { useDeselectedRepositories } from './repositories/use-deselected-repositories.ts';
 import { useNow } from './shared/use-now.ts';
-
-async function loadSnapshot() {
-  // GitHub Pages lets browsers reuse files for ten minutes, which would hide a refresh.
-  const response = await fetch('./snapshot.json', { cache: 'no-cache' });
-  if (!response.ok) throw new Error(`Loading the snapshot failed: ${String(response.status)}`);
-  return snapshotSchema.parse(await response.json());
-}
+import { useSnapshot } from './shared/use-snapshot.ts';
 
 export function Overview() {
   const now = useNow();
-  const { data, isError } = useQuery({
-    queryKey: ['snapshot'],
-    queryFn: loadSnapshot,
-    retry: false,
-  });
+  const { data, isError } = useSnapshot();
 
   if (data) {
     return (
       <>
-        <Freshness collectedAt={new Date(data.collectedAt)} now={now} />
+        <Freshness
+          collectedAt={new Date(data.collectedAt)}
+          now={now}
+          isPreview={!data.environment}
+        />
         {data.pullRequests.length === 0 ? (
           <p className={styles.empty}>No open pull requests</p>
         ) : (

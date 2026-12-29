@@ -20,8 +20,8 @@ const headings = async () =>
 
 beforeEach(() => {
   serve([
-    { ...pullRequest(1, 100, 60), repository: 'octo-org/tools', repositoryIsFork: true },
-    { ...pullRequest(2, 90, 50), repository: 'octo-org/.github' },
+    { ...pullRequest(1, 100, 50), repository: 'octo-org/tools', repositoryIsFork: true },
+    { ...pullRequest(2, 90, 60), repository: 'octo-org/.github' },
   ]);
 });
 
@@ -149,7 +149,7 @@ test('keeps the order when the view changes', async () => {
   const [first] = await findRows();
   expect(first?.textContent).toContain('#2');
   const ready = (await findPullRequests()).getByRole('columnheader', { name: 'Ready' });
-  expect(ready.getAttribute('aria-sort')).toBe('ascending');
+  expect(ready.getAttribute('aria-sort')).toBe('descending');
 });
 
 test.each(['{', '"yes"', '1'])('shortens titles if %s is stored', async (value) => {
@@ -185,8 +185,8 @@ test('sorts repositories by the name that is shown', async () => {
   fireEvent.click(viewButton('Table'));
   fireEvent.click(screen.getByRole('button', { name: 'Repository' }));
   // Repositories with the same name stay together.
-  expect(await shownNumbers()).toEqual([3, 2, 4, 1]);
+  expect(await shownNumbers()).toEqual([3, 4, 2, 1]);
 
   fireEvent.click(viewButton('List'));
-  expect(await shownNumbers()).toEqual([1, 3, 2, 4]);
+  expect(await shownNumbers()).toEqual([1, 3, 4, 2]);
 });

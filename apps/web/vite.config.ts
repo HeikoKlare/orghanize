@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
@@ -25,7 +26,11 @@ const addContentSecurityPolicy: Plugin = {
   ],
 };
 
+/** The commit that is checked out. For the preview of a PR, that is its merge with main. */
+const version = execFileSync('git', ['rev-parse', '--short=7', 'HEAD'], { encoding: 'utf8' });
+
 export default defineConfig({
+  define: { 'import.meta.env.APP_VERSION': JSON.stringify(version.trim()) },
   // Relative paths, so that the same build works in production and in every preview folder.
   base: './',
   plugins: [react(), addContentSecurityPolicy],

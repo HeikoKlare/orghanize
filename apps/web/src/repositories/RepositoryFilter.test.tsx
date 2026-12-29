@@ -95,7 +95,7 @@ test('hides the pull requests of a deselected repository until it is selected ag
 
   fireEvent.click(tools);
   expect(tools.checked).toBe(true);
-  expect(await shownNumbers()).toEqual([1, 2, 3]);
+  expect(await shownNumbers()).toEqual([3, 2, 1]);
 });
 
 test('says so if no repository is selected, and can select all again', async () => {
@@ -113,7 +113,7 @@ test('says so if no repository is selected, and can select all again', async () 
 
   click('Select all');
   expect(status.textContent).toBe('');
-  expect(await shownNumbers()).toEqual([1, 2, 3]);
+  expect(await shownNumbers()).toEqual([3, 2, 1]);
 });
 
 test('keeps the chosen order while no repository is selected', async () => {
@@ -121,13 +121,12 @@ test('keeps the chosen order while no repository is selected', async () => {
   render(<App />);
   await openFilter();
   click('Open since');
-  click('Open since');
-  expect(await shownNumbers()).toEqual([3, 2, 1]);
+  expect(await shownNumbers()).toEqual([1, 2, 3]);
 
   click('Select none');
   fireEvent.click(await findCheckbox('octo-org/tools'));
 
-  expect(await shownNumbers()).toEqual([3, 1]);
+  expect(await shownNumbers()).toEqual([1, 3]);
 });
 
 /** Like a new visit in the same browser: only what the browser stores is kept. */
@@ -147,7 +146,7 @@ test('keeps the selection after reloading the page', async () => {
 
   click('Select all');
   reload();
-  expect(await shownNumbers()).toEqual([1, 2, 3]);
+  expect(await shownNumbers()).toEqual([3, 2, 1]);
 });
 
 test('selects a repository that appears later', async () => {
@@ -190,7 +189,7 @@ test.each(['not JSON', '{"octo-org/tools":true}', '["octo-org/tools",1]'])(
     localStorage.setItem(key, stored);
 
     reload();
-    expect(await shownNumbers()).toEqual([1, 2, 3]);
+    expect(await shownNumbers()).toEqual([3, 2, 1]);
   },
 );
 
