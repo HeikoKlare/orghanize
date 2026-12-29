@@ -22,6 +22,8 @@ const allowedImports = {
 const coreDependencies = ['zod'];
 const coreTestDependencies = ['vitest'];
 
+const settings = 'Read environment variables only in entry points (docs/architecture.md).';
+
 /** @param {string} file absolute path */
 const workspaceOf = (file) => {
   const relative = path.relative(import.meta.dirname, file).replaceAll('\\', '/');
@@ -118,6 +120,24 @@ export default defineConfig(
         ...['fetch', 'XMLHttpRequest', 'WebSocket', 'localStorage', 'sessionStorage', 'process'],
       ],
     },
+  },
+  {
+    // Everything else gets the values that it needs, so that its dependencies are visible.
+    files: ['{apps,packages}/*/src/**'],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        { object: 'process', property: 'env', message: settings },
+      ],
+      '@typescript-eslint/no-restricted-types': [
+        'error',
+        { types: { 'NodeJS.ProcessEnv': { message: settings } } },
+      ],
+    },
+  },
+  {
+    files: ['apps/*/src/main.ts', 'apps/server/src/backup.ts'],
+    rules: { 'no-restricted-properties': 'off' },
   },
   {
     files: ['apps/web/**/*.{ts,tsx,jsx}'],
