@@ -3,7 +3,7 @@
 The scripts and `compose.yaml` work wherever Docker Compose runs as root. This guide is written
 for a Synology DS923+ with DSM 7. ADR 0003 explains why there is a server and what it has to
 provide. Both installations show the app and load the list of pull requests from GitHub when they
-start. Without a token for that, the list is as old as the version.
+start. This needs a token, see step 3.
 
 | Installation | Changes with | Data | At home | Through the VPN |
 |---|---|---|---|---|
@@ -152,10 +152,12 @@ table above.
   shows the first seven characters of its commit a few minutes later.
 - **"This host name is not listed in HOST_NAMES":** see step 4 of the VPN. If the NAS was set up
   before there was `HOST_NAMES`, first replace its `compose.yaml` with the current one.
-- **The list is as old as the version:** run `docker compose logs --tail 5 staging` in
+- **"The pull requests could not be loaded from GitHub":** run `docker compose logs --tail 5 staging` in
   `/volume1/docker/orghanize`, as described below. "Bad credentials" means that the token has
   expired: delete the line with `sed -i /GITHUB_TOKEN/d .env` and repeat step 3 from its third
-  point. If nothing about pull requests is logged, there is no token yet, or the `compose.yaml`
+  point. After other errors, such as a missing connection, restart staging with
+  `docker compose restart staging`.
+- **"The server has no access to GitHub":** follow step 3. If you already did, the `compose.yaml`
   on the NAS is older than this step and has to be replaced with the current one.
 - **Updates stop arriving:** choose the task and **Action > View Result**. The usual reason
   is an expired token; repeat step 2. The server keeps running meanwhile.

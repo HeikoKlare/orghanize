@@ -1,18 +1,16 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { createServer, type RequestListener } from 'node:http';
 import { connect, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import type { Snapshot } from '@orghanize/core';
+import type { PageData } from '@orghanize/core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 let folder: string;
 beforeEach(() => {
   folder = mkdtempSync(path.join(tmpdir(), 'orghanize-'));
-  const collected = { collectedAt: '2026-12-24T12:00:00Z', pullRequests: [] };
-  writeFileSync(path.join(folder, 'snapshot.json'), JSON.stringify(collected));
 });
 afterEach(() => {
   rmSync(folder, { recursive: true });
@@ -74,8 +72,8 @@ async function withGithub(
   }
 }
 
-const loadSnapshot = async (url: string) =>
-  (await (await fetch(`${url}/snapshot.json`)).json()) as Snapshot;
+const loadData = async (url: string) =>
+  (await (await fetch(`${url}/snapshot.json`)).json()) as PageData;
 
 const noPullRequests = {
   data: {
@@ -131,9 +129,9 @@ test('loads the pull requests from GitHub after the start', async () => {
       const log = await withServer(
         async (url) => {
           await vi.waitFor(async () => {
-            const { collectedAt, environment } = await loadSnapshot(url);
-            expect(collectedAt >= before).toBe(true);
-            expect(environment).toBe('staging');
+            const data = await loadData(url);
+            expect(data).toMatchObject({ environment: 'staging', pullRequests: [] });
+            expect('collectedAt' in data && data.collectedAt >= before).toBe(true);
           }, 3000);
         },
         { ...settings, GITHUB_TOKEN: ' secret-token ' },
@@ -144,7 +142,7 @@ test('loads the pull requests from GitHub after the start', async () => {
   );
 });
 
-test('shows the list of the version if GitHub rejects the token, and does not log it', async () => {
+test('says that loading failed if GitHub rejects the token, and does not log it', async () => {
   await withGithub(
     (_, response) => {
       response
@@ -156,20 +154,20 @@ test('shows the list of the version if GitHub rejects the token, and does not lo
         await vi.waitFor(() => {
           expect(output()).toContain('Loading the pull requests failed: Bad credentials');
         }, 3000);
-        expect((await loadSnapshot(url)).collectedAt).toBe('2026-12-24T12:00:00Z');
+        expect(await loadData(url)).toEqual({ environment: 'staging', status: 'failed' });
       }, settings);
       expect(log).not.toContain('secret-token');
     },
   );
 });
 
-test('shows the list of the version while GitHub does not answer, and can still be stopped', async () => {
+test('says that it is loading while GitHub does not answer, and can still be stopped', async () => {
   let stopped = 0;
   await withGithub(
     () => undefined,
     async (settings) => {
       await withServer(async (url) => {
-        expect((await loadSnapshot(url)).collectedAt).toBe('2026-12-24T12:00:00Z');
+        expect(await loadData(url)).toEqual({ environment: 'staging', status: 'loading' });
         stopped = Date.now();
       }, settings);
       expect(Date.now() - stopped).toBeLessThan(3000);
@@ -177,7 +175,7 @@ test('shows the list of the version while GitHub does not answer, and can still 
   );
 });
 
-test('asks nobody without a token', async () => {
+test('asks nobody without a token, and says so', async () => {
   let asked = false;
   await withGithub(
     (_, response) => {
@@ -188,7 +186,7 @@ test('asks nobody without a token', async () => {
       const log = await withServer(
         async (url) => {
           await new Promise((resolve) => setTimeout(resolve, 200));
-          expect((await loadSnapshot(url)).collectedAt).toBe('2026-12-24T12:00:00Z');
+          expect(await loadData(url)).toEqual({ environment: 'staging', status: 'not-configured' });
         },
         { ...settings, GITHUB_TOKEN: '' },
       );
@@ -198,13 +196,13 @@ test('asks nobody without a token', async () => {
   );
 });
 
-test('shows the list of the version if the user is missing next to the token', async () => {
+test('says that it is not configured if the user is missing next to the token', async () => {
   const log = await withServer(
     async (url) => {
-      expect((await loadSnapshot(url)).collectedAt).toBe('2026-12-24T12:00:00Z');
+      expect(await loadData(url)).toEqual({ environment: 'staging', status: 'not-configured' });
     },
     { GITHUB_TOKEN: 'secret-token' },
   );
-  expect(log).toContain('GITHUB_USER is missing');
+  expect(log).toContain('GITHUB_USER or GITHUB_TOKEN is missing');
   expect(log).not.toContain('secret-token');
 });

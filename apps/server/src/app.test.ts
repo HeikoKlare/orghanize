@@ -24,7 +24,7 @@ beforeEach(() => {
   writeFileSync(path.join(site, 'assets', 'index-abc.js'), 'start()');
   writeFileSync(path.join(site, 'snapshot.json'), 'as collected');
   counter = openCounter(':memory:');
-  app = createApp({ counter, hostNames: ['SERVER.example.net'], site, snapshot: () => snapshot });
+  app = createApp({ counter, hostNames: ['SERVER.example.net'], site, data: () => snapshot });
 });
 afterEach(() => {
   counter.close();
@@ -114,14 +114,14 @@ test.each([
 });
 
 test('rejects a broken host name also if none is configured', async () => {
-  app = createApp({ counter, hostNames: [''], site, snapshot: () => snapshot });
+  app = createApp({ counter, hostNames: [''], site, data: () => snapshot });
   expect((await request('/', { host: 'not a host' })).status).toBe(403);
   expect((await request('/')).status).toBe(200);
 });
 
 test('understands configured host names that were copied with more than the name', async () => {
   const hostNames = ['https://one.example:8443/', 'http://two.example', 'three.example:8080'];
-  app = createApp({ counter, hostNames, site, snapshot: () => snapshot });
+  app = createApp({ counter, hostNames, site, data: () => snapshot });
   for (const host of ['one.example:8443', 'two.example', 'three.example']) {
     expect((await request('/', { host })).status, host).toBe(200);
   }

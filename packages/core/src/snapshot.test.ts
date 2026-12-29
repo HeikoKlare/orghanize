@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { snapshotSchema } from './snapshot.ts';
+import { pageDataSchema, snapshotSchema } from './snapshot.ts';
 
 const pullRequest = {
   number: 7,
@@ -95,4 +95,25 @@ test('rejects data without a list', () => {
 
 test.each([undefined, 'yesterday'])('rejects %s as the time of collection', (time) => {
   expect(snapshotSchema.safeParse({ collectedAt: time, pullRequests: [] }).success).toBe(false);
+});
+
+test.each(['loading', 'failed', 'not-configured'])(
+  'the page can also get the state "%s" from a server without a list',
+  (status) => {
+    const data = { environment: 'staging', status };
+    expect(pageDataSchema.parse(data)).toEqual(data);
+  },
+);
+
+test('the page can get a list', () => {
+  const snapshot = { collectedAt, environment: 'staging', pullRequests: [pullRequest] };
+  expect(pageDataSchema.parse(snapshot)).toEqual(snapshot);
+});
+
+test.each([
+  ['an unknown state', { environment: 'staging', status: 'maybe' }],
+  ['a state without a server', { status: 'loading' }],
+  ['neither a list nor a state', { environment: 'staging' }],
+])('rejects %s', (_, data) => {
+  expect(pageDataSchema.safeParse(data).success).toBe(false);
 });

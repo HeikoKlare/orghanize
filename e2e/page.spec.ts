@@ -21,6 +21,21 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
 }
 
+for (const status of ['failed', 'not-configured']) {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`the message "${status}" of a server is accessible in ${colorScheme} mode`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme });
+      await open(page, { environment: 'staging', status });
+
+      await expect(page.getByRole('alert')).toBeVisible();
+      await expectNoSidewaysScrolling(page);
+      await expectAccessible(page);
+    });
+  }
+}
+
 test('the page only runs its own scripts', async ({ page }) => {
   await open(page);
 
