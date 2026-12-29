@@ -13,23 +13,66 @@ concurrency:
   group: image-${{ github.event_name }}
 
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: read
-      packages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --only-shell chromium
+      # The token cannot read pull requests of this private repository, only public ones.
+      # No other step gets it.
+      - name: Collect the pull requests
+        run: npm run collect -- "$GITHUB_REPOSITORY_OWNER"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Build and test the image
+        run: npm run check:container
+      # The tests replace the collected data with invented pull requests.
+      - name: Start the image with its own data
+        run: |
+          docker run --detach --name own-data --env ENVIRONMENT=staging --publish 127.0.0.1:8080:8080 orghanize
+          curl -sSf --retry 20 --retry-all-errors --retry-delay 1 -o /dev/null http://127.0.0.1:8080/snapshot.json ||
+            { docker logs own-data; exit 1; }
+      - name: Search the built app for tokens (Gitleaks)
+        run: >
+          docker run --rm -v "$PWD/apps/web/dist:/site"
+          ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          dir --verbose --redact --ignore-gitleaks-allow /site
+      - run: docker save orghanize | gzip >image.tar.gz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image
+          path: image.tar.gz
+          compression-level: 0
+          retention-days: 1
+
+  # Runs no code of the project, as it may write to the registry. Publishes the tested image,
+  # and decides about the tags itself.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
       # staging and production move to the image published last. The others stay, to go back to them.
-      # The tag with the highest priority is the version that the page shows.
       - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         id: meta
         with:
@@ -37,13 +80,15 @@ jobs:
           flavor: latest=false
           tags: |
             type=raw,value=staging,enable=${{ github.event_name == 'push' }}
-            type=sha,priority=300,enable=${{ github.event_name == 'push' }}
+            type=sha,enable=${{ github.event_name == 'push' }}
             type=raw,value=production,enable=${{ github.event_name == 'release' }}
             type=ref,event=tag
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: apps/server
-          build-args: VERSION=${{ steps.meta.outputs.version }}
-          labels: ${{ steps.meta.outputs.labels }}
-          tags: ${{ steps.meta.outputs.tags }}
-          push: true
+      - name: Publish the image
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          docker load --input image.tar.gz
+          for tag in $TAGS; do
+            docker tag orghanize "$tag"
+            docker push "$tag"
+          done

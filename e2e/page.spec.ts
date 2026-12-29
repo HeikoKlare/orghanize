@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
 import { ago, testSnapshot } from './snapshot.ts';
@@ -464,7 +465,18 @@ test('the side panel is a menu on a phone and always visible on a desktop', asyn
   await overview.tap();
   await expect(overview).toBeHidden();
   await expect(page.getByRole('main')).toBeFocused();
-  await expect(menu).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('banner')).toBeInViewport({ ratio: 1 });
+});
+
+test('says that it is a preview and which commit it was built from, also with a closed menu', async ({
+  page,
+}) => {
+  const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' });
+  await open(page);
+
+  const text = page.getByRole('banner').getByText('Preview');
+  await expect(text).toHaveText(`Preview · Version ${commit.slice(0, 7)}`);
+  await expect(text).toBeInViewport({ ratio: 1 });
 });
 
 test('the whole page can be used with the keyboard alone', async ({ page, hasTouch }) => {
@@ -674,8 +686,17 @@ test('the table and its switches work with the keyboard alone and remember the c
 
   await page.keyboard.press('Tab');
   await expect(scrollArea(page)).toBeFocused();
+  const scrolling = await scrollArea(page).evaluateHandle((area) => ({
+    end: new Promise<number>((resolve) => {
+      const onEnd = () => {
+        resolve(area.scrollLeft);
+      };
+      area.addEventListener('scrollend', onEnd, { once: true });
+    }),
+  }));
   await page.keyboard.press('ArrowRight');
-  await expect.poll(() => scrollArea(page).evaluate((area) => area.scrollLeft)).toBeGreaterThan(20);
+  // The browser adds the rest of a running animation to any later scroll position.
+  expect(await scrolling.evaluate(({ end }) => end)).toBeGreaterThan(20);
 
   // What gets the focus is not covered by the title column.
   const review = entries(page)

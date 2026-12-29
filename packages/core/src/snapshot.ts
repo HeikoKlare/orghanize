@@ -22,6 +22,8 @@ const pullRequestSchema = z.object({
 /** The contract between whoever collects the data and the web app. */
 export const snapshotSchema = z.object({
   collectedAt: z.iso.datetime(),
+  /** Which installation the server is. Missing if there is no server, so in a preview */
+  environment: z.enum(['staging', 'production']).optional(),
   pullRequests: z.array(pullRequestSchema),
 });
 

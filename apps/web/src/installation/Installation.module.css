@@ -1,0 +1,5 @@
+.installation {
+  margin: 0;
+  font: var(--text-body-shorthand-small);
+  color: var(--fgColor-muted);
+}

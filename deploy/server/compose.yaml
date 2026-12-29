@@ -1,4 +1,4 @@
-# Runs staging and production on the NAS. See README.md.
+# Runs staging and production on the server. See README.md.
 name: orghanize
 
 x-server: &server
@@ -13,6 +13,7 @@ services:
     image: ${IMAGE:-ghcr.io/heikoklare/orghanize}:${STAGING_TAG:-staging}
     environment:
       ENVIRONMENT: staging
+      HOST_NAMES: ${HOST_NAMES:-} # besides IP addresses, see README.md
     # Open to the home network, only by IPv4: IPv6 addresses may be reachable from the internet.
     ports: ['0.0.0.0:${STAGING_PORT:-8081}:8080']
     volumes: ['./staging:/data']
@@ -22,5 +23,6 @@ services:
     image: ${IMAGE:-ghcr.io/heikoklare/orghanize}:${PRODUCTION_TAG:-production}
     environment:
       ENVIRONMENT: production
+      HOST_NAMES: ${HOST_NAMES:-}
     ports: ['0.0.0.0:${PRODUCTION_PORT:-8080}:8080']
     volumes: ['./production:/data']
