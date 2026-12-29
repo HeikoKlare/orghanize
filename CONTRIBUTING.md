@@ -32,5 +32,5 @@ choose "Run workflow" on `main`.
 - [Process](docs/process.md): issues, branches, pull requests, reviews and approval
 - [Issues](https://github.com/HeikoKlare/orghanize/issues): what is built next
 
-These documents hold the rules for everyone. `CLAUDE.md` and `.claude/skills/` only
+These documents hold the rules for everyone. `CLAUDE.md` and `.claude/` only
 add what is specific to AI agents.

@@ -124,10 +124,12 @@ not replace it.
 
 Agents start the `pr-reviewer` agent for this, without being asked. They give it only the
 number of the PR, and for a repeated review the commit reviewed before. Explanations, test
-results or limits would influence it.
+results or limits would influence it. If that agent is not available, they start a general
+one, and give it only this number and `.claude/agents/pr-reviewer.md` as its instructions.
 
-After each review, a PR comment names the reviewed commit, the findings and how each was
-resolved, or says that there were none. Substantial changes after a review need another one.
+After each review, a PR comment names the reviewed commit and every finding with its
+severity and how it was resolved, also rejected ones with the reason, or says that there
+were none. Substantial changes after a review need another one.
 Smaller ones are named in a comment, with the reason why they need none.
 
 ## Learning from mistakes
