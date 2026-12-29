@@ -5,10 +5,12 @@ LABEL org.opencontainers.image.source=https://github.com/HeikoKlare/orghanize
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages/core/package.json packages/core/
+COPY packages/github/package.json packages/github/
 COPY apps/server/package.json apps/server/
 RUN npm ci --workspace @orghanize/server --omit=dev --ignore-scripts && npm cache clean --force
 
 COPY packages/core/src packages/core/src
+COPY packages/github/src packages/github/src
 COPY apps/server/src apps/server/src
 # The same files as on GitHub Pages, with the pull requests that were collected before the build.
 COPY apps/web/dist apps/web/dist

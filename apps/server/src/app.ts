@@ -10,7 +10,8 @@ interface Options {
   hostNames: string[];
   /** The folder with the built web app. */
   site: string;
-  snapshot: Snapshot;
+  /** What the app shows at the moment. */
+  snapshot: () => Snapshot;
 }
 
 /** Without the port, and written in the same way as every other name. */
@@ -56,7 +57,7 @@ export function createApp({ counter, hostNames, site, snapshot }: Options) {
     return c.text(String(counter.value()));
   });
 
-  app.get('/snapshot.json', (c) => c.json(snapshot));
+  app.get('/snapshot.json', (c) => c.json(snapshot()));
   // The name of a file in this folder changes with its content.
   app.use(
     '/assets/*',

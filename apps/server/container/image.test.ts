@@ -1,10 +1,13 @@
 import { execFileSync } from 'node:child_process';
+import { once } from 'node:events';
 import { chmodSync, mkdtempSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
 import { GenericContainer, Wait } from 'testcontainers';
-import { afterAll, beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { testSnapshot } from '../../../e2e/snapshot.ts';
 
 // Tests the image "orghanize" as it is, so that the image workflow can publish the tested one.
@@ -18,9 +21,10 @@ afterAll(() => {
 });
 
 /** Runs the image with invented pull requests, and with the shared data or a new volume. */
-async function start(volume: 'shared' | 'new' = 'shared') {
+async function start(volume: 'shared' | 'new' = 'shared', environment = {}) {
   const container = await new GenericContainer('orghanize')
-    .withEnvironment({ ENVIRONMENT: 'staging' })
+    .withEnvironment({ ENVIRONMENT: 'staging', ...environment })
+    .withExtraHosts([{ host: 'github.test', ipAddress: 'host-gateway' }])
     .withCopyContentToContainer([
       { content: JSON.stringify(testSnapshot), target: '/app/apps/web/dist/snapshot.json' },
     ])
@@ -69,6 +73,46 @@ test.concurrent('shows the pull requests, "Staging" and its version in a browser
   } finally {
     await browser.close();
     await container.stop();
+  }
+});
+
+/** What GitHub answers if the user has a single pull request. */
+const fromGithub = {
+  id: 'PR_1',
+  number: 1,
+  title: 'Loaded from GitHub',
+  url: 'https://github.com/octo-org/tools/pull/1',
+  createdAt: '2026-12-01T12:00:00Z',
+  isDraft: false,
+  timelineItems: { nodes: [] },
+  headRefOid: 'head',
+  author: { login: 'octocat' },
+  reviews: { totalCount: 0, pageInfo: { hasPreviousPage: false, startCursor: null }, nodes: [] },
+  repository: { nameWithOwner: 'octo-org/tools', visibility: 'PUBLIC', isFork: false },
+};
+
+test.concurrent('replaces the pull requests of the image with those from GitHub', async () => {
+  const pageInfo = { hasNextPage: false, endCursor: null };
+  const answer = { data: { search: { issueCount: 1, pageInfo, nodes: [fromGithub] } } };
+  const github = createServer((_, response) => {
+    response.setHeader('content-type', 'application/json').end(JSON.stringify(answer));
+  }).listen(0);
+  await once(github, 'listening');
+  const { port } = github.address() as AddressInfo;
+  const { container, url } = await start('new', {
+    GITHUB_API_URL: `http://github.test:${String(port)}`,
+    GITHUB_USER: 'octocat',
+    GITHUB_TOKEN: 'test-token',
+  });
+  try {
+    await vi.waitFor(async () => {
+      const text = await (await fetch(`${url()}/snapshot.json`)).text();
+      expect(text).toContain('Loaded from GitHub');
+      expect(text).not.toContain('Add a list of open pull requests');
+    }, 10_000);
+  } finally {
+    await container.stop();
+    github.close();
   }
 });
 
