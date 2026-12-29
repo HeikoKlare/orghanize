@@ -1,5 +1,5 @@
 #!/bin/sh
-# Fetches new images and restarts what has changed. The NAS runs this every few minutes.
+# Fetches new images and restarts what has changed. Runs every few minutes as a scheduled task.
 cd "$(dirname "$0")" || exit 1
 export HOME=/root PATH="$PATH:/usr/local/bin" # scheduled tasks may lack both
 exec 9>lock

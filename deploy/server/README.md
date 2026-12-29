@@ -1,8 +1,9 @@
-# Running the server on the NAS
+# Running the server, here on a Synology NAS
 
-Written for a Synology DS923+ with DSM 7. ADR 0003 explains why there is a server and what it
-has to provide. Both installations show the app. Its list is as old as the version, as the
-server does not load it from GitHub yet.
+The scripts and `compose.yaml` work wherever Docker Compose runs as root. This guide is written
+for a Synology DS923+ with DSM 7. ADR 0003 explains why there is a server and what it has to
+provide. Both installations show the app. Its list is as old as the version, as the server does
+not load it from GitHub yet.
 
 | Installation | Changes with | Data | At home | Through the VPN |
 |---|---|---|---|---|
