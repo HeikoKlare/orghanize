@@ -123,9 +123,8 @@ test about the order itself uses positions. Moving a column must not break other
 
 A component test renders the smallest component that shows the behaviour, together with its real
 children. A component that only needs properties is rendered directly. The whole `App` is for what
-depends on several topics, on choices that the browser stores, or on answers of the server. Only
-the edges are replaced, such as the network, the time and what the simulated browser lacks, never
-our own components.
+depends on several topics or on answers of the server. Only the edges are replaced, such as the
+network, the time and what the simulated browser lacks, never our own components.
 
 Rules that need no React, such as an order or a calculation, are pure functions with unit tests of
 their own: in `packages/core` if they are about the data, otherwise next to the component.
