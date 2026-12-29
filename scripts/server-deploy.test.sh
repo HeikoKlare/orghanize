@@ -6,6 +6,7 @@ cd "$(dirname "$0")/.."
 name=orghanize-deploy-test-$$
 folder=$(mktemp -d)
 export COMPOSE_PROJECT_NAME=$name STAGING_PORT=18081 PRODUCTION_PORT=18080 IMAGE=localhost:15000/orghanize
+export HOST_NAMES=nas.example
 trap 'docker compose -f "$folder/compose.yaml" down --timeout 1 >/dev/null 2>&1
   docker rm -fv "$name" >/dev/null 2>&1
   docker images -q "$IMAGE" | sort -u | xargs -r docker image rm -f >/dev/null 2>&1
@@ -33,6 +34,9 @@ request() { # <port> <path> [curl option]...
   local port=$1 path=$2; shift 2
   curl -sSfL --retry 20 --retry-all-errors --retry-delay 1 "$@" "http://127.0.0.1:$port$path"
 }
+count() { # <port>
+  request "$1" /count -d '' -H "Origin: http://127.0.0.1:$1" >/dev/null
+}
 expect() { # <description> <port> <version> <counter>
   local page; page=$(request "$2" /) || true
   if [[ $page == *"Version: $3<"* && $page == *"<output>$4</output>"* ]]; then echo "ok    $1"; return; fi
@@ -52,7 +56,7 @@ sleep 1
 publish one staging
 must_fail "a missing image is reported" update
 expect "staging starts although there is no release yet" 18081 one 0
-request 18081 /count -d '' >/dev/null
+count 18081
 
 publish one production v0.0.1
 must update
@@ -64,7 +68,15 @@ for port in 18081 18080; do
 done
 echo "ok    both can be reached from the home network"
 
-request 18080 /count -d '' >/dev/null
+for port in 18081 18080; do
+  names=$(for host in nas.example:8443 evil.example; do
+    curl -s -o /dev/null -w '%{http_code} ' -H "Host: $host" "http://127.0.0.1:$port"
+  done)
+  [[ $names == "200 403 " ]] || { echo "FAIL  only configured host names work: $names"; exit 1; }
+done
+echo "ok    only configured host names work"
+
+count 18080
 
 publish two staging
 must update
@@ -81,7 +93,7 @@ expect "production can go back to an earlier release" 18080 one 1
 
 must backup
 today=$(date -u +%w)
-request 18080 /count -d '' >/dev/null
+count 18080
 expect "the counter changes after the backup" 18080 one 2
 
 mkdir "$folder/full-disk"
@@ -93,8 +105,8 @@ must_fail "a restore without a backup is reported" restore production 9
 
 must restore production "$today"
 expect "a backup can be restored" 18080 one 1
-request 18080 /count -d '' >/dev/null
-request 18080 /count -d '' >/dev/null
+count 18080
+count 18080
 expect "restored data can be changed" 18080 one 3
 sleep 1 # the names of the replaced data contain the second
 must restore production "$today"

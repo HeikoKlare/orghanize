@@ -1,0 +1,7 @@
+# The image contains only what is listed here.
+*
+!package.json
+!package-lock.json
+!apps/server/package.json
+!apps/server/src
+**/*.test.ts

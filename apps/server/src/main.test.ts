@@ -17,7 +17,13 @@ afterEach(() => {
 /** Runs the real server until `use` is done, then stops it as Docker does. */
 async function withServer(version: string, use: (url: string) => Promise<void>) {
   const server = spawn(process.execPath, [path.join(import.meta.dirname, 'main.ts')], {
-    env: { DATA_DIR: folder, PORT: '0', VERSION: version, ENVIRONMENT: 'test' },
+    env: {
+      DATA_DIR: folder,
+      PORT: '0',
+      VERSION: version,
+      ENVIRONMENT: 'test',
+      HOST_NAMES: 'nas.example, localhost',
+    },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
   const exit = once(server, 'exit');
@@ -38,12 +44,18 @@ async function withServer(version: string, use: (url: string) => Promise<void>) 
 
 test('keeps the counter when a new version replaces the old one', async () => {
   await withServer('one', async (url) => {
-    await fetch(`${url}/count`, { method: 'POST' });
+    await fetch(`${url}/count`, { method: 'POST', headers: { origin: url } });
   });
   await withServer('two', async (url) => {
     const page = await (await fetch(url)).text();
     expect(page).toContain('two');
     expect(page).toContain('<output>1</output>');
+  });
+});
+
+test('accepts the configured host names', async () => {
+  await withServer('one', async (url) => {
+    expect((await fetch(url.replace('127.0.0.1', 'localhost'))).status).toBe(200);
   });
 });
 
