@@ -12,10 +12,15 @@ test.each(['loading', 'failed', 'not-configured'])('accepts "%s" without a snaps
   expect(pullRequestSnapshotStateSchema.parse({ status })).toEqual({ status });
 });
 
+test.each(['loading', 'failed'])('accepts "%s" with the previous snapshot', (status) => {
+  expect(pullRequestSnapshotStateSchema.parse({ status, snapshot })).toEqual({ status, snapshot });
+});
+
 test.each([
   ['an unknown status', { status: 'maybe', snapshot }],
   ['a missing status', { snapshot }],
   ['a missing snapshot', { status: 'ready' }],
+  ['an invalid previous snapshot', { status: 'loading', snapshot: {} }],
   ['an invalid snapshot', { status: 'ready', snapshot: { ...snapshot, collectedAt: 'yesterday' } }],
 ])('rejects %s', (_, data) => {
   expect(pullRequestSnapshotStateSchema.safeParse(data).success).toBe(false);

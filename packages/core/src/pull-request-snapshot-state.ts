@@ -5,9 +5,12 @@ import { pullRequestSnapshotSchema } from './pull-request-snapshot.ts';
 export const pullRequestSnapshotStateSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('ready'), snapshot: pullRequestSnapshotSchema }),
   z.object({
-    /** `not-configured` means that nobody has set up how to load them. */
-    status: z.enum(['loading', 'failed', 'not-configured']),
+    status: z.enum(['loading', 'failed']),
+    /** The previous one. Missing if there is none yet */
+    snapshot: pullRequestSnapshotSchema.optional(),
   }),
+  /** Nobody has set up how to load them. */
+  z.object({ status: z.literal('not-configured') }),
 ]);
 
 export type PullRequestSnapshotState = z.infer<typeof pullRequestSnapshotStateSchema>;

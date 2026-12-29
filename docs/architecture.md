@@ -37,8 +37,9 @@ One build serves everywhere and asks where it is running. A preview has the answ
 `installation.json`, which is part of the build. A server answers that itself.
 
 Each place has a single source of pull requests: a preview has the collected file, and a server
-loads them from GitHub after every start and keeps them in memory. Its image contains none. As
-long as a server has no list, it says why instead.
+loads them from GitHub after every start and on request, and keeps them in memory. Its image
+contains none. The server alone knows whether it is loading or failed to. The page asks for that
+together with the list, and asks again every second while the server is loading.
 
 ## Stack
 
