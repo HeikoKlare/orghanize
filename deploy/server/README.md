@@ -8,7 +8,7 @@ start and when you choose **Refresh**. This needs a token, see step 3.
 | Installation | Changes with | Data | At home | Through the VPN |
 |---|---|---|---|---|
 | Staging | every merge to `main` | folder `staging` | `http://<IP of the NAS>:8081` | `https://<nas>.<tailnet>.ts.net:8443` |
-| Production | every release on GitHub | folder `production` | `http://<IP of the NAS>:8080` | `https://<nas>.<tailnet>.ts.net` |
+| Production | every release on GitHub, with the image that staging had | folder `production` | `http://<IP of the NAS>:8080` | `https://<nas>.<tailnet>.ts.net` |
 
 The NAS asks for new versions every five minutes. GitHub never connects to the NAS.
 
@@ -149,8 +149,18 @@ table above.
 
 ## Daily use
 
-- **Release:** create a release on GitHub with a new tag like `v0.0.1` on `main`. The app
-  shows the first seven characters of its commit a few minutes later.
+- **Release:** production gets exactly the image that was tested in staging.
+  1. Test staging and note the version that it shows, for example `0123456`.
+  2. [Create a release](https://github.com/HeikoKlare/orghanize/releases/new) with a new tag like
+     `v0.0.1`. As **Target**, choose the commit with that version under **Recent Commits**, as
+     `main` may already be newer.
+  3. A few minutes later, production shows `v0.0.1` as its version. If not, look at the
+     [image workflow](https://github.com/HeikoKlare/orghanize/actions/workflows/image.yml).
+- **"Found no staging image" in the workflow:** production stays as it is. If the workflow for this
+  commit is still running, wait and choose **Re-run failed jobs** for the release. Otherwise
+  delete the release and its tag, and release a commit that was in staging.
+- **Production shows a commit instead of `v0.0.1`:** the `compose.yaml` or `update.sh` on the NAS
+  is older than the first release. Replace both with the current ones.
 - **"This host name is not listed in HOST_NAMES":** see step 4 of the VPN. If the NAS was set up
   before there was `HOST_NAMES`, first replace its `compose.yaml` with the current one.
 - **"The server cannot be reached":** away from home, check the VPN first.
@@ -175,7 +185,8 @@ afterwards.
   sh update.sh
   ```
 
-  To follow releases again, run `sed -i /PRODUCTION_TAG/d .env` and the update. For staging,
+  Production then shows `v0.0.1`. The stored data stays, also what was entered since. If the line
+  already exists, edit it instead. To follow releases again, run `sed -i /PRODUCTION_TAG/d .env` and the update. For staging,
   use `STAGING_TAG` and `sha-` with the version that the app showed, for example `sha-0123456`.
 - **Restore a backup,** here production from Monday. The replaced data is kept next to the
   scripts as `before-restore-…db`:

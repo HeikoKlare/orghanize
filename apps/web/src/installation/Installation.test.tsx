@@ -32,6 +32,12 @@ test.each([
   expect(await header().findByText(`${name} · Version abc1234`)).toBeTruthy();
 });
 
+test('shows the version of the release instead of the commit', async () => {
+  respondWithInstallation(() => Response.json({ environment: 'production', release: 'v0.0.1' }));
+  render(<App />);
+  expect(await header().findByText('Production · Version v0.0.1')).toBeTruthy();
+});
+
 test.each([
   ['missing', () => new Response('Not found', { status: 404 })],
   ['unknown', () => Response.json({ environment: 'Production' })],

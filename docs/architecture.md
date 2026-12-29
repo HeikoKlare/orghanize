@@ -34,7 +34,8 @@ its foundations. The preview on Pages has no server: it uses the snapshot, and t
 stores what the user enters.
 
 One build serves everywhere and asks where it is running. A preview has the answer in the file
-`installation.json`, which is part of the build. A server answers that itself.
+`installation.json`, which is part of the build. A server answers that itself, in production
+with the version of the release. Everywhere else, the version is the commit in the build.
 
 Each place has a single source of pull requests: a preview has the collected file, and a server
 loads them from GitHub after every start and on request, and keeps them in memory. Its image
@@ -130,7 +131,9 @@ Rules that need no React, such as an order or a calculation, are pure functions 
 their own: in `packages/core` if they are about the data, otherwise next to the component.
 
 Testcontainers runs the server's real image with invented pull requests, also in a browser.
-The `image` workflow publishes exactly the image that passed. A fake GitHub server takes the place
+The `image` workflow publishes exactly the image that passed for staging. A release gives the same
+image more tags, without a new build. As the image cannot know its release, an empty image with the
+tag `production-version` carries the version to the server. A fake GitHub server takes the place
 of the real one, as the variable `GITHUB_API_URL` sets its address.
 
 ## Security

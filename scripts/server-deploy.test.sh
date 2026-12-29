@@ -25,6 +25,25 @@ DOCKERFILE
     docker push --quiet "$IMAGE:$tag" >/dev/null
   done
 }
+digest() { # <tag>
+  docker buildx imagetools inspect "$IMAGE:$1" --format '{{.Manifest.Digest}}'
+}
+release() { # <commit> <version>
+  scripts/release-image.sh "$IMAGE" "$1" "$2" >"$folder/log" 2>&1
+}
+must_release() { release "$@" || { echo "FAIL  release $*"; cat "$folder/log"; exit 1; }; }
+must_not_release() { # <description> <message> <commit> <version>
+  local before after; before=$(digest production)
+  if release "$3" "$4" || ! grep -q "$2" "$folder/log"; then echo "FAIL  $1"; cat "$folder/log"; exit 1; fi
+  after=$(digest production)
+  [[ $after == "$before" ]] || { echo "FAIL  $1, but production changed"; exit 1; }
+  echo "ok    $1"
+}
+expect_installation() { # <description> <port> <JSON>
+  local found; found=$(request "$2" /installation.json) || true
+  if [[ $found == "$3" ]]; then echo "ok    $1"; return; fi
+  printf 'FAIL  %s\n%s\n' "$1" "$found"; cat "$folder/log"; exit 1
+}
 run() { # <script> [argument]...
   local script=$1; shift
   sh "$folder/$script.sh" "$@" >"$folder/log" 2>&1
@@ -60,14 +79,20 @@ YAML
 docker run -d --name "$name" -p 127.0.0.1:15000:5000 registry:2 >/dev/null
 sleep 1
 
-publish one staging
+publish one staging sha-1111111
 must_fail "a missing image is reported" update
 expect "staging starts although there is no release yet" 18081 one 0
 count 18081
 
-publish one production v0.0.1
+must_release 1111111aaaa v0.0.1
+staged=$(digest sha-1111111)
+[[ $(digest production) == "$staged" && $(digest v0.0.1) == "$staged" ]] ||
+  { echo "FAIL  a release is the identical image"; exit 1; }
+echo "ok    a release is the identical image"
 must update
 expect "a release starts production with its own data" 18080 one 0
+expect_installation "production shows the version of the release" 18080 '{"environment":"production","release":"v0.0.1"}'
+expect_installation "staging shows no release" 18081 '{"environment":"staging"}'
 
 address=$(hostname -I | cut -d ' ' -f 1)
 for port in 18081 18080; do
@@ -106,36 +131,58 @@ rm "$folder/.env"
 
 count 18080
 
-publish two staging
+publish two staging sha-2222222
 must update
 expect "a merge updates staging and keeps its data" 18081 two 1
 expect "a merge does not change production" 18080 one 1
 
-publish two production v0.0.2
+expect_installation "and not its version" 18080 '{"environment":"production","release":"v0.0.1"}'
+
+must_not_release "a commit without a staging image cannot be released" \
+  'no staging image of commit 3333333' 3333333aaaa v0.0.2
+must_not_release "a tag that is no version cannot be released" 'not a version' 2222222aaaa staging
+must update
+expect "a failed release does not change production" 18080 one 1
+
+must_release 2222222aaaa v0.0.2
 must update
 expect "a release updates production and keeps its data" 18080 two 1
+expect_installation "and shows its version" 18080 '{"environment":"production","release":"v0.0.2"}'
+count 18080
+
+mkdir "$folder/no-version"
+cat >"$folder/no-version/docker" <<SHIM
+#!/bin/sh
+case "\$*" in pull*production-version) exit 1 ;; esac
+exec $(command -v docker) "\$@"
+SHIM
+chmod +x "$folder/no-version/docker"
+PATH="$folder/no-version:$PATH" must_fail "a version that cannot be fetched is reported" update
+expect_installation "and production keeps showing the last one" 18080 '{"environment":"production","release":"v0.0.2"}'
 
 echo PRODUCTION_TAG=v0.0.1 >"$folder/.env"
 must update
-expect "production can go back to an earlier release" 18080 one 1
+expect "production can go back to an earlier release and keeps what was entered since" 18080 one 2
+expect_installation "and shows the version of that" 18080 '{"environment":"production","release":"v0.0.1"}'
 
 must backup
 today=$(date -u +%w)
 count 18080
-expect "the counter changes after the backup" 18080 one 2
+expect "the counter changes after the backup" 18080 one 3
 
 mkdir "$folder/full-disk"
 printf '#!/bin/sh\nexit 1\n' >"$folder/full-disk/cp"
 chmod +x "$folder/full-disk/cp"
 PATH="$folder/full-disk:$PATH" must_fail "a restore that cannot copy is reported" restore production "$today"
-expect "and leaves the server running with its data" 18080 one 2
+expect "and leaves the server running with its data" 18080 one 3
 must_fail "a restore without a backup is reported" restore production 9
 
 must restore production "$today"
-expect "a backup can be restored" 18080 one 1
+expect "a backup can be restored" 18080 one 2
+expect_installation "a restore keeps the version" 18080 '{"environment":"production","release":"v0.0.1"}'
 count 18080
 count 18080
-expect "restored data can be changed" 18080 one 3
+expect "restored data can be changed" 18080 one 4
 sleep 1 # the names of the replaced data contain the second
 must restore production "$today"
 replaced=("$folder"/before-restore-production-*.db)
@@ -143,13 +190,13 @@ values=$(for file in "${replaced[@]}"; do
   docker run --rm --user 0 -v "$file:/data/orghanize.db:ro" "$IMAGE:v0.0.1" node -p \
     'new (require("node:sqlite").DatabaseSync)("/data/orghanize.db", { readOnly: true }).prepare("SELECT value FROM counter").get().value' 2>/dev/null
 done)
-[[ $values == $'2\n3' ]] || { echo "FAIL  every restore keeps the replaced data: $values"; exit 1; }
+[[ $values == $'3\n4' ]] || { echo "FAIL  every restore keeps the replaced data: $values"; exit 1; }
 echo "ok    every restore keeps the replaced data"
 
 printf 'no database' >"$folder/production/backup/damaged.db"
 must_fail "a restore after which the server does not start is reported" restore production damaged
 must restore production "$today"
-expect "and can be repeated with another backup" 18080 one 1
+expect "and can be repeated with another backup" 18080 one 2
 
 docker compose -f "$folder/compose.yaml" stop staging >/dev/null 2>&1
 echo unfinished >"$folder/staging/orghanize.db-journal"

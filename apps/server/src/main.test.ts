@@ -99,6 +99,29 @@ test('says which installation it is and accepts the configured host names', asyn
   });
 });
 
+test('says which release it is', async () => {
+  await withServer(
+    async (url) => {
+      expect(await (await fetch(`${url}/installation.json`)).json()).toEqual({
+        environment: 'production',
+        release: 'v0.0.1',
+      });
+    },
+    { ENVIRONMENT: 'production', RELEASE: 'v0.0.1' },
+  );
+});
+
+test('knows no release if the setting is empty', async () => {
+  await withServer(
+    async (url) => {
+      expect(await (await fetch(`${url}/installation.json`)).json()).toEqual({
+        environment: 'production',
+      });
+    },
+    { ENVIRONMENT: 'production', RELEASE: '' },
+  );
+});
+
 test('refuses to start if it is not told which installation it is', async () => {
   const server = start({});
   let errors = '';

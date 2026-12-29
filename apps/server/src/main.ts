@@ -11,6 +11,7 @@ const {
   DATA_DIR = '.',
   PORT = '8080',
   ENVIRONMENT,
+  RELEASE,
   HOST_NAMES = '',
   SITE_DIR = path.join(import.meta.dirname, '../../web/dist'),
   GITHUB_USER = '',
@@ -20,7 +21,10 @@ const {
 if (ENVIRONMENT !== 'staging' && ENVIRONMENT !== 'production') {
   throw new Error('Set ENVIRONMENT to staging or production.');
 }
-const installation: Installation = { environment: ENVIRONMENT };
+const installation: Installation = {
+  environment: ENVIRONMENT,
+  ...(RELEASE && { release: RELEASE }),
+};
 const user = GITHUB_USER.trim();
 const token = GITHUB_TOKEN.trim();
 

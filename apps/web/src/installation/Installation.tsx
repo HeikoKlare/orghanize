@@ -9,7 +9,7 @@ export function Installation() {
   const name = data ? names[data.environment] : isError && 'Unknown site';
   return (
     <p className={styles.installation}>
-      {name && `${name} · `}Version {import.meta.env.APP_VERSION}
+      {name && `${name} · `}Version {data?.release ?? import.meta.env.APP_VERSION}
     </p>
   );
 }
