@@ -114,6 +114,10 @@ test.each([
   ['an unknown state', { environment: 'staging', status: 'maybe' }],
   ['a state without a server', { status: 'loading' }],
   ['neither a list nor a state', { environment: 'staging' }],
+  [
+    'an invalid list next to a state',
+    { environment: 'staging', status: 'loading', collectedAt, pullRequests: [{}] },
+  ],
 ])('rejects %s', (_, data) => {
   expect(pageDataSchema.safeParse(data).success).toBe(false);
 });

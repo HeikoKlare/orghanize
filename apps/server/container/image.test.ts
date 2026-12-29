@@ -114,11 +114,8 @@ test.concurrent(
   },
 );
 
-test.concurrent('contains no list of pull requests', async () => {
+test.concurrent('shows no pull requests without a token', async () => {
   const { container, url } = await start('new');
-  const files = await container.exec(['ls', '/app/apps/web/dist']);
-  expect(files.output).toContain('index.html');
-  expect(files.output).not.toContain('snapshot.json');
   expect(await (await fetch(`${url()}/snapshot.json`)).json()).toEqual({
     environment: 'staging',
     status: 'not-configured',

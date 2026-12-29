@@ -1,7 +1,7 @@
 import { isOutdated, type Snapshot } from '@orghanize/core';
 import { Banner, Link, VisuallyHidden } from '@primer/react';
 import { formatExactDate } from '../shared/exact-date.ts';
-import { usePageData } from '../shared/use-page-data.ts';
+import { usePageData, useRefresh } from '../shared/use-page-data.ts';
 import styles from './Freshness.module.css';
 import { RefreshButton } from './RefreshButton.tsx';
 
@@ -17,6 +17,10 @@ export function Freshness({ snapshot, now }: Props) {
   const { isError, isServerLoading } = usePageData();
   const collectedAt = new Date(snapshot.collectedAt);
   const isPreview = !snapshot.environment;
+  const refresh = useRefresh();
+  // If only the answer to the request was lost, a list that is newer than the request still arrives.
+  const isRequestLost = refresh.isError && refresh.submittedAt > collectedAt.getTime();
+  const hasFailed = !isServerLoading && (snapshot.status === 'failed' || isError || isRequestLost);
   return (
     <>
       {isOutdated(collectedAt, now) && (
@@ -41,9 +45,9 @@ export function Freshness({ snapshot, now }: Props) {
             </>
           )}
         </p>
-        {!isPreview && <RefreshButton />}
+        {!isPreview && <RefreshButton refresh={refresh} />}
       </div>
-      {!isPreview && (snapshot.status === 'failed' || isError) && (
+      {!isPreview && hasFailed && (
         <div role="alert" className={styles.failure}>
           <Banner
             variant="critical"

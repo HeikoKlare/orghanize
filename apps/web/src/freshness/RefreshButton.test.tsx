@@ -77,7 +77,7 @@ test('keeps the list and says so if the server could not load a newer one', asyn
   expect(failure()).toBeNull();
 });
 
-test('says so if the server cannot be reached, until it can', async () => {
+test('says so if the server cannot be reached, until there is a newer list', async () => {
   render(<App />);
   await findRows();
   data = undefined;
@@ -90,7 +90,14 @@ test('says so if the server cannot be reached, until it can', async () => {
   expect(await isBusy()).toBe(false);
   expect(await shownNumbers()).toEqual([7]);
 
-  data = newer;
+  // The click never reached the server, so the message stays with the same list.
+  data = old;
+  window.dispatchEvent(new Event('online'));
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  expect(failure()).toBeTruthy();
+
+  data = { ...newer, collectedAt: new Date().toISOString() };
+  window.dispatchEvent(new Event('offline'));
   window.dispatchEvent(new Event('online'));
   await waitFor(() => {
     expect(failure()).toBeNull();
@@ -134,9 +141,19 @@ test('can try again if the server has not been able to load anything yet', async
   data = { status: 'failed' };
   onRefresh.mockImplementation(() => (data = { status: 'loading' }));
   render(<App />);
+  const before = await button();
+  before.focus();
   await click();
   expect(await screen.findByText('Loading…')).toBeTruthy();
+  expect(await isBusy()).toBe(true);
 
+  data = { status: 'failed' };
+  await askAgain();
+  expect(await screen.findByRole('alert')).toBeTruthy();
+  expect(document.activeElement).toBe(before);
+
+  await click();
+  await screen.findByText('Loading…');
   data = newer;
   await askAgain();
   expect(await shownNumbers()).toEqual([8]);
@@ -147,4 +164,37 @@ test('is missing on a server without a token', async () => {
   render(<App />);
   await screen.findByRole('alert');
   expect(screen.queryByRole('button', { name: /^Refresh/ })).toBeNull();
+});
+
+test.each([
+  ['rejects the request', () => Promise.resolve(new Response('', { status: 403 }))],
+  ['does not get the request', () => Promise.reject(new TypeError('Failed to fetch'))],
+])('says so if the server %s, although it can be reached', async (_, answer) => {
+  render(<App />);
+  await findRows();
+  fetchMock.mockImplementationOnce(answer);
+  await click();
+  await waitFor(() => {
+    expect(failure()).toBeTruthy();
+  });
+  expect(await isBusy()).toBe(false);
+  expect(await shownNumbers()).toEqual([7]);
+});
+
+test('does not say so if only the answer was lost', async () => {
+  render(<App />);
+  await findRows();
+  fetchMock.mockImplementationOnce(() => {
+    data = { ...old, status: 'loading' };
+    return Promise.reject(new TypeError('Failed to fetch'));
+  });
+  await click();
+  await waitUntilBusy(true);
+  await askAgain();
+  expect(failure()).toBeNull();
+
+  data = { ...newer, collectedAt: new Date().toISOString() };
+  await askAgain();
+  expect(await shownNumbers()).toEqual([8]);
+  expect(failure()).toBeNull();
 });

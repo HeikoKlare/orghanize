@@ -58,7 +58,8 @@ hours ago. In the preview, a link leads to the GitHub workflow where people with
 repository can refresh the list. A server loads the list from GitHub whenever it starts
 and whenever the user refreshes it on the page. It never shows one that it did not load itself.
 Without any, the page says that the server is loading, that this failed, or that it has no token.
-While a newer list is loading or if that failed, the page says so as well and keeps the old one.
+While the user refreshes the list or if that failed, the page says so and keeps the old one. After
+a restart, a server has no old one.
 
 **Ready since.** The time of the latest "ready for review" event. If there is none
 and the PR is not a draft, the creation time.
