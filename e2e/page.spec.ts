@@ -47,6 +47,7 @@ test('the page only runs its own scripts', async ({ page }) => {
 test('the whole page can be used with the keyboard alone', async ({ page, hasTouch }) => {
   await open(page);
   await expect(pullRequestTable(page)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Refresh on GitHub' })).toBeVisible();
   const menu = page.getByRole('button', { name: 'Menu' });
   const overview = pages(page).getByRole('link', { name: 'Overview' });
 
