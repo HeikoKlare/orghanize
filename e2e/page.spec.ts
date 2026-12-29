@@ -4,7 +4,7 @@ import {
   expectAccessible,
   expectNoSidewaysScrolling,
   open,
-  openInstallation,
+  openOnServer,
   pages,
   pullRequestTable,
   test,
@@ -29,7 +29,7 @@ for (const status of ['failed', 'not-configured']) {
       page,
     }) => {
       await page.emulateMedia({ colorScheme });
-      await openInstallation(page, { environment: 'staging', status });
+      await openOnServer(page, () => ({ status }));
 
       await expect(page.getByRole('alert')).toBeVisible();
       await expectNoSidewaysScrolling(page);
@@ -43,15 +43,14 @@ for (const colorScheme of ['light', 'dark'] as const) {
     page,
   }) => {
     await page.emulateMedia({ colorScheme });
-    const list = { environment: 'staging', status: 'ready', snapshot: testSnapshot };
-    await openInstallation(page, list);
-    /** Stands in for the server from now on. */
+    const list = { status: 'ready', snapshot: testSnapshot };
+    /** What the server knows at the moment. */
     let data: object = list;
-    await page.route('**/snapshot.json', (route) => route.fulfill({ json: data }));
     await page.route('**/refresh', (route) => {
       data = { ...list, status: 'loading' };
       return route.fulfill({ status: 202 });
     });
+    await openOnServer(page, () => data);
 
     const button = page.getByRole('button', { name: 'Refresh' });
     await button.focus();

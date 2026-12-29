@@ -1,6 +1,6 @@
 import { isIP } from 'node:net';
 import { serveStatic } from '@hono/node-server/serve-static';
-import type { InstallationData } from '@orghanize/core';
+import type { Installation, PullRequestData } from '@orghanize/core';
 import { Hono } from 'hono';
 import type { Counter } from './counter.ts';
 
@@ -10,9 +10,9 @@ interface Options {
   hostNames: string[];
   /** The folder with the built web app. */
   site: string;
-  /** What the app shows at the moment. */
-  data: () => InstallationData;
-  /** Starts to load newer data. Missing if the server cannot do that. */
+  installation: Installation;
+  pullRequests: () => PullRequestData;
+  /** Starts to load the pull requests again. Missing if the server cannot do that. */
   refresh: (() => Promise<void>) | undefined;
 }
 
@@ -21,7 +21,14 @@ const nameIn = (host: string) => URL.parse(`http://${host}`)?.hostname;
 
 const isAddress = (name: string) => isIP(name.replace(/^\[|\]$/g, '')) !== 0;
 
-export function createApp({ counter, hostNames, site, data, refresh }: Options) {
+export function createApp({
+  counter,
+  hostNames,
+  site,
+  installation,
+  pullRequests,
+  refresh,
+}: Options) {
   const allowedNames = new Set(hostNames.map((name) => nameIn(name.replace(/^https?:\/\//, ''))));
   const app = new Hono();
 
@@ -59,10 +66,12 @@ export function createApp({ counter, hostNames, site, data, refresh }: Options) 
     return c.text(String(counter.value()));
   });
 
-  app.get('/snapshot.json', (c) => c.json(data()));
+  // In place of the files that a preview has.
+  app.get('/installation.json', (c) => c.json(installation));
+  app.get('/pull-requests.json', (c) => c.json(pullRequests()));
   if (refresh) {
     app.post('/refresh', (c) => {
-      void refresh(); // the data says when it is done
+      void refresh(); // the status of the pull requests says when it is done
       return c.body(null, 202);
     });
   }

@@ -12,5 +12,6 @@ export {
   type HumanReviewSummary,
 } from './reviews/human-review.ts';
 export { countPullRequestsByRepository, shortRepositoryName } from './repositories.ts';
-export { installationDataSchema, type InstallationData } from './installation-data.ts';
+export { installationSchema, type Installation } from './installation.ts';
+export { pullRequestDataSchema, type PullRequestData } from './pull-request-data.ts';
 export { snapshotSchema, type PullRequest, type Snapshot } from './snapshot.ts';

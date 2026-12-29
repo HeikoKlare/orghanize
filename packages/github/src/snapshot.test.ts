@@ -1,3 +1,4 @@
+import { inspect } from 'node:util';
 import { afterEach, expect, test, vi } from 'vitest';
 import { fetchOpenPullRequests } from './pull-requests.ts';
 import { fetchSnapshot } from './snapshot.ts';
@@ -47,7 +48,14 @@ test('fails if a pull request does not match the format', async () => {
 });
 
 test('removes the token from an error that repeats it', async () => {
-  vi.mocked(fetchOpenPullRequests).mockRejectedValue(new Error('Wrong: token test-token'));
+  const answer = { response: { data: 'token test-token' } };
+  const error = Object.assign(new Error('Wrong: token test-token'), answer);
+  vi.mocked(fetchOpenPullRequests).mockRejectedValue(error);
 
-  await expect(fetchSnapshot('octocat', 'test-token')).rejects.toThrow(/^Wrong: token \*\*\*$/);
+  const reason: unknown = await fetchSnapshot('octocat', 'test-token').catch((e: unknown) => e);
+
+  // Node prints errors that nobody catches like this, including all their properties.
+  const printed = inspect(reason, { depth: null });
+  expect(printed).toContain('Wrong: token ***');
+  expect(printed).not.toContain('test-token');
 });

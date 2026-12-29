@@ -1,6 +1,6 @@
 import type { Snapshot } from '@orghanize/core';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { createLiveData } from './live-data.ts';
+import { createLivePullRequests } from './live-pull-requests.ts';
 
 const first: Snapshot = { collectedAt: '2026-12-24T12:00:00Z', pullRequests: [] };
 const second: Snapshot = { collectedAt: '2026-12-25T12:00:00Z', pullRequests: [] };
@@ -14,50 +14,44 @@ beforeEach(() => {
 });
 
 test('is loading until the first list is there', async () => {
-  const live = createLiveData('staging', load);
+  const live = createLivePullRequests(load);
   const refresh = live.refresh();
-  expect(live.current()).toEqual({ environment: 'staging', status: 'loading' });
+  expect(live.current()).toEqual({ status: 'loading' });
   await refresh;
-  expect(live.current()).toEqual({ environment: 'staging', status: 'ready', snapshot: first });
+  expect(live.current()).toEqual({ status: 'ready', snapshot: first });
 });
 
 test('keeps the list while it is refreshed', async () => {
-  const live = createLiveData('staging', load);
+  const live = createLivePullRequests(load);
   await live.refresh();
   load.mockResolvedValue(second);
   const refresh = live.refresh();
-  expect(live.current()).toEqual({ environment: 'staging', status: 'loading', snapshot: first });
+  expect(live.current()).toEqual({ status: 'loading', snapshot: first });
   await refresh;
-  expect(live.current()).toEqual({ environment: 'staging', status: 'ready', snapshot: second });
+  expect(live.current()).toEqual({ status: 'ready', snapshot: second });
 });
 
 test('keeps the list if refreshing fails, until it works again', async () => {
-  const live = createLiveData('staging', load);
+  const live = createLivePullRequests(load);
   await live.refresh();
   load.mockRejectedValueOnce(new Error('Bad credentials'));
   await live.refresh();
-  expect(live.current()).toEqual({ environment: 'staging', status: 'failed', snapshot: first });
+  expect(live.current()).toEqual({ status: 'failed', snapshot: first });
   expect(log).toHaveBeenCalledExactlyOnceWith('Loading the pull requests failed: Bad credentials');
 
   await live.refresh();
-  expect(live.current()).toEqual({ environment: 'staging', status: 'ready', snapshot: first });
+  expect(live.current()).toEqual({ status: 'ready', snapshot: first });
 });
 
 test('says that loading failed if there is no list yet', async () => {
   load.mockRejectedValue(new Error('Bad credentials'));
-  const live = createLiveData('staging', load);
+  const live = createLivePullRequests(load);
   await live.refresh();
-  expect(live.current()).toEqual({ environment: 'staging', status: 'failed' });
+  expect(live.current()).toEqual({ status: 'failed' });
 });
 
 test('loads only once at the same time', async () => {
-  const live = createLiveData('staging', load);
+  const live = createLivePullRequests(load);
   await Promise.all([live.refresh(), live.refresh()]);
   expect(load).toHaveBeenCalledTimes(1);
-});
-
-test('logs only the message of an error, as other parts may contain the request', async () => {
-  load.mockRejectedValue(Object.assign(new Error('Failed'), { request: 'secret-token' }));
-  await createLiveData('staging', load).refresh();
-  expect(log.mock.calls.join()).not.toContain('secret-token');
 });

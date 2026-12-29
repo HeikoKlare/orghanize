@@ -1,9 +1,9 @@
 import { Button } from '@primer/react';
-import { useInstallationData, useRefresh } from '../shared/use-installation-data.ts';
+import { usePullRequests, useRefresh } from '../shared/use-pull-requests.ts';
 
 /** Lets the server load the pull requests from GitHub. Busy while it does so for any reason. */
 export function RefreshButton({ onError }: { onError?: () => void }) {
-  const { isServerLoading } = useInstallationData();
+  const { isServerLoading } = usePullRequests();
   const refresh = useRefresh();
   return (
     <Button

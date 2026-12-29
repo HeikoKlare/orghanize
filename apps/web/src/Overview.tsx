@@ -8,13 +8,13 @@ import { PullRequestList } from './pull-requests/PullRequestList.tsx';
 import { RepositoryFilter } from './repositories/RepositoryFilter.tsx';
 import { useDeselectedRepositories } from './repositories/use-deselected-repositories.ts';
 import { useNow } from './shared/use-now.ts';
-import { useInstallationData } from './shared/use-installation-data.ts';
+import { usePullRequests } from './shared/use-pull-requests.ts';
 
 const guideUrl = 'https://github.com/HeikoKlare/orghanize/blob/main/deploy/server/README.md';
 
 export function Overview() {
   const now = useNow();
-  const { data, isError } = useInstallationData();
+  const { data, isError } = usePullRequests();
 
   if (data?.status === 'not-configured') {
     return (

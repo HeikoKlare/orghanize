@@ -1,16 +1,16 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import type { InstallationData } from '@orghanize/core';
+import type { Installation, PullRequestData } from '@orghanize/core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createApp } from './app.ts';
 import { openCounter } from './counter.ts';
 
-const data: InstallationData = {
-  environment: 'staging',
+const pullRequests: PullRequestData = {
   status: 'ready',
   snapshot: { collectedAt: '2026-12-24T12:00:00Z', pullRequests: [] },
 };
+const installation: Installation = { environment: 'staging' };
 const home = '192.168.1.2:8081';
 
 const refresh = vi.fn<() => Promise<void>>();
@@ -23,14 +23,16 @@ beforeEach(() => {
   mkdirSync(path.join(site, 'assets'));
   writeFileSync(path.join(site, 'index.html'), '<title>orGHanize</title>');
   writeFileSync(path.join(site, 'assets', 'index-abc.js'), 'start()');
-  writeFileSync(path.join(site, 'snapshot.json'), 'as collected');
+  writeFileSync(path.join(site, 'pull-requests.json'), 'as collected');
+  writeFileSync(path.join(site, 'installation.json'), 'as in a preview');
   counter = openCounter(':memory:');
   refresh.mockReset().mockResolvedValue();
   app = createApp({
     counter,
     hostNames: ['SERVER.example.net'],
     site,
-    data: () => data,
+    installation,
+    pullRequests: () => pullRequests,
     refresh,
   });
 });
@@ -53,9 +55,9 @@ test('serves the web app', async () => {
   expect(await script.text()).toBe('start()');
 });
 
-test('serves the data of this installation instead of the collected file', async () => {
-  const response = await request('/snapshot.json');
-  expect(await response.json()).toEqual(data);
+test('answers itself instead of serving the files of a preview', async () => {
+  expect(await (await request('/pull-requests.json')).json()).toEqual(pullRequests);
+  expect(await (await request('/installation.json')).json()).toEqual(installation);
 });
 
 test('starts a refresh without waiting for it', async () => {
@@ -71,13 +73,20 @@ test('cannot be refreshed by foreign websites, by a link or without a token', as
   expect((await request('/refresh')).status).toBe(404);
   expect(refresh).not.toHaveBeenCalled();
 
-  app = createApp({ counter, hostNames: [], site, data: () => data, refresh: undefined });
+  const options = { counter, hostNames: [], site, installation, pullRequests: () => pullRequests };
+  app = createApp({ ...options, refresh: undefined });
   const headers = { origin: `http://${home}` };
   expect((await request('/refresh', { method: 'POST', headers })).status).toBe(404);
 });
 
 test('an update shows at once, as only files with a new name per version are cached', async () => {
-  for (const url of ['/', '/snapshot.json', '/count', '/assets/missing.js']) {
+  for (const url of [
+    '/',
+    '/installation.json',
+    '/pull-requests.json',
+    '/count',
+    '/assets/missing.js',
+  ]) {
     expect((await request(url)).headers.get('cache-control'), url).toBe('no-store');
   }
   const script = await request('/assets/index-abc.js');
@@ -85,7 +94,7 @@ test('an update shows at once, as only files with a new name per version are cac
 });
 
 test('other websites cannot embed the app, and browsers do not guess types', async () => {
-  for (const url of ['/', '/snapshot.json', '/missing']) {
+  for (const url of ['/', '/pull-requests.json', '/missing']) {
     const { headers } = await request(url);
     expect(headers.get('content-security-policy'), url).toBe("frame-ancestors 'none'");
     expect(headers.get('x-content-type-options'), url).toBe('nosniff');
@@ -131,7 +140,7 @@ test.each([
   'not a host',
   '',
 ])('rejects the host name "%s", also for data and changes', async (host) => {
-  for (const url of ['/', '/snapshot.json']) {
+  for (const url of ['/', '/pull-requests.json']) {
     expect((await request(url, { host })).status).toBe(403);
   }
   const change = { host, method: 'POST', headers: { origin: `http://${host}` } };
@@ -140,14 +149,28 @@ test.each([
 });
 
 test('rejects a broken host name also if none is configured', async () => {
-  app = createApp({ counter, hostNames: [''], site, data: () => data, refresh });
+  app = createApp({
+    counter,
+    hostNames: [''],
+    site,
+    installation,
+    pullRequests: () => pullRequests,
+    refresh,
+  });
   expect((await request('/', { host: 'not a host' })).status).toBe(403);
   expect((await request('/')).status).toBe(200);
 });
 
 test('understands configured host names that were copied with more than the name', async () => {
   const hostNames = ['https://one.example:8443/', 'http://two.example', 'three.example:8080'];
-  app = createApp({ counter, hostNames, site, data: () => data, refresh });
+  app = createApp({
+    counter,
+    hostNames,
+    site,
+    installation,
+    pullRequests: () => pullRequests,
+    refresh,
+  });
   for (const host of ['one.example:8443', 'two.example', 'three.example']) {
     expect((await request('/', { host })).status, host).toBe(200);
   }

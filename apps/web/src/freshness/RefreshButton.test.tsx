@@ -2,7 +2,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { App } from '../App.tsx';
-import { fetchMock, findRows, pullRequest, shownNumbers } from '../shared/test-page.ts';
+import { fetchMock, pullRequest, shownNumbers } from '../shared/test-page.ts';
 
 const old = {
   status: 'ready',
@@ -24,12 +24,15 @@ beforeEach(() => {
   data = old;
   onRefresh.mockReset().mockImplementation(() => (data = { ...old, status: 'loading' }));
   fetchMock.mockImplementation((url, options) => {
+    if (url === './installation.json') {
+      return Promise.resolve(Response.json({ environment: 'staging' }));
+    }
     if (url === './refresh' && options?.method === 'POST' && data) {
       onRefresh();
       return Promise.resolve(new Response(null, { status: 202 }));
     }
     return data
-      ? Promise.resolve(Response.json({ environment: 'staging', ...data }))
+      ? Promise.resolve(Response.json(data))
       : Promise.reject(new TypeError('Failed to fetch'));
   });
 });
@@ -45,6 +48,7 @@ const waitUntilBusy = (busy: boolean) =>
   });
 const askAgain = () => act(() => vi.advanceTimersByTimeAsync(1000));
 const failure = () => screen.queryByText('Refreshing failed');
+const isLost = () => screen.queryByText('The server cannot be reached');
 
 test('refreshing changes the list and its time, and shows that it is busy meanwhile', async () => {
   render(<App />);
@@ -83,32 +87,44 @@ test('keeps the list and says so if the server could not load a newer one', asyn
   expect(failure()).toBeNull();
 });
 
-test('says so if the server cannot be reached, until there is a newer list', async () => {
+test('says so if the server cannot be reached, and keeps trying', async () => {
   render(<App />);
-  await findRows();
+  await button();
   data = undefined;
-  window.dispatchEvent(new Event('offline'));
+  await click();
+  await waitFor(() => {
+    expect(isLost()).toBeTruthy();
+  });
+  expect(failure()).toBeNull();
+  expect(await isBusy()).toBe(false);
+  expect(await shownNumbers()).toEqual([7]);
 
+  // Nobody clicks or returns to the page.
+  data = newer;
+  await act(() => vi.advanceTimersByTimeAsync(5000));
+  expect(await shownNumbers()).toEqual([8]);
+  expect(isLost()).toBeNull();
+  expect(failure()).toBeNull();
+});
+
+test('does not wait for a connection if the device is offline', async () => {
+  render(<App />);
+  await button();
+  fetchMock.mockImplementationOnce(() => Promise.reject(new TypeError('Failed to fetch')));
+  window.dispatchEvent(new Event('offline'));
   await click();
   await waitFor(() => {
     expect(failure()).toBeTruthy();
   });
   expect(await isBusy()).toBe(false);
-  expect(await shownNumbers()).toEqual([7]);
+});
 
-  // The click never reached the server, so the message stays with the same list.
-  data = old;
-  window.dispatchEvent(new Event('online'));
-  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
-  expect(failure()).toBeTruthy();
-
-  data = newer;
-  window.dispatchEvent(new Event('offline'));
-  window.dispatchEvent(new Event('online'));
-  await waitFor(() => {
-    expect(failure()).toBeNull();
-  });
-  expect(await shownNumbers()).toEqual([8]);
+test('is busy from the click on, before the server has answered', async () => {
+  render(<App />);
+  await button();
+  fetchMock.mockImplementationOnce(() => new Promise(() => undefined));
+  await click();
+  await waitUntilBusy(true);
 });
 
 test('recovers if the server is away for a moment while it is loading', async () => {
@@ -119,12 +135,12 @@ test('recovers if the server is away for a moment while it is loading', async ()
   data = undefined;
   await askAgain();
   await waitUntilBusy(false);
-  expect(failure()).toBeTruthy();
+  expect(isLost()).toBeTruthy();
 
   data = newer;
-  await askAgain();
+  await act(() => vi.advanceTimersByTimeAsync(5000));
   expect(await shownNumbers()).toEqual([8]);
-  expect(failure()).toBeNull();
+  expect(isLost()).toBeNull();
 });
 
 test('tells screen readers when refreshing starts and what came of it', async () => {
@@ -177,7 +193,7 @@ test.each([
   ['does not get the request', () => Promise.reject(new TypeError('Failed to fetch'))],
 ])('says so if the server %s, although it can be reached', async (_, answer) => {
   render(<App />);
-  await findRows();
+  await button();
   fetchMock.mockImplementationOnce(answer);
   await click();
   await waitFor(() => {
@@ -189,7 +205,7 @@ test.each([
 
 test('does not say so if only the answer was lost', async () => {
   render(<App />);
-  await findRows();
+  await button();
   fetchMock.mockImplementationOnce(() => {
     data = { ...old, status: 'loading' };
     return Promise.reject(new TypeError('Failed to fetch'));
@@ -209,7 +225,7 @@ test('says so also if the clock of the device is behind that of the server', asy
   const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
   data = { status: 'ready', snapshot: { ...old.snapshot, collectedAt: tomorrow } };
   render(<App />);
-  await findRows();
+  await button();
   fetchMock.mockImplementationOnce(() => Promise.resolve(new Response('', { status: 403 })));
   await click();
   await waitFor(() => {

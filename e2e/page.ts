@@ -18,16 +18,23 @@ export const test = base.extend<{ failOnPageErrors: undefined }>({
   ],
 });
 
-/** Opens the page of a preview. */
-export const open = (page: Page, snapshot: unknown = testSnapshot) =>
-  openInstallation(page, { environment: 'preview', status: 'ready', snapshot });
-
-export async function openInstallation(page: Page, data: unknown) {
-  // Only next to the page, as the site is served from a subfolder.
-  await page.route(
-    (url) => url.pathname === '/orghanize/preview/pr-1/snapshot.json',
-    (route) => route.fulfill({ json: data }),
+/** Answers instead of a file or a server. Only next to the page, as it is in a subfolder. */
+const answer = (page: Page, file: string, json: () => unknown) =>
+  page.route(
+    (url) => url.pathname === `/orghanize/preview/pr-1/${file}`,
+    (route) => route.fulfill({ json: json() }),
   );
+
+/** Opens the built page, which is a preview, with a list of pull requests. */
+export async function open(page: Page, snapshot: unknown = testSnapshot) {
+  await answer(page, 'pull-requests.json', () => ({ status: 'ready', snapshot }));
+  await page.goto('./');
+}
+
+/** Opens the page as on a server, with what that knows about the pull requests. */
+export async function openOnServer(page: Page, pullRequests: () => unknown) {
+  await answer(page, 'installation.json', () => ({ environment: 'staging' }));
+  await answer(page, 'pull-requests.json', pullRequests);
   await page.goto('./');
 }
 

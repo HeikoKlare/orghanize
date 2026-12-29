@@ -153,8 +153,9 @@ table above.
   shows the first seven characters of its commit a few minutes later.
 - **"This host name is not listed in HOST_NAMES":** see step 4 of the VPN. If the NAS was set up
   before there was `HOST_NAMES`, first replace its `compose.yaml` with the current one.
-- **"The pull requests could not be loaded from GitHub" or "Refreshing failed":** if the page is
-  opened from elsewhere, first check the VPN. Otherwise run `docker compose logs --tail 50 staging` in
+- **"The server cannot be reached":** away from home, check the VPN first.
+- **"The pull requests could not be loaded from GitHub" or "Refreshing failed":** run
+  `docker compose logs --tail 50 staging` in
   `/volume1/docker/orghanize`, as described below. "Bad credentials" means that the token has
   expired: delete the line with `sed -i /GITHUB_TOKEN/d .env` and repeat step 3 from its third
   point. After other errors, such as a missing connection, choose **Refresh**.

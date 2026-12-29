@@ -10,5 +10,5 @@
 !apps/server/src
 !apps/web/dist
 # Only the preview shows collected pull requests.
-apps/web/dist/snapshot.json
+apps/web/dist/pull-requests.json
 **/*.test.ts
