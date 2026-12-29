@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { pageDataSchema, snapshotSchema } from './snapshot.ts';
+import { pageDataSchema, snapshotSchema } from './page-data.ts';
 
 const pullRequest = {
   number: 7,

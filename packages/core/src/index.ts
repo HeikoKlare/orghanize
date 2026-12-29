@@ -18,4 +18,4 @@ export {
   type PageData,
   type PullRequest,
   type Snapshot,
-} from './snapshot.ts';
+} from './page-data.ts';

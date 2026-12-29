@@ -4,7 +4,7 @@ import { serve } from '@hono/node-server';
 import type { PageData } from '@orghanize/core';
 import { createApp } from './app.ts';
 import { openCounter } from './counter.ts';
-import { loadFromGithub } from './snapshot.ts';
+import { loadFromGithub } from './load-from-github.ts';
 
 const {
   DATA_DIR = '.',
