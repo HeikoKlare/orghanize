@@ -2,7 +2,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import { App } from './App.tsx';
-import { fetchMock, pullRequest, respondWith, shownNumbers } from './shared/test-page.ts';
+import { fetchMock, pullRequest, respondWith, serve, shownNumbers } from './shared/test-page.ts';
 
 const onServer = (pullRequests: object) => {
   respondWith(() => Response.json(pullRequests), 'staging');
@@ -34,6 +34,13 @@ test.each(['loading', 'failed'])(
     expect(await shownNumbers()).toEqual([7]);
   },
 );
+
+test('shows the ages as of now', async () => {
+  serve([pullRequest(7, 100, 49)]);
+  render(<App />);
+  expect(await screen.findByRole('button', { name: '4 days' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: '2 days' })).toBeTruthy();
+});
 
 test('says that the server could not load the list', async () => {
   onServer({ status: 'failed' });
