@@ -115,6 +115,27 @@ Prefer widely used tools, actions and defaults over own scripts and workflows. I
 common is built by hand nevertheless, give the reason under "Decisions" in the PR. New
 runtime dependencies still need the owner.
 
+## Releases
+
+A release brings a version from staging into production. There is no schedule: release when
+something useful, or an urgent fix, has been tested in staging.
+
+- **Version:** `v0.<minor>.<patch>`, starting with `v0.1.0`. A release with something new
+  raises the minor version, one with only fixes the patch version. The owner decides when
+  the app is ready for `v1.0.0`.
+- **Commit:** a release names the exact commit that was tested in staging, not `main`,
+  which may have moved on.
+- **Notes** are written for users, in plain words, and describe what they notice instead of
+  repeating PR titles. Sections without content are left out:
+  - *What's new* and *Fixed*
+  - *Before you update:* what has to be done on the server, such as a new setting
+  - *All changes:* the list of PRs that GitHub generates. Internal work appears only here.
+- **Publishing:** the notes are prepared as a draft release on GitHub. The owner checks
+  staging and publishes the draft, which is the approval. Nobody else publishes it.
+
+The notes exist only on GitHub's releases page, and there is no changelog file to maintain.
+How a release reaches the server and how to go back is in `deploy/server/README.md`.
+
 ## Independent review
 
 Before the merge, someone who did not write the PR looks for reasons not to merge it. The

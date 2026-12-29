@@ -149,8 +149,9 @@ table above.
 
 ## Daily use
 
-- **Release:** create a release on GitHub with a new tag like `v0.0.1` on `main`. The app
-  shows the first seven characters of its commit a few minutes later.
+- **Release:** publish a draft release on GitHub, prepared as described under "Releases" in
+  [the process](../../docs/process.md#releases). The app shows the first seven characters of
+  its commit a few minutes later.
 - **"This host name is not listed in HOST_NAMES":** see step 4 of the VPN. If the NAS was set up
   before there was `HOST_NAMES`, first replace its `compose.yaml` with the current one.
 - **"The server cannot be reached":** away from home, check the VPN first.
