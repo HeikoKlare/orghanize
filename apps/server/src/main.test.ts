@@ -130,13 +130,35 @@ test('loads the pull requests from GitHub after the start', async () => {
         async (url) => {
           await vi.waitFor(async () => {
             const data = await loadPullRequests(url);
-            expect('snapshot' in data && data.snapshot.collectedAt >= before).toBe(true);
+            expect(data.status === 'ready' && data.snapshot.collectedAt >= before).toBe(true);
           }, 3000);
         },
         { ...settings, GITHUB_TOKEN: ' secret-token ' },
       );
       expect(authorizations).toEqual(['token secret-token']);
       expect(log).not.toContain('secret-token');
+    },
+  );
+});
+
+test('loads them again when that is requested', async () => {
+  let requests = 0;
+  await withGithub(
+    (_, response) => {
+      requests += 1;
+      response.setHeader('content-type', 'application/json').end(JSON.stringify(noPullRequests));
+    },
+    async (settings) => {
+      await withServer(async (url) => {
+        const isReady = () =>
+          vi.waitFor(async () => {
+            expect((await loadPullRequests(url)).status).toBe('ready');
+          }, 3000);
+        await isReady();
+        await fetch(`${url}/refresh`, { method: 'POST', headers: { origin: url } });
+        await isReady();
+        expect(requests).toBe(2);
+      }, settings);
     },
   );
 });
