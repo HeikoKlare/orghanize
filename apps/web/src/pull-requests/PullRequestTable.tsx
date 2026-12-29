@@ -37,9 +37,15 @@ const features = tableFeatures({
 /** Greater for older dates, as the page shows them as ages. */
 const ageOf = (date: string) => -Date.parse(date);
 
-/** Pull requests without a review come after all others. */
+/** Drafts count as ready for the shortest time, the newest first. No real age is this small. */
+const readyAgeOf = ({ readySince, createdAt }: PullRequest) =>
+  readySince ? ageOf(readySince) : ageOf(createdAt) - 1e14;
+
 const orderOf = <State,>(states: readonly State[], review: { state: State } | null) =>
-  review ? states.indexOf(review.state) : states.length;
+  review ? states.indexOf(review.state) : undefined;
+
+/** Pull requests without a review come last in both directions. */
+const reviewSorting = { sortDescFirst: false, sortUndefined: 'last' } as const;
 
 interface Row extends PullRequest {
   /** What the repository is sorted by. */
@@ -61,22 +67,20 @@ const columns = column.columns([
     header: 'Open since',
     sortDescFirst: true,
   }),
-  column.accessor(({ readySince }) => (readySince ? ageOf(readySince) : undefined), {
+  column.accessor(readyAgeOf, {
     id: 'readySince',
     header: 'Ready since',
-    sortDescFirst: true,
-    // Drafts have no value and come last in both directions.
-    sortUndefined: 'last',
+    sortDescFirst: false,
   }),
   column.accessor(({ humanReview }) => orderOf(humanReviewStates, humanReview), {
     id: 'humanReview',
     header: 'Human review',
-    sortDescFirst: false,
+    ...reviewSorting,
   }),
   column.accessor(({ copilotReview }) => orderOf(copilotReviewStates, copilotReview), {
     id: 'copilotReview',
     header: 'Copilot review',
-    sortDescFirst: false,
+    ...reviewSorting,
   }),
 ]);
 
@@ -85,12 +89,12 @@ const shortNames: Record<string, string> = { openSince: 'Open', readySince: 'Rea
 
 const nameOf = (column: { columnDef: { header?: unknown } }) => String(column.columnDef.header);
 
-const initialState = { sorting: [{ id: 'readySince', desc: true }] };
+const initialState = { sorting: [{ id: 'readySince', desc: false }] };
 
-/** Pull requests that are equal in the sorted column stay in this order. */
+/** Pull requests that are equal in the sorted column stay in the order of "Ready since". */
 const rowsOf = (pullRequests: PullRequest[], isTable: boolean): Row[] =>
   pullRequests
-    .toSorted((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
+    .toSorted((a, b) => readyAgeOf(a) - readyAgeOf(b))
     .map((pullRequest) => {
       const { repository } = pullRequest;
       // A table shows short names. Those that are the same are sorted by owner.
