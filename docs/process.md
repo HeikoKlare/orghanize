@@ -130,11 +130,13 @@ as its instructions.
 
 The author weighs the findings:
 
-- **Must be fixed:** confirmed bugs, security problems, unmet acceptance criteria and broken
-  promises of the spec. If the author disagrees, the owner decides.
+- **Must be fixed:** bugs, security problems, unmet acceptance criteria, and broken promises
+  of the spec or rules in `docs/`. If one is only suspected, the author finds out whether it
+  is real. If the author does not want to fix a real one, the owner decides.
 - **Worth it or not:** anything else is fixed only if the benefit outweighs the additional
   code and complexity. Otherwise it is rejected with a short reason.
-- **Not caused by the PR:** a real problem becomes an issue of its own.
+- **Not caused by the PR:** a real problem becomes an issue of its own. A security problem that
+  already exists on `main` goes only to the owner in chat, as issues and comments are public.
 
 After each review, a PR comment names the reviewed commit and every finding with its
 severity and how it was resolved, also rejected ones with the reason, or says that there
