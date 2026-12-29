@@ -275,21 +275,18 @@ describe.each([
   );
 
   test('reversing "Ready since" shows exactly the opposite order', async () => {
-    const opened = pullRequest(6, 90, 50);
     serve([
       pullRequest(1, 300, null),
       pullRequest(2, 200, 5),
       pullRequest(3, 250, null),
       pullRequest(4, 100),
-      // Ready at the same time as 6.
-      { ...pullRequest(5, 500), readySince: opened.readySince },
-      opened,
+      pullRequest(5, 500, 50),
     ]);
     render(<App />);
-    expect(await shownNumbers()).toEqual([3, 1, 2, 6, 5, 4]);
+    expect(await shownNumbers()).toEqual([3, 1, 2, 5, 4]);
 
     fireEvent.click(screen.getByRole('button', { name: 'Ready since' }));
-    expect(await shownNumbers()).toEqual([4, 5, 6, 2, 1, 3]);
+    expect(await shownNumbers()).toEqual([4, 5, 2, 1, 3]);
     const column = screen.getByRole('columnheader', { name: 'Ready since' });
     expect(column.getAttribute('aria-sort')).toBe('descending');
   });

@@ -37,6 +37,10 @@ const features = tableFeatures({
 /** Greater for older dates, as the page shows them as ages. */
 const ageOf = (date: string) => -Date.parse(date);
 
+/** Drafts count as ready for the shortest time, the newest first. No real age is this small. */
+const readyAgeOf = ({ readySince, createdAt }: PullRequest) =>
+  readySince ? ageOf(readySince) : ageOf(createdAt) - 1e14;
+
 const orderOf = <State,>(states: readonly State[], review: { state: State } | null) =>
   review ? states.indexOf(review.state) : undefined;
 
@@ -46,8 +50,6 @@ const reviewSorting = { sortDescFirst: false, sortUndefined: 'last' } as const;
 interface Row extends PullRequest {
   /** What the repository is sorted by. */
   repositoryOrder: string;
-  /** The place in the order in which the page opens. */
-  defaultOrder: number;
 }
 
 const column = createColumnHelper<typeof features, Row>();
@@ -65,8 +67,7 @@ const columns = column.columns([
     header: 'Open since',
     sortDescFirst: true,
   }),
-  // The page opens in this order. No two places are equal, so reversing it is exact.
-  column.accessor('defaultOrder', {
+  column.accessor(readyAgeOf, {
     id: 'readySince',
     header: 'Ready since',
     sortDescFirst: false,
@@ -90,24 +91,18 @@ const nameOf = (column: { columnDef: { header?: unknown } }) => String(column.co
 
 const initialState = { sorting: [{ id: 'readySince', desc: false }] };
 
-/** Drafts first, then those ready for the shortest time. If equal, the newest first. */
-const byDefaultOrder = (a: PullRequest, b: PullRequest) => {
-  // Drafts are not ready yet, which is later than any date.
-  const readyA = a.readySince ? Date.parse(a.readySince) : Number.MAX_VALUE;
-  const readyB = b.readySince ? Date.parse(b.readySince) : Number.MAX_VALUE;
-  return readyB - readyA || Date.parse(b.createdAt) - Date.parse(a.createdAt);
-};
-
-/** Pull requests that are equal in the sorted column stay in this order. */
+/** Pull requests that are equal in the sorted column stay in the order of "Ready since". */
 const rowsOf = (pullRequests: PullRequest[], isTable: boolean): Row[] =>
-  pullRequests.toSorted(byDefaultOrder).map((pullRequest, defaultOrder) => {
-    const { repository } = pullRequest;
-    // A table shows short names. Those that are the same are sorted by owner.
-    const repositoryOrder = isTable
-      ? `${shortRepositoryName(repository)} ${repository}`
-      : repository;
-    return { ...pullRequest, repositoryOrder, defaultOrder };
-  });
+  pullRequests
+    .toSorted((a, b) => readyAgeOf(a) - readyAgeOf(b))
+    .map((pullRequest) => {
+      const { repository } = pullRequest;
+      // A table shows short names. Those that are the same are sorted by owner.
+      const repositoryOrder = isTable
+        ? `${shortRepositoryName(repository)} ${repository}`
+        : repository;
+      return { ...pullRequest, repositoryOrder };
+    });
 
 export function PullRequestTable({ pullRequests, now, layout, fullTitles }: Props) {
   const isTable = layout !== 'blocks';
