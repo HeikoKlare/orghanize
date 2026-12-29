@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Runs the files in deploy/server against a local registry. Needs root, as in real use.
+# Runs the files in deploy/server against a local registry. Needs root, as in real use, and the
+# image from "npm run build:image".
 set -euo pipefail
 cd "$(dirname "$0")/.."
 name=orghanize-deploy-test-$$
@@ -10,10 +11,11 @@ trap 'docker compose -f "$folder/compose.yaml" down --timeout 1 >/dev/null 2>&1
   docker images -q "$IMAGE" | sort -u | xargs -r docker image rm -f >/dev/null 2>&1
   rm -rf "$folder"' EXIT
 
+# The tested image with another version.
 publish() { # <version> <tag>...
   local version=$1 tag; shift
   for tag in "$@"; do
-    docker build --quiet --build-arg "VERSION=$version" -t "$IMAGE:$tag" apps/server >/dev/null
+    printf 'FROM orghanize\nENV VERSION=%s\n' "$version" | docker build --quiet -t "$IMAGE:$tag" - >/dev/null
     docker push --quiet "$IMAGE:$tag" >/dev/null
   done
 }
