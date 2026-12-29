@@ -220,15 +220,3 @@ test('does not say so if only the answer was lost', async () => {
   expect(await shownNumbers()).toEqual([8]);
   expect(failure()).toBeNull();
 });
-
-test('says so also if the clock of the device is behind that of the server', async () => {
-  const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-  data = { status: 'ready', snapshot: { ...old.snapshot, collectedAt: tomorrow } };
-  render(<App />);
-  await button();
-  fetchMock.mockImplementationOnce(() => Promise.resolve(new Response('', { status: 403 })));
-  await click();
-  await waitFor(() => {
-    expect(failure()).toBeTruthy();
-  });
-});

@@ -26,6 +26,15 @@ test('waits while the server is loading for the first time, then shows the list'
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
+test.each(['loading', 'failed'])(
+  'keeps showing the previous list if a newer one is %s',
+  async (status) => {
+    onServer({ status, snapshot });
+    render(<App />);
+    expect(await shownNumbers()).toEqual([7]);
+  },
+);
+
 test('says that the server could not load the list', async () => {
   onServer({ status: 'failed' });
   render(<App />);

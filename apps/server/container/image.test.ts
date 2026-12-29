@@ -71,48 +71,45 @@ async function startGithub() {
   return { github, settings, pullRequest };
 }
 
-test.concurrent(
-  'shows and refreshes the pull requests from GitHub, "Staging" and its version',
-  async () => {
-    const { github, settings, pullRequest } = await startGithub();
-    const { container, url } = await start('new', settings);
-    const browser = await chromium.launch();
-    try {
-      const page = await browser.newPage();
-      const errors: string[] = [];
-      const foreign: string[] = [];
-      page.on('pageerror', (error) => errors.push(error.message));
-      page.on('console', (message) => {
-        if (message.type() === 'error') errors.push(message.text());
-      });
-      page.on('request', (request) => {
-        if (!/^data:/.test(request.url()) && new URL(request.url()).origin !== url()) {
-          foreign.push(request.url());
-        }
-      });
-      await page.goto(url());
+test.concurrent('shows and refreshes the pull requests from GitHub in a browser', async () => {
+  const { github, settings, pullRequest } = await startGithub();
+  const { container, url } = await start('new', settings);
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    const errors: string[] = [];
+    const foreign: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.push(message.text());
+    });
+    page.on('request', (request) => {
+      if (!/^data:/.test(request.url()) && new URL(request.url()).origin !== url()) {
+        foreign.push(request.url());
+      }
+    });
+    await page.goto(url());
 
-      const table = page.getByRole('table', { name: 'Pull requests' });
-      await table.getByRole('link', { name: 'Add a list of open pull requests' }).waitFor();
-      expect(await table.getByRole('link').count()).toBe(1);
+    const table = page.getByRole('table', { name: 'Pull requests' });
+    await table.getByRole('link', { name: 'Add a list of open pull requests' }).waitFor();
+    expect(await table.getByRole('link').count()).toBe(1);
 
-      pullRequest.title = 'Changed on GitHub';
-      await page.getByRole('button', { name: 'Refresh' }).click();
-      await table.getByRole('link', { name: 'Changed on GitHub' }).waitFor();
+    pullRequest.title = 'Changed on GitHub';
+    await page.getByRole('button', { name: 'Refresh' }).click();
+    await table.getByRole('link', { name: 'Changed on GitHub' }).waitFor();
 
-      const version = execFileSync('git', ['rev-parse', '--short=7', 'HEAD'], { encoding: 'utf8' });
-      expect(await page.getByRole('banner').textContent()).toContain(
-        `Staging · Version ${version.trim()}`,
-      );
-      expect(errors).toEqual([]);
-      expect(foreign).toEqual([]);
-    } finally {
-      await browser.close();
-      await container.stop();
-      github.close();
-    }
-  },
-);
+    const version = execFileSync('git', ['rev-parse', '--short=7', 'HEAD'], { encoding: 'utf8' });
+    expect(await page.getByRole('banner').textContent()).toContain(
+      `Staging · Version ${version.trim()}`,
+    );
+    expect(errors).toEqual([]);
+    expect(foreign).toEqual([]);
+  } finally {
+    await browser.close();
+    await container.stop();
+    github.close();
+  }
+});
 
 test.concurrent('shows no pull requests without a token', async () => {
   const { container, url } = await start('new');
