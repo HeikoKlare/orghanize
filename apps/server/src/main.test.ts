@@ -128,13 +128,16 @@ test('loads the pull requests from GitHub after the start', async () => {
     },
     async (settings) => {
       const before = new Date().toISOString();
-      const log = await withServer(async (url) => {
-        await vi.waitFor(async () => {
-          const { collectedAt, environment } = await loadSnapshot(url);
-          expect(collectedAt >= before).toBe(true);
-          expect(environment).toBe('staging');
-        }, 3000);
-      }, settings);
+      const log = await withServer(
+        async (url) => {
+          await vi.waitFor(async () => {
+            const { collectedAt, environment } = await loadSnapshot(url);
+            expect(collectedAt >= before).toBe(true);
+            expect(environment).toBe('staging');
+          }, 3000);
+        },
+        { ...settings, GITHUB_TOKEN: ' secret-token ' },
+      );
       expect(authorizations).toEqual(['token secret-token']);
       expect(log).not.toContain('secret-token');
     },

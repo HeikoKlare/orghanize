@@ -1,24 +1,15 @@
 import type { Snapshot } from '@orghanize/core';
 import { fetchSnapshot } from '@orghanize/github';
 
-/**
- * Returns how to load the pull requests of the user in GITHUB_USER, or nothing without
- * GITHUB_TOKEN. A mistake in these settings must not stop the rest of the app.
- */
+/** Returns how to load the pull requests of the user, with errors that never contain the token. */
 export function configureGithub(
-  environment: NodeJS.ProcessEnv,
-): (() => Promise<Snapshot>) | undefined {
-  const token = environment['GITHUB_TOKEN']?.trim();
-  const user = environment['GITHUB_USER']?.trim();
-  if (!token) return undefined;
-  if (!user) {
-    console.error('The pull requests are not loaded, as GITHUB_USER is missing.');
-    return undefined;
-  }
-
+  user: string,
+  token: string,
+  apiUrl?: string,
+): () => Promise<Snapshot> {
   return async () => {
     try {
-      return await fetchSnapshot(user, token, environment['GITHUB_API_URL']);
+      return await fetchSnapshot(user, token, apiUrl);
     } catch (error) {
       // It gets logged, and may be the answer of a proxy that repeats the request.
       if (error instanceof Error) error.message = error.message.replaceAll(token, '***');
