@@ -13,36 +13,20 @@ let folder: string;
 let file: string;
 beforeEach(() => {
   folder = mkdtempSync(path.join(tmpdir(), 'orghanize-'));
-  file = path.join(folder, 'snapshot.json');
-  writeFileSync(file, JSON.stringify({ environment: 'preview', snapshot: collected }));
+  file = path.join(folder, 'pull-requests.json');
+  writeFileSync(file, JSON.stringify(collected));
 });
 afterEach(() => {
   rmSync(folder, { recursive: true });
 });
 
-test.each(['staging', 'production'])('adds that this is %s', (environment) => {
-  expect(readSnapshot(file, environment)).toEqual({ environment, snapshot: collected });
-});
-
-test.each([undefined, '', 'local'])('fails if the environment is %j', (environment) => {
-  expect(() => readSnapshot(file, environment)).toThrow('ENVIRONMENT');
-});
-
-test('does not take the environment from the file', () => {
-  writeFileSync(file, JSON.stringify({ environment: 'production', snapshot: collected }));
-  expect(() => readSnapshot(file, undefined)).toThrow('ENVIRONMENT');
-  expect(readSnapshot(file, 'staging').environment).toBe('staging');
+test('reads the collected data', () => {
+  expect(readSnapshot(file)).toEqual(collected);
 });
 
 test('fails if the collected data is invalid', () => {
-  writeFileSync(
-    file,
-    JSON.stringify({
-      environment: 'preview',
-      snapshot: { ...collected, collectedAt: 'yesterday' },
-    }),
-  );
-  expect(() => readSnapshot(file, 'staging')).toThrow('collectedAt');
+  writeFileSync(file, JSON.stringify({ ...collected, collectedAt: 'yesterday' }));
+  expect(() => readSnapshot(file)).toThrow('collectedAt');
 });
 
 test('loads the pull requests of the user from GitHub', async () => {

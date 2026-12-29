@@ -5,7 +5,7 @@ playwright-report/
 test-results/
 .stryker-tmp/
 # Collected data, see CONTRIBUTING.md
-apps/web/public/snapshot.json
+apps/web/public/pull-requests.json
 .env
 .env.*
 *.local

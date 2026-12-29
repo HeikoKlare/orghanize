@@ -70,12 +70,16 @@ afterEach(() => {
   fetchMock.mockReset();
 });
 
+/** Answers with the environment, and with the response for every request for the pull requests. */
+export function respondWith(respond: () => Response, environment = 'preview') {
+  fetchMock.mockImplementation((url) =>
+    Promise.resolve(url === './installation.json' ? Response.json({ environment }) : respond()),
+  );
+}
+
 export function serve(pullRequests: PullRequest[], hoursSinceCollection = 0) {
   const collectedAt = new Date(Date.now() - hoursSinceCollection * hour).toISOString();
-  const snapshot = { collectedAt, pullRequests };
-  fetchMock.mockImplementation(() =>
-    Promise.resolve(Response.json({ environment: 'preview', snapshot })),
-  );
+  respondWith(() => Response.json({ collectedAt, pullRequests }));
 }
 
 /** The table of pull requests, once it is shown. */

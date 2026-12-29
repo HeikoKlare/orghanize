@@ -2,7 +2,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import { App } from '../App.tsx';
-import { fetchMock, findRows, hour, pullRequest, serve } from '../shared/test-page.ts';
+import { fetchMock, findRows, hour, pullRequest, respondWith, serve } from '../shared/test-page.ts';
 
 /** The only place that knows the wording, so that a new one cannot hide a wrong warning. */
 const queryOldDataWarning = () => screen.queryByText(/24 hours old/);
@@ -11,18 +11,11 @@ test.each([
   ['a list', [pullRequest(7, 49)]],
   ['an empty list', []],
 ])('shows when %s was collected and links to where it can be refreshed', async (_, list) => {
-  fetchMock.mockImplementation(() =>
-    Promise.resolve(
-      Response.json({
-        environment: 'preview',
-        snapshot: { collectedAt: '2026-03-05T12:00:00Z', pullRequests: list },
-      }),
-    ),
-  );
+  respondWith(() => Response.json({ collectedAt: '2026-03-05T12:00:00Z', pullRequests: list }));
   render(<App />);
 
   expect(await screen.findByText(/^Collected Mar 5, 2026, \d/)).toBeTruthy();
-  const link = screen.getByRole('link', { name: 'Refresh on GitHub' });
+  const link = await screen.findByRole('link', { name: 'Refresh on GitHub' });
   // Any repository, so that the test still holds if this one is moved.
   expect(link.getAttribute('href')).toMatch(
     /^https:\/\/github\.com\/[^/]+\/[^/]+\/actions\/workflows\/site\.yml$/,
@@ -30,15 +23,12 @@ test.each([
 });
 
 test('has no link to refresh the list on a server, as the workflow does not reach it', async () => {
-  fetchMock.mockImplementation(() =>
-    Promise.resolve(
-      Response.json({
-        environment: 'staging',
-        snapshot: { collectedAt: '2026-03-05T12:00:00Z', pullRequests: [] },
-      }),
-    ),
+  respondWith(
+    () => Response.json({ collectedAt: '2026-03-05T12:00:00Z', pullRequests: [] }),
+    'staging',
   );
   render(<App />);
+  await screen.findByText(/^Staging/);
 
   expect(await screen.findByText(/^Collected Mar 5, 2026, \d/)).toBeTruthy();
   expect(screen.queryByRole('link', { name: 'Refresh on GitHub' })).toBeNull();

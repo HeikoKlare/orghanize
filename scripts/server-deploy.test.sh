@@ -19,7 +19,7 @@ publish() { # <version> <tag>...
     docker build --quiet -t "$IMAGE:$tag" - >/dev/null <<DOCKERFILE
 FROM orghanize
 USER root
-RUN echo '{"environment":"preview","snapshot":{"collectedAt":"2026-12-24T12:00:00Z","pullRequests":[]}}' >../web/dist/snapshot.json
+RUN echo '{"collectedAt":"2026-12-24T12:00:00Z","pullRequests":[]}' >../web/dist/pull-requests.json
 RUN echo $version >../web/dist/version.txt
 USER node
 DOCKERFILE

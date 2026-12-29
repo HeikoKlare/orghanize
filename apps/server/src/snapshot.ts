@@ -1,15 +1,10 @@
 import { readFileSync } from 'node:fs';
-import { installationDataSchema, type InstallationData, type Snapshot } from '@orghanize/core';
+import { snapshotSchema, type Snapshot } from '@orghanize/core';
 import { fetchSnapshot } from '@orghanize/github';
 
-/** Reads the data that came with the version and says which installation this is instead. */
-export function readSnapshot(file: string, environment: string | undefined): InstallationData {
-  // Without an environment, the app would call itself a preview.
-  if (environment !== 'staging' && environment !== 'production') {
-    throw new Error('Set ENVIRONMENT to staging or production.');
-  }
-  const { snapshot } = installationDataSchema.parse(JSON.parse(readFileSync(file, 'utf8')));
-  return { environment, snapshot };
+/** Reads the data that came with the version. */
+export function readSnapshot(file: string): Snapshot {
+  return snapshotSchema.parse(JSON.parse(readFileSync(file, 'utf8')));
 }
 
 /** Loads the current data. The message of an error never contains the token. */
