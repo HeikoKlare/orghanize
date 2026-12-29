@@ -1,10 +1,10 @@
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { serve } from '@hono/node-server';
+import { fetchSnapshot } from '@orghanize/github';
 import { createApp } from './app.ts';
 import { openCounter } from './counter.ts';
 import { createLiveData } from './live-data.ts';
-import { loadFromGithub } from './load-from-github.ts';
 
 const {
   DATA_DIR = '.',
@@ -26,7 +26,7 @@ const token = GITHUB_TOKEN.trim();
 
 const live =
   token && user
-    ? createLiveData(environment, () => loadFromGithub(user, token, GITHUB_API_URL))
+    ? createLiveData(environment, () => fetchSnapshot(user, token, GITHUB_API_URL))
     : undefined;
 if (live) {
   void live.refresh();
