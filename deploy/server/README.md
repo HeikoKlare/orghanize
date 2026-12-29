@@ -2,8 +2,8 @@
 
 The scripts and `compose.yaml` work wherever Docker Compose runs as root. This guide is written
 for a Synology DS923+ with DSM 7. ADR 0003 explains why there is a server and what it has to
-provide. Both installations show the app and load the list of pull requests from GitHub when they
-start. Without a token for that, the list is as old as the version.
+provide. Both installations show the app. Its list is as old as the version, as the server does
+not load it from GitHub yet.
 
 | Installation | Changes with | Data | At home | Through the VPN |
 |---|---|---|---|---|
@@ -18,7 +18,7 @@ the router, as this would open the pages to the internet.
 
 ## One-time setup
 
-Needs a computer, except for step 6.
+Needs a computer, except for step 5.
 
 ### 1. Files
 
@@ -52,44 +52,7 @@ Needs a computer, except for step 6.
    If only one browser fails on a Mac, check **System Settings > Privacy & Security > Local
    Network**.
 
-### 3. Pull requests from GitHub
-
-If the NAS was set up before this step existed, first replace its `compose.yaml` with the current
-one. The old one does not pass the token on.
-
-1. [Create a second classic token](https://github.com/settings/tokens/new?description=orGHanize%20pull%20requests)
-   and select **no scope at all**. It can then only read what is public, which is all that the app
-   shows. Do not reuse the token from step 2. Note its expiry date as well.
-2. In the SSH window, as root, store your GitHub user:
-
-   ```
-   cd /volume1/docker/orghanize
-   touch .env && chmod 600 .env
-   echo GITHUB_USER=<your GitHub user> >> .env
-   ```
-
-3. Run this line, paste the token and press Enter. It stays invisible and does not get into the
-   history of the commands:
-
-   ```
-   read -rs TOKEN; echo "GITHUB_TOKEN=$TOKEN" >> .env; unset TOKEN
-   ```
-
-4. Restart both installations, then check that the list was loaded:
-
-   ```
-   sh update.sh
-   docker compose logs --tail 5 staging
-   ```
-
-   It should say `Loaded … pull requests`, and the page shows the current time of collection.
-   Check that the number fits, as a mistyped user may lead to 0.
-
-User and token apply to staging and production, where production only uses them from the first
-release that contains this step. The file `.env` is part of the backup of the NAS.
-Never write the token into a chat, an issue or `compose.yaml`.
-
-### 4. Updates and backups
+### 3. Updates and backups
 
 In **Control Panel > Task Scheduler**, first choose a folder under **Settings > Save output
 results**, or errors stay invisible. Then create two tasks with **Create > Scheduled Task >
@@ -108,7 +71,7 @@ The backups lie in `staging/backup` and `production/backup`, one file per weekda
 is Sunday. They are on the same disks, so include `docker/orghanize` in the backup of the
 NAS, for example with Hyper Backup.
 
-### 5. VPN on the NAS (optional)
+### 4. VPN on the NAS (optional)
 
 Only needed to open the app away from home.
 
@@ -141,7 +104,7 @@ Only needed to open the app away from home.
    names apply to staging and production. To change them later, edit this line in `.env`.
 5. Turn SSH off again.
 
-### 6. VPN on the phone (optional)
+### 5. VPN on the phone (optional)
 
 Install the Tailscale app, sign in with the same account and open the address from the
 table above.
@@ -152,11 +115,6 @@ table above.
   shows the first seven characters of its commit a few minutes later.
 - **"This host name is not listed in HOST_NAMES":** see step 4 of the VPN. If the NAS was set up
   before there was `HOST_NAMES`, first replace its `compose.yaml` with the current one.
-- **The list is as old as the version:** run `docker compose logs --tail 5 staging` in
-  `/volume1/docker/orghanize`, as described below. "Bad credentials" means that the token has
-  expired: delete the line with `sed -i /GITHUB_TOKEN/d .env` and repeat step 3 from its third
-  point. If nothing about pull requests is logged, there is no token yet, or the `compose.yaml`
-  on the NAS is older than this step and has to be replaced with the current one.
 - **Updates stop arriving:** choose the task and **Action > View Result**. The usual reason
   is an expired token; repeat step 2. The server keeps running meanwhile.
 
