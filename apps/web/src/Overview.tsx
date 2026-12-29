@@ -16,7 +16,11 @@ export function Overview() {
   if (data) {
     return (
       <>
-        <Freshness collectedAt={new Date(data.collectedAt)} now={now} />
+        <Freshness
+          collectedAt={new Date(data.collectedAt)}
+          now={now}
+          isPreview={!data.environment}
+        />
         {data.pullRequests.length === 0 ? (
           <p className={styles.empty}>No open pull requests</p>
         ) : (
