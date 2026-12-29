@@ -6,17 +6,23 @@ cd "$(dirname "$0")/.."
 name=orghanize-deploy-test-$$
 folder=$(mktemp -d)
 export COMPOSE_PROJECT_NAME=$name STAGING_PORT=18081 PRODUCTION_PORT=18080 IMAGE=localhost:15000/orghanize
-export HOST_NAMES=nas.example
+export HOST_NAMES=server.example
 trap 'docker compose -f "$folder/compose.yaml" down --timeout 1 >/dev/null 2>&1
   docker rm -fv "$name" >/dev/null 2>&1
   docker images -q "$IMAGE" | sort -u | xargs -r docker image rm -f >/dev/null 2>&1
   rm -rf "$folder"' EXIT
 
-# The tested image with another version.
+# The tested image with a file that tells the versions apart, and without pull requests.
 publish() { # <version> <tag>...
   local version=$1 tag; shift
   for tag in "$@"; do
-    printf 'FROM orghanize\nENV VERSION=%s\n' "$version" | docker build --quiet -t "$IMAGE:$tag" - >/dev/null
+    docker build --quiet -t "$IMAGE:$tag" - >/dev/null <<DOCKERFILE
+FROM orghanize
+USER root
+RUN echo '{"collectedAt":"2026-12-24T12:00:00Z","pullRequests":[]}' >../web/dist/snapshot.json
+RUN echo $version >../web/dist/version.txt
+USER node
+DOCKERFILE
     docker push --quiet "$IMAGE:$tag" >/dev/null
   done
 }
@@ -38,9 +44,9 @@ count() { # <port>
   request "$1" /count -d '' -H "Origin: http://127.0.0.1:$1" >/dev/null
 }
 expect() { # <description> <port> <version> <counter>
-  local page; page=$(request "$2" /) || true
-  if [[ $page == *"Version: $3<"* && $page == *"<output>$4</output>"* ]]; then echo "ok    $1"; return; fi
-  printf 'FAIL  %s\n%s\n' "$1" "$page"; cat "$folder/log"; exit 1
+  local found; found="$(request "$2" /version.txt) $(request "$2" /count)" || true
+  if [[ $found == "$3 $4" ]]; then echo "ok    $1"; return; fi
+  printf 'FAIL  %s\n%s\n' "$1" "$found"; cat "$folder/log"; exit 1
 }
 
 cp deploy/server/* "$folder"
@@ -69,7 +75,7 @@ done
 echo "ok    both can be reached from the home network"
 
 for port in 18081 18080; do
-  names=$(for host in nas.example:8443 evil.example; do
+  names=$(for host in server.example:8443 evil.example; do
     curl -s -o /dev/null -w '%{http_code} ' -H "Host: $host" "http://127.0.0.1:$port"
   done)
   [[ $names == "200 403 " ]] || { echo "FAIL  only configured host names work: $names"; exit 1; }

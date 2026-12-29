@@ -1,14 +1,16 @@
 import { isIP } from 'node:net';
+import { serveStatic } from '@hono/node-server/serve-static';
+import type { Snapshot } from '@orghanize/core';
 import { Hono } from 'hono';
 import type { Counter } from './counter.ts';
 
 interface Options {
   counter: Counter;
-  /** Which installation this is, for example staging. */
-  environment: string;
   /** Names under which the app can be opened. IP addresses always work. */
   hostNames: string[];
-  version: string;
+  /** The folder with the built web app. */
+  site: string;
+  snapshot: Snapshot;
 }
 
 /** Without the port, and written in the same way as every other name. */
@@ -16,39 +18,13 @@ const nameIn = (host: string) => URL.parse(`http://${host}`)?.hostname;
 
 const isAddress = (name: string) => isIP(name.replace(/^\[|\]$/g, '')) !== 0;
 
-export function createApp({ counter, environment, hostNames, version }: Options) {
+export function createApp({ counter, hostNames, site, snapshot }: Options) {
   const allowedNames = new Set(hostNames.map((name) => nameIn(name.replace(/^https?:\/\//, ''))));
-  const page = () => `<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width">
-    <title>orGHanize ${environment}</title>
-    <style>
-      :root { color-scheme: light dark; font: 1.25rem system-ui; }
-      body { margin: 2rem; }
-      button { font: inherit; padding: 0.5rem 1rem; }
-    </style>
-  </head>
-  <body>
-    <main>
-      <h1>orGHanize ${environment}</h1>
-      <p>Version: ${version}</p>
-      <p>Counter: <output>${String(counter.value())}</output></p>
-      <form method="post" action="/count"><button>Count</button></form>
-    </main>
-  </body>
-</html>
-`;
-
   const app = new Hono();
 
   app.use(async (c, next) => {
     c.header('Cache-Control', 'no-store');
-    c.header(
-      'Content-Security-Policy',
-      "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
-    );
+    c.header('Content-Security-Policy', "frame-ancestors 'none'"); // the rest is in the page
     c.header('X-Content-Type-Options', 'nosniff');
 
     // A foreign website can let its own name point to this server, and then read and change
@@ -73,10 +49,24 @@ export function createApp({ counter, environment, hostNames, version }: Options)
     return next();
   });
 
-  app.get('/', (c) => c.html(page()));
+  // Only for testing the storage, until there are reminders.
+  app.get('/count', (c) => c.text(String(counter.value())));
   app.post('/count', (c) => {
     counter.increment();
-    return c.redirect('/', 303);
+    return c.text(String(counter.value()));
   });
+
+  app.get('/snapshot.json', (c) => c.json(snapshot));
+  // The name of a file in this folder changes with its content.
+  app.use(
+    '/assets/*',
+    serveStatic({
+      root: site,
+      onFound: (_, c) => {
+        c.header('Cache-Control', 'public, max-age=31536000, immutable');
+      },
+    }),
+  );
+  app.use(serveStatic({ root: site }));
   return app;
 }
