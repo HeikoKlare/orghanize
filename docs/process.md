@@ -118,7 +118,7 @@ runtime dependencies still need the owner.
 ## Independent review
 
 Every PR is reviewed before its merge by someone who did not write it, also a small fix
-without an issue. The only exception is below. The review looks for reasons not to merge: it checks the PR against the
+without an issue. The review looks for reasons not to merge: it checks the PR against the
 story, the spec, the design agreements and the security rules. The owner's approval does
 not replace it.
 
@@ -144,8 +144,10 @@ The author weighs the findings:
 
 After each review, a PR comment names the reviewed commit and every finding with its
 severity and how it was resolved, also rejected ones with the reason, or says that there
-were none. Substantial changes after a review need another one. Smaller ones are named in a
-comment, with the reason why they need none.
+were none. Security problems that already exist on `main` are left out.
+
+Changes after a review need another one, except trivial ones as above and small, direct
+fixes of its findings. The comment names those that were not reviewed again.
 
 ## Learning from mistakes
 
