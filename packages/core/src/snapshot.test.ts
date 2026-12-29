@@ -9,7 +9,11 @@ const pullRequest = {
   repositoryIsFork: true,
   createdAt: '2026-12-01T12:00:00Z',
   readySince: '2026-12-03T12:00:00Z',
-  humanReview: { state: 'approved', reviewers: ['ann'], outdated: false },
+  humanReview: {
+    state: 'approved',
+    reviewers: [{ name: 'ann', state: 'approved' }],
+    outdated: false,
+  },
   copilotReview: { state: 'changes-recommended', outdated: true },
 };
 
@@ -68,6 +72,14 @@ test.each([
   ['a missing review', { humanReview: undefined }],
   ['an unknown review state', { humanReview: { ...pullRequest.humanReview, state: 'maybe' } }],
   ['a review without reviewers', { humanReview: { ...pullRequest.humanReview, reviewers: [] } }],
+  [
+    'a reviewer without a name',
+    { humanReview: { ...pullRequest.humanReview, reviewers: [{ name: '', state: 'approved' }] } },
+  ],
+  [
+    'an unknown state of a reviewer',
+    { humanReview: { ...pullRequest.humanReview, reviewers: [{ name: 'ann', state: 'maybe' }] } },
+  ],
   ['a missing Copilot review', { copilotReview: undefined }],
   ['an unknown Copilot state', { copilotReview: { state: 'maybe', outdated: false } }],
   ['a number that is not positive', { number: 0 }],

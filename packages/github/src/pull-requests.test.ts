@@ -111,7 +111,7 @@ test.each([
 ])('maps the review %s to the state "%s" with its reviewer', async (state, expected) => {
   expect(await fetchHumanReview([review('ann', state)])).toEqual({
     state: expected,
-    reviewers: ['ann'],
+    reviewers: [{ name: 'ann', state: expected }],
     outdated: false,
   });
 });
@@ -133,6 +133,20 @@ test.each([
 ])('a review %s does not count', async (_, ignored) => {
   expect(await fetchHumanReview([ignored])).toBeNull();
   expect(await fetchHumanReview([{ ...ignored, state: 'APPROVED' }])).toBeNull();
+});
+
+test('only people whose review counts are listed', async () => {
+  const humanReview = await fetchHumanReview([
+    review('octocat', 'COMMENTED'),
+    review('copilot-pull-request-reviewer', 'APPROVED', 'Bot'),
+    review('cem', 'DISMISSED'),
+    review('ann', 'COMMENTED'),
+    review('bob', 'APPROVED'),
+  ]);
+  expect(humanReview?.reviewers).toEqual([
+    { name: 'bob', state: 'approved' },
+    { name: 'ann', state: 'commented' },
+  ]);
 });
 
 test('a review of an older or vanished commit is outdated', async () => {

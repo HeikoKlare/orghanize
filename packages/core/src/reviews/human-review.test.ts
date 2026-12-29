@@ -22,22 +22,22 @@ test('without reviews there is no state', () => {
 test.each(['approved', 'changes-requested', 'commented'] as const)(
   'a single review decides the state: %s',
   (state) => {
-    expect(summarize(['ann', state])).toEqual({ state, reviewers: ['ann'], outdated: false });
+    expect(summarize(['ann', state])).toEqual({
+      state,
+      reviewers: [{ name: 'ann', state }],
+      outdated: false,
+    });
   },
 );
 
 test('one change request outweighs any approval, whichever came first', () => {
-  const expected = { state: 'changes-requested', reviewers: ['bob'] };
   expect(
-    summarize(['ann', 'approved'], ['bob', 'changes-requested'], ['cem', 'approved']),
-  ).toMatchObject(expected);
+    summarize(['ann', 'approved'], ['bob', 'changes-requested'], ['cem', 'approved'])?.state,
+  ).toBe('changes-requested');
 });
 
 test('an approval outweighs comments', () => {
-  expect(summarize(['ann', 'approved'], ['bob', 'commented'])).toMatchObject({
-    state: 'approved',
-    reviewers: ['ann'],
-  });
+  expect(summarize(['ann', 'approved'], ['bob', 'commented'])?.state).toBe('approved');
 });
 
 test.each([
@@ -66,11 +66,61 @@ test('a comment counts if the same person has a dismissed review', () => {
   expect(summarize(['ann', 'commented'], ['ann', 'dismissed'])?.state).toBe('commented');
 });
 
-test('names every reviewer behind the state once, in the order of their reviews', () => {
-  expect(summarize(['bob', 'approved'], ['ann', 'approved'])?.reviewers).toEqual(['bob', 'ann']);
+/** The reviewers as text, for example "ann: approved". */
+const reviewersOf = (...list: Parameters<typeof reviews>) =>
+  summarize(...list)?.reviewers.map(({ name, state }) => `${name}: ${state}`);
+
+test('lists everyone whose review counts with their own state, the deciding ones first', () => {
   expect(
-    summarize(['bob', 'commented'], ['ann', 'commented'], ['bob', 'commented'])?.reviewers,
-  ).toEqual(['bob', 'ann']);
+    reviewersOf(
+      ['dan', 'commented'],
+      ['bob', 'approved'],
+      ['ann', 'approved'],
+      ['cem', 'changes-requested'],
+    ),
+  ).toEqual(['cem: changes-requested', 'bob: approved', 'ann: approved', 'dan: commented']);
+});
+
+test('lists each person once, with their latest approval or change request', () => {
+  expect(
+    reviewersOf(
+      ['ann', 'commented'],
+      ['ann', 'changes-requested'],
+      ['bob', 'approved'],
+      ['ann', 'approved'],
+      ['bob', 'changes-requested'],
+      ['ann', 'commented'],
+    ),
+  ).toEqual(['bob: changes-requested', 'ann: approved']);
+});
+
+test('lists people who only commented once, in the order of their first comments', () => {
+  expect(reviewersOf(['bob', 'commented'], ['ann', 'commented'], ['bob', 'commented'])).toEqual([
+    'bob: commented',
+    'ann: commented',
+  ]);
+});
+
+test('does not list people with only dismissed reviews', () => {
+  expect(
+    reviewersOf(
+      ['ann', 'approved'],
+      ['bob', 'approved'],
+      ['bob', 'dismissed'],
+      ['cem', 'dismissed'],
+    ),
+  ).toEqual(['ann: approved']);
+});
+
+test('lists people with a comment and a dismissed review as commented', () => {
+  expect(reviewersOf(['ann', 'approved'], ['bob', 'commented'], ['bob', 'dismissed'])).toEqual([
+    'ann: approved',
+    'bob: commented',
+  ]);
+});
+
+test('of several comments, one for the current commits is enough to keep the state current', () => {
+  expect(summarize(['ann', 'commented'], ['ann', 'commented', 'older'])?.outdated).toBe(false);
 });
 
 test.each(['approved', 'changes-requested', 'commented'] as const)(

@@ -14,8 +14,10 @@ export interface HumanReview {
 
 export const humanReviewSummarySchema = z.object({
   state: z.enum(humanReviewStates),
-  /** The people whose reviews led to the state. */
-  reviewers: z.array(z.string().min(1)).min(1),
+  /** Everyone whose review counts, once each. Those whose reviews led to the state come first. */
+  reviewers: z
+    .array(z.object({ name: z.string().min(1), state: z.enum(humanReviewStates) }))
+    .min(1),
   /** Whether commits were pushed after the deciding review. */
   outdated: z.boolean(),
 });
@@ -37,15 +39,29 @@ export function summarizeHumanReviews(
         .slice(index + 1)
         .some((later) => later.reviewer === reviewer && later.state !== 'commented'),
   );
-  for (const state of humanReviewStates) {
-    const deciding = [...latestOpinions, ...comments].filter((review) => review.state === state);
-    if (deciding.length > 0) {
-      return {
-        state,
-        reviewers: [...new Set(deciding.map(({ reviewer }) => reviewer))],
-        outdated: deciding.every(({ commit }) => commit !== headCommit),
-      };
-    }
-  }
-  return null;
+  const counting = [...latestOpinions, ...comments];
+  // The states are ordered by priority, so the first one that anyone has decides.
+  const state = humanReviewStates.find((state) =>
+    counting.some((review) => review.state === state),
+  );
+  if (!state) return null;
+  const deciding = counting.filter((review) => review.state === state);
+  return {
+    state,
+    reviewers: listReviewers(counting),
+    outdated: deciding.every(({ commit }) => commit !== headCommit),
+  };
+}
+
+/** Lists each person once with their strongest state, in the order of the states. */
+function listReviewers(reviews: HumanReview[]): HumanReviewSummary['reviewers'] {
+  const byState = humanReviewStates.flatMap((state) =>
+    reviews
+      .filter((review) => review.state === state)
+      .map(({ reviewer }) => ({ name: reviewer, state })),
+  );
+  // Whoever has an opinion and also commented is in the list twice, with the opinion first.
+  return byState.filter(
+    ({ name }, index) => byState.findIndex((other) => other.name === name) === index,
+  );
 }

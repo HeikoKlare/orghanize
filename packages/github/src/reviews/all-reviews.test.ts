@@ -101,7 +101,10 @@ test.each([98, 100, 350])('finds reviews that are older than %i replies', async 
 
   const [pullRequest] = await collect();
 
-  expect(pullRequest?.humanReview).toMatchObject({ state: 'commented', reviewers: ['ann'] });
+  expect(pullRequest?.humanReview).toMatchObject({
+    state: 'commented',
+    reviewers: [{ name: 'ann', state: 'commented' }],
+  });
   expect(pullRequest?.copilotReview).toMatchObject({ state: 'approved' });
 });
 
@@ -117,8 +120,12 @@ test.each([
 
   const pullRequests = await collect();
 
-  const found = { state: expected, reviewers: ['ann'], outdated: false };
-  expect(pullRequests.map(({ humanReview }) => humanReview)).toEqual([found, found]);
+  const ann = { name: 'ann', state: expected };
+  const bob = { name: 'bob', state: 'commented' };
+  expect(pullRequests.map(({ humanReview }) => humanReview)).toEqual([
+    { state: expected, reviewers: [ann, bob], outdated: false },
+    { state: expected, reviewers: [ann], outdated: false },
+  ]);
 });
 
 test('keeps the reviews of several pull requests apart', async () => {
@@ -130,7 +137,10 @@ test('keeps the reviews of several pull requests apart', async () => {
   const pullRequests = await collect();
 
   const reviewers = pullRequests.map(({ humanReview }) => humanReview?.reviewers);
-  expect(reviewers).toEqual([['ann'], ['bob']]);
+  expect(reviewers).toEqual([
+    [{ name: 'ann', state: 'commented' }],
+    [{ name: 'bob', state: 'commented' }],
+  ]);
 });
 
 test('asks for older reviews only where there are some', async () => {
