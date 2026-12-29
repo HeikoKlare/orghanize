@@ -1,18 +1,17 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { beforeEach, expect, test } from 'vitest';
+import { expect, test } from 'vitest';
 import { App } from '../App.tsx';
 import { serve } from '../shared/test-page.ts';
-
-beforeEach(() => {
-  serve([]);
-});
+import { Navigation } from './Navigation.tsx';
 
 const panel = () => within(screen.getByRole('navigation', { name: 'Pages' }));
 const menuButton = () => screen.getByRole('button', { name: 'Menu' });
 const isOpen = () => menuButton().getAttribute('aria-expanded') === 'true';
 
+// Renders the whole app, as the entry leads to the main part of the page.
 test('offers the pages and marks the overview as the current one', () => {
+  serve([]);
   render(<App />);
   expect(
     panel()
@@ -27,7 +26,7 @@ test('offers the pages and marks the overview as the current one', () => {
 });
 
 test.each(['Notifications', 'Configuration'])('shows "%s" as not available yet', (name) => {
-  render(<App />);
+  render(<Navigation />);
   const entry = panel().getByRole('link', { name: `${name} Later` });
   expect(entry.getAttribute('aria-disabled')).toBe('true');
   expect(entry.getAttribute('href')).toBeNull();
@@ -36,7 +35,7 @@ test.each(['Notifications', 'Configuration'])('shows "%s" as not available yet',
 });
 
 test('opens and closes the menu with its button', () => {
-  render(<App />);
+  render(<Navigation />);
   expect(isOpen()).toBe(false);
 
   fireEvent.click(menuButton());
@@ -47,7 +46,7 @@ test('opens and closes the menu with its button', () => {
 });
 
 test('closes the menu when a page is chosen, but not by a page that is not available', () => {
-  render(<App />);
+  render(<Navigation />);
   fireEvent.click(menuButton());
 
   fireEvent.click(panel().getByRole('link', { name: 'Configuration Later' }));
@@ -58,7 +57,7 @@ test('closes the menu when a page is chosen, but not by a page that is not avail
 });
 
 test('closes the menu with Escape and returns to its button', () => {
-  render(<App />);
+  render(<Navigation />);
   fireEvent.click(menuButton());
   const overview = panel().getByRole('link', { name: 'Overview' });
   overview.focus();

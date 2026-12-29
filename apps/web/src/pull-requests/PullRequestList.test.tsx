@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
+import type { PullRequest } from '@orghanize/core';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { beforeEach, expect, test } from 'vitest';
-import { App } from '../App.tsx';
+import { expect, test } from 'vitest';
 import {
   findPullRequests,
   findRows,
   pullRequest,
-  serve,
   setSpace,
   shownNumbers,
 } from '../shared/test-page.ts';
+import { PullRequestList } from './PullRequestList.tsx';
 
 const viewButton = (name: 'List' | 'Table') => screen.getByRole('button', { name });
 const fullTitles = () => screen.getByRole('button', { name: 'Full titles' });
@@ -18,16 +18,17 @@ const headings = async () =>
     .getAllByRole('columnheader')
     .map((heading) => heading.textContent.replace(/[↑↓]$/, ''));
 
-beforeEach(() => {
-  serve([
-    { ...pullRequest(1, 100, 50), repository: 'octo-org/tools', repositoryIsFork: true },
-    { ...pullRequest(2, 90, 60), repository: 'octo-org/.github' },
-  ]);
-});
+const twoPullRequests = () => [
+  { ...pullRequest(1, 100, 50), repository: 'octo-org/tools', repositoryIsFork: true },
+  { ...pullRequest(2, 90, 60), repository: 'octo-org/.github' },
+];
+
+const renderList = (pullRequests: PullRequest[] = twoPullRequests()) =>
+  render(<PullRequestList pullRequests={pullRequests} now={new Date()} />);
 
 test('shows the list at first where space is narrow, and the table when chosen', async () => {
   setSpace(1151);
-  render(<App />);
+  renderList();
   await findRows();
   expect(viewButton('List').getAttribute('aria-pressed')).toBe('true');
   expect(screen.getByRole('combobox', { name: 'Sort by' })).toBeTruthy();
@@ -41,7 +42,7 @@ test('shows the list at first where space is narrow, and the table when chosen',
 
 test('always shows the table where space is wide', async () => {
   setSpace(1152);
-  render(<App />);
+  renderList();
   await findRows();
   expect(screen.queryByRole('button', { name: 'List' })).toBeNull();
   expect(screen.queryByRole('combobox', { name: 'Sort by' })).toBeNull();
@@ -50,7 +51,7 @@ test('always shows the table where space is wide', async () => {
 
 test('adapts when the space changes', async () => {
   setSpace(1152);
-  render(<App />);
+  renderList();
   await findRows();
   setSpace(600);
   expect(await screen.findByRole('button', { name: 'List' })).toBeTruthy();
@@ -58,7 +59,7 @@ test('adapts when the space changes', async () => {
 
 test('the table has the repository last and short headings where space is narrow', async () => {
   setSpace(600);
-  render(<App />);
+  renderList();
   await findRows();
   fireEvent.click(viewButton('Table'));
   expect(await headings()).toEqual([
@@ -81,7 +82,7 @@ test('the table has the repository last and short headings where space is narrow
 
 test('the table has the repository after the title where space is wide', async () => {
   setSpace(1152);
-  render(<App />);
+  renderList();
   await findRows();
   expect(await headings()).toEqual([
     'Pull request',
@@ -100,7 +101,7 @@ test('the table has the repository after the title where space is wide', async (
 
 test('the table shortens repositories and offers the full name', async () => {
   setSpace(1152);
-  render(<App />);
+  renderList();
   await findRows();
 
   const name = screen.getByRole('button', { name: 'Fork tools' });
@@ -114,14 +115,14 @@ test('the table shortens repositories and offers the full name', async () => {
 
 test('remembers both choices', async () => {
   setSpace(600);
-  const { unmount } = render(<App />);
+  const { unmount } = renderList();
   await findRows();
   fireEvent.click(viewButton('Table'));
   fireEvent.click(fullTitles());
   expect(fullTitles().getAttribute('aria-pressed')).toBe('true');
   unmount();
 
-  render(<App />);
+  renderList();
   await findRows();
   expect(viewButton('Table').getAttribute('aria-pressed')).toBe('true');
   expect(fullTitles().getAttribute('aria-pressed')).toBe('true');
@@ -134,7 +135,7 @@ test.each(['{', '"cards"', '1'])(
   async (value) => {
     localStorage.setItem('orghanize.view', value);
     setSpace(600);
-    render(<App />);
+    renderList();
     await findRows();
     expect(viewButton('List').getAttribute('aria-pressed')).toBe('true');
   },
@@ -142,7 +143,7 @@ test.each(['{', '"cards"', '1'])(
 
 test('keeps the order when the view changes', async () => {
   setSpace(600);
-  render(<App />);
+  renderList();
   await findRows();
   fireEvent.click(screen.getByRole('button', { name: /^Order: / }));
   fireEvent.click(viewButton('Table'));
@@ -155,14 +156,14 @@ test('keeps the order when the view changes', async () => {
 test.each(['{', '"yes"', '1'])('shortens titles if %s is stored', async (value) => {
   localStorage.setItem('orghanize.fullTitles', value);
   setSpace(1152);
-  render(<App />);
+  renderList();
   await findRows();
   expect(fullTitles().getAttribute('aria-pressed')).toBe('false');
 });
 
 test('closes details when the space changes', async () => {
   setSpace(1151);
-  render(<App />);
+  renderList();
   const [row] = await findRows();
   if (!row) throw new Error('No row');
   for (const button of within(row).getAllByRole('button')) fireEvent.click(button);
@@ -173,14 +174,13 @@ test('closes details when the space changes', async () => {
 });
 
 test('sorts repositories by the name that is shown', async () => {
-  serve([
+  setSpace(1151);
+  renderList([
     { ...pullRequest(1, 100), repository: 'a-owner/zeta' },
     { ...pullRequest(2, 90), repository: 'z-owner/alpha' },
     { ...pullRequest(3, 80), repository: 'b-owner/alpha' },
     { ...pullRequest(4, 70), repository: 'z-owner/alpha' },
   ]);
-  setSpace(1151);
-  render(<App />);
   await findRows();
   fireEvent.click(viewButton('Table'));
   fireEvent.click(screen.getByRole('button', { name: 'Repository' }));

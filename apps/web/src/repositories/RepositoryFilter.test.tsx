@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { expect, test, vi } from 'vitest';
 import { App } from '../App.tsx';
 import { pullRequest, serve, shownNumbers } from '../shared/test-page.ts';
+import { RepositoryFilter } from './RepositoryFilter.tsx';
 
 const inRepository = (repository: string, number: number, hoursOpen = 100) => ({
   ...pullRequest(number, hoursOpen),
@@ -37,8 +38,9 @@ const click = (button: string) => {
 };
 
 test('lists every repository with its number of pull requests, all selected', async () => {
-  serve(twoRepositories);
-  render(<App />);
+  render(
+    <RepositoryFilter pullRequests={twoRepositories} deselected={new Set()} onChange={vi.fn()} />,
+  );
 
   await openFilter();
   const table = within(screen.getByRole('table', { name: 'Repositories' }));
