@@ -24,7 +24,7 @@ beforeEach(() => {
   writeFileSync(path.join(site, 'assets', 'index-abc.js'), 'start()');
   writeFileSync(path.join(site, 'snapshot.json'), 'as collected');
   counter = openCounter(':memory:');
-  app = createApp({ counter, hostNames: ['NAS.example.ts.net'], site, snapshot });
+  app = createApp({ counter, hostNames: ['SERVER.example.net'], site, snapshot });
 });
 afterEach(() => {
   counter.close();
@@ -89,17 +89,17 @@ test.each([
   '192.168.1.2:8081',
   '127.0.0.1:8080',
   '[::1]:8080',
-  'nas.example.ts.net',
-  'nas.example.ts.net:8443',
-  'Nas.Example.ts.net',
+  'server.example.net',
+  'server.example.net:8443',
+  'Server.Example.net',
 ])('can be opened as %s', async (host) => {
   expect((await request('/', { host })).status).toBe(200);
 });
 
 test.each([
   'evil.example',
-  'nas.example.ts.net.evil.example',
-  'evil-nas.example.ts.net',
+  'server.example.net.evil.example',
+  'evil-server.example.net',
   '192.168.1.2.evil.example',
   'localhost:8080',
   'not a host',
@@ -130,7 +130,7 @@ test('understands configured host names that were copied with more than the name
 
 test.each([
   [home, `http://${home}`],
-  ['nas.example.ts.net:8443', 'https://nas.example.ts.net:8443'],
+  ['server.example.net:8443', 'https://server.example.net:8443'],
 ])('accepts changes of its own page on %s', async (host, origin) => {
   expect((await request('/count', { host, method: 'POST', headers: { origin } })).status).toBe(200);
 });

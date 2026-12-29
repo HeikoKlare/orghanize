@@ -23,7 +23,7 @@ const start = (environment: Record<string, string>) =>
 
 /** Runs the real server until `use` is done, then stops it as Docker does. */
 async function withServer(use: (url: string) => Promise<void>) {
-  const server = start({ ENVIRONMENT: 'staging', HOST_NAMES: 'nas.example, localhost' });
+  const server = start({ ENVIRONMENT: 'staging', HOST_NAMES: 'server.example, localhost' });
   server.stderr.pipe(process.stderr);
   const exit = once(server, 'exit');
   try {

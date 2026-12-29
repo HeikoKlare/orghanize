@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 name=orghanize-deploy-test-$$
 folder=$(mktemp -d)
 export COMPOSE_PROJECT_NAME=$name STAGING_PORT=18081 PRODUCTION_PORT=18080 IMAGE=localhost:15000/orghanize
-export HOST_NAMES=nas.example
+export HOST_NAMES=server.example
 trap 'docker compose -f "$folder/compose.yaml" down --timeout 1 >/dev/null 2>&1
   docker rm -fv "$name" >/dev/null 2>&1
   docker images -q "$IMAGE" | sort -u | xargs -r docker image rm -f >/dev/null 2>&1
@@ -75,7 +75,7 @@ done
 echo "ok    both can be reached from the home network"
 
 for port in 18081 18080; do
-  names=$(for host in nas.example:8443 evil.example; do
+  names=$(for host in server.example:8443 evil.example; do
     curl -s -o /dev/null -w '%{http_code} ' -H "Host: $host" "http://127.0.0.1:$port"
   done)
   [[ $names == "200 403 " ]] || { echo "FAIL  only configured host names work: $names"; exit 1; }
