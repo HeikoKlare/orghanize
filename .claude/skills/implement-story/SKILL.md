@@ -22,9 +22,8 @@ spec and architecture. In addition, as an agent:
   documentation need no test first; the process still requires a test per acceptance
   criterion. If in doubt, write the test first.
 - **Visible changes:** run the `verify-ui` skill before opening the PR.
-- **Review:** start a fresh agent. Give it the issue, the diff and the docs, but not
-  your reasoning. Ask for unmet criteria, bugs, weak tests and security problems. Run
-  `/security-review` as well if data collection, tokens or workflows changed.
+- **Review:** follow "Independent review" in the process. Run `/security-review` as well
+  if data collection, tokens or workflows changed.
 - **Waiting for the owner:** say what you need and stop. Other stories have their own
   session.
 - **Looking back:** report the result in one line: the PR you opened, or "nothing".

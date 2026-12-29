@@ -102,9 +102,7 @@ before reading code. It does not repeat what is found elsewhere:
 4. Run `npm run check` until it passes, and check visible changes as described below.
 5. Open a PR using `.github/pull_request_template.md`. Add `needs:*` labels where the
    rules below apply.
-6. Someone who did not write the code reviews the PR against the story, the spec,
-   the design agreements and the security rules. Resolve every finding, and repeat the review after substantial
-   fixes.
+6. Get an independent review and weigh its findings, see "Independent review".
 7. Merge when all checks pass and the owner gate allows it.
 8. After deployment, check production. If it is broken, revert first, then fix.
 9. Look back: did anything go wrong that better rules or checks would have prevented? If
@@ -116,6 +114,24 @@ is wrong, say so and ask the owner.
 Prefer widely used tools, actions and defaults over own scripts and workflows. If something
 common is built by hand nevertheless, give the reason under "Decisions" in the PR. New
 runtime dependencies still need the owner.
+
+## Independent review
+
+Before the merge, someone who did not write the PR looks for reasons not to merge it. The
+owner's approval does not replace this. Only changes that cannot affect behaviour or the
+meaning of a rule need no review, such as typos or formatting. Refactoring does need one.
+
+Agents start the `pr-reviewer` agent. They give it only the number of the PR, and for a
+repeated review the commit reviewed before, as anything else could influence it.
+
+The author checks suspected problems and fixes bugs, security problems, unmet criteria and
+broken promises or rules, unless the owner decides otherwise. Other findings are fixed if
+that is worth the added complexity. Problems that already exist on `main` become issues, but security
+problems among them go only to the owner in chat, never to GitHub.
+
+Later changes need another review, except small, direct fixes of findings and what needs none
+as above. A PR comment names the reviewed commit, how each finding was resolved, and what
+was not reviewed and why.
 
 ## Learning from mistakes
 
