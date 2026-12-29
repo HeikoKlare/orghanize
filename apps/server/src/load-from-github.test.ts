@@ -1,6 +1,6 @@
 import { fetchSnapshot } from '@orghanize/github';
 import { expect, test, vi } from 'vitest';
-import { loadFromGithub } from './snapshot.ts';
+import { loadFromGithub } from './load-from-github.ts';
 
 vi.mock(import('@orghanize/github'));
 

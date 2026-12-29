@@ -4,7 +4,7 @@ import { serve } from '@hono/node-server';
 import { createApp } from './app.ts';
 import { openCounter } from './counter.ts';
 import { createLiveData } from './live-data.ts';
-import { loadFromGithub } from './snapshot.ts';
+import { loadFromGithub } from './load-from-github.ts';
 
 const {
   DATA_DIR = '.',
