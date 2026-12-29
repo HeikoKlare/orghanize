@@ -232,22 +232,57 @@ test('an older answer that arrives late does not replace the refreshed list', as
   expect(await shownNumbers()).toEqual([8]);
 });
 
-test('tells screen readers when refreshing starts and is done', async () => {
+test('tells screen readers when refreshing starts and what came of it', async () => {
   let finish: (response: Response) => void = () => undefined;
   onServer({ refresh: () => new Promise((resolve) => (finish = resolve)) });
   render(<App />);
+  await findRows();
   // Already there before, as many screen readers only announce changes of an existing element.
-  const before = await screen.findAllByRole('status');
-  const announced = () => before.map(({ textContent }) => textContent).join('');
-  expect(announced()).toBe('');
+  const status = screen.getByText(/^Collected Mar 5/);
+  expect(status.getAttribute('role')).toBe('status');
+  expect(status.textContent).not.toContain('Refreshing…');
 
   await clickRefresh();
   await waitFor(() => {
-    expect(announced()).toBe('Refreshing…');
+    expect(status.textContent).toContain('Refreshing…');
   });
   finish(serverData('2026-03-06T12:00:00Z', 8));
   await waitFor(() => {
-    expect(announced()).toBe('List refreshed');
+    expect(status.textContent).toMatch(/^Collected Mar 6, 2026, [^…]*$/);
+  });
+});
+
+test('gets the new list if the answer to a refresh is lost, but the server has finished', async () => {
+  const refreshes = onServer({});
+  refreshes.mockImplementation(() => {
+    fetchMock.mockImplementation(() => Promise.resolve(serverData('2026-03-06T12:00:00Z', 8)));
+    return Promise.reject(new TypeError('Failed to fetch'));
+  });
+  render(<App />);
+
+  await clickRefresh();
+
+  expect(await screen.findByText(/^Collected Mar 6, 2026, \d/)).toBeTruthy();
+  expect(queryFailure()).toBeNull();
+});
+
+test('does not say that refreshing failed while the server is still loading', async () => {
+  const refreshes = onServer({});
+  refreshes.mockImplementation(() => {
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(serverData('2026-03-05T12:00:00Z', 7, true, true)),
+    );
+    return Promise.reject(new TypeError('Failed to fetch'));
+  });
+  render(<App />);
+  await clickRefresh();
+
+  await waitFor(() => {
+    expect(fetchMock).toHaveBeenCalledTimes(3); // the page, the refresh, and asking again
+  });
+  await waitFor(() => {
+    expect(queryFailure()).toBeNull();
+    expect(queryRefresh()?.getAttribute('aria-disabled')).toBe('true');
   });
 });
 
@@ -272,4 +307,23 @@ test('shows that the server is still loading after its start, then shows the new
   fetchMock.mockClear();
   await act(() => vi.advanceTimersByTimeAsync(60_000));
   expect(fetchMock).not.toHaveBeenCalled();
+});
+
+test('does not look busy while the server cannot be reached, and recovers', async () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+  fetchMock.mockImplementation(() =>
+    Promise.resolve(serverData('2026-03-05T12:00:00Z', 7, true, true)),
+  );
+  render(<App />);
+  await findRows();
+
+  fetchMock.mockImplementation(() => Promise.reject(new TypeError('Failed to fetch')));
+  await act(() => vi.advanceTimersByTimeAsync(2000));
+  await waitFor(() => {
+    expect(queryRefresh()?.getAttribute('aria-disabled')).not.toBe('true');
+  });
+
+  fetchMock.mockImplementation(() => Promise.resolve(serverData('2026-03-06T12:00:00Z', 8)));
+  await act(() => vi.advanceTimersByTimeAsync(2000));
+  expect(await shownNumbers()).toEqual([8]);
 });

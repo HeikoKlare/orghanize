@@ -56,9 +56,10 @@ survive a page reload in the same browser.
 The page shows when its data was collected, and warns when that is more than 24
 hours ago. In the preview, a link leads to the GitHub workflow where people with access to the
 repository can refresh the list. A server loads the list whenever it starts and
-whenever the user refreshes it on the page. Meanwhile, the page says so, and then
-shows the new list by itself. If loading fails, the previous list stays, and the user is told if
-they asked for it. At first, the list is as old as the version. It stays like that if
+whenever the user refreshes it on the page. A page that is opened, returned to or
+refreshed meanwhile says so, and then shows the new list by itself. If loading fails, the previous
+list stays, and the user is told if they asked for it. After each start, the list is at first as old as
+the version, even if a newer one was shown before. It stays like that if
 the server has no token, and then it cannot be refreshed.
 
 **Ready since.** The time of the latest "ready for review" event. If there is none

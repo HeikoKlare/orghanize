@@ -35,5 +35,9 @@ export function useRefresh() {
       await queryClient.cancelQueries({ queryKey });
       queryClient.setQueryData(queryKey, snapshot);
     },
+    // Perhaps only the answer was lost, and the server is still loading or has already finished.
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey });
+    },
   });
 }
