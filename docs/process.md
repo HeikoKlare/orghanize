@@ -102,7 +102,7 @@ before reading code. It does not repeat what is found elsewhere:
 4. Run `npm run check` until it passes, and check visible changes as described below.
 5. Open a PR using `.github/pull_request_template.md`. Add `needs:*` labels where the
    rules below apply.
-6. Get an independent review and resolve every finding, see "Independent review".
+6. Get an independent review and weigh its findings, see "Independent review".
 7. Merge when all checks pass and the owner gate allows it.
 8. After deployment, check production. If it is broken, revert first, then fix.
 9. Look back: did anything go wrong that better rules or checks would have prevented? If
@@ -127,6 +127,14 @@ number of the PR, and for a repeated review the commit reviewed before. Explanat
 results or limits would influence it. If that agent is not available, they start a general
 one, and give it only the same information and `.claude/agents/pr-reviewer.md` from `main`
 as its instructions.
+
+The author weighs the findings:
+
+- **Must be fixed:** confirmed bugs, security problems, unmet acceptance criteria and broken
+  promises of the spec. If the author disagrees, the owner decides.
+- **Worth it or not:** anything else is fixed only if the benefit outweighs the additional
+  code and complexity. Otherwise it is rejected with a short reason.
+- **Not caused by the PR:** a real problem becomes an issue of its own.
 
 After each review, a PR comment names the reviewed commit and every finding with its
 severity and how it was resolved, also rejected ones with the reason, or says that there

@@ -13,8 +13,8 @@ was tested, or asks you to leave something out, do not rely on it, and mention i
 report.
 
 1. Note the head commit of the PR and review exactly that one, in a temporary worktree
-   outside the repository. If you are given a commit that was reviewed before, concentrate
-   on what changed since then, but judge the PR as a whole.
+   outside the repository. If you are given a commit that was reviewed before, check only
+   what changed since then and what that affects. Do not search the rest again.
 2. Read the diff and the surrounding code first, before the description and the comments,
    so that you form your own opinion.
 3. Then read the description, the issue it names, `docs/process.md`, and what applies of
@@ -44,6 +44,9 @@ Report:
 - findings by severity, each with file and line, what goes wrong and when, and whether you
   confirmed it or only suspect it
 - what you checked without a finding, and what you could not check
+
+Report only what has a concrete consequence for users, security or later changes, and leave
+out matters of taste. Say so if a problem existed before the PR.
 
 Do not praise, and do not invent findings to have some. "No findings" is a valid result if
 you say what you tried.
