@@ -1,86 +1,18 @@
-import { execFileSync } from 'node:child_process';
-import AxeBuilder from '@axe-core/playwright';
-import { expect, test as base, type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
+import {
+  allReviews,
+  cellIn,
+  entries,
+  expectAccessible,
+  expectNoSidewaysScrolling,
+  open,
+  openFilter,
+  pages,
+  pullRequestTable,
+  test,
+  waitForAnimations,
+} from './page.ts';
 import { ago, testSnapshot } from './snapshot.ts';
-
-/** Fails every test in which the page reports an error, such as a blocked script or style. */
-const test = base.extend<{ failOnPageErrors: undefined }>({
-  failOnPageErrors: [
-    async ({ page }, use) => {
-      const errors: string[] = [];
-      page.on('pageerror', (error) => errors.push(error.message));
-      page.on('console', (message) => {
-        if (message.type() === 'error') errors.push(message.text());
-      });
-      await use(undefined);
-      expect(errors).toEqual([]);
-    },
-    { auto: true },
-  ],
-});
-
-async function open(page: Page, snapshot: unknown = testSnapshot) {
-  // Only next to the page, as the site is served from a subfolder.
-  await page.route(
-    (url) => url.pathname === '/orghanize/preview/pr-1/snapshot.json',
-    (route) => route.fulfill({ json: snapshot }),
-  );
-  await page.goto('./');
-}
-
-const openFilter = (page: Page) => page.getByText('Filter by repository').click();
-
-const pullRequestTable = (page: Page) => page.getByRole('table', { name: 'Pull requests' });
-
-/** The details of the review with several reviewers. The search for text ignores line breaks. */
-const allReviews =
-  'areviewernamethatisexactly39letterslong: Changes requested octocat: Approved monalisa: Commented';
-
-/** The pull requests without the headings of the table. */
-const entries = (page: Page) =>
-  pullRequestTable(page)
-    .getByRole('row')
-    .filter({ has: page.getByRole('link') });
-
-/** Finds the cell by its column heading, so that tests do not depend on the order of columns. */
-async function cellIn(row: Locator, heading: string) {
-  await expect(row).toBeVisible();
-  // Includes hidden ones, as there are no headings on a phone.
-  const headings = await pullRequestTable(row.page())
-    .getByRole('columnheader', { includeHidden: true })
-    .allTextContents();
-  // The heading may be followed by an arrow for the sort direction.
-  const index = headings.findIndex((text) => text.startsWith(heading));
-  expect(index).not.toBe(-1);
-  return row.getByRole('cell').nth(index);
-}
-
-/** Leaves out hidden elements, as their animations may never finish. */
-async function waitForAnimations(page: Page) {
-  await page.waitForFunction(() =>
-    document
-      .getAnimations()
-      .every(
-        ({ playState, effect }) =>
-          playState !== 'running' ||
-          !(effect instanceof KeyframeEffect && effect.target?.checkVisibility()),
-      ),
-  );
-}
-
-async function expectAccessible(page: Page) {
-  // Text that is still fading in has less contrast than in the end.
-  await waitForAnimations(page);
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-}
-
-async function expectNoSidewaysScrolling(page: Page) {
-  const { scrollWidth, clientWidth } = await page.evaluate(() => {
-    const { scrollWidth, clientWidth } = document.documentElement;
-    return { scrollWidth, clientWidth };
-  });
-  expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
-}
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`the list is accessible and fits the screen in ${colorScheme} mode`, async ({ page }) => {
@@ -436,42 +368,6 @@ test('the list can be sorted with a tap or the keyboard', async ({ page, hasTouc
   await expectNoSidewaysScrolling(page);
 });
 
-test('the selection of repositories survives a reload', async ({ page, hasTouch }) => {
-  await open(page);
-  const tools = page.getByRole('checkbox', { name: 'octo-org/tools' });
-  await expect(tools).toBeHidden();
-  const filter = page.locator('summary');
-  if (hasTouch) await filter.tap();
-  else await filter.press('Enter');
-  const repositories = page.getByRole('table', { name: 'Repositories' });
-  if (hasTouch) await repositories.getByText('octo-org/tools').tap();
-  else await tools.press('Space');
-
-  for (const reload of [false, true]) {
-    if (reload) {
-      await page.reload();
-      await openFilter(page);
-    }
-    await expect(tools).not.toBeChecked();
-    await expect(entries(page)).toHaveCount(3);
-    await expect(pullRequestTable(page)).not.toContainText('Fix typo');
-  }
-});
-
-for (const colorScheme of ['light', 'dark'] as const) {
-  test(`the page says so if no repository is selected in ${colorScheme} mode`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme });
-    await open(page);
-    await openFilter(page);
-    await page.getByRole('button', { name: 'Select none' }).click();
-
-    await expect(page.getByText('No repository selected')).toBeVisible();
-    await expect(pullRequestTable(page)).toBeHidden();
-    await expectNoSidewaysScrolling(page);
-    await expectAccessible(page);
-  });
-}
-
 test('the page says so if there is no open pull request', async ({ page }) => {
   await open(page, { ...testSnapshot, pullRequests: [] });
 
@@ -497,61 +393,6 @@ test('the page only runs its own scripts', async ({ page }) => {
 
   const policy = page.locator('meta[http-equiv="Content-Security-Policy"]');
   await expect(policy).toHaveAttribute('content', /default-src 'none'; script-src 'self';/);
-});
-
-const pages = (page: Page) => page.getByRole('navigation', { name: 'Pages' });
-
-test('the side panel is a menu on a phone and always visible on a desktop', async ({
-  page,
-  hasTouch,
-}) => {
-  await open(page);
-  const menu = page.getByRole('button', { name: 'Menu' });
-  const overview = pages(page).getByRole('link', { name: 'Overview' });
-  if (!hasTouch) {
-    await expect(menu).toBeHidden();
-    await page.setViewportSize({ width: 1440, height: 300 });
-    await expect(pullRequestTable(page)).toBeVisible();
-    await pullRequestTable(page).getByRole('row').last().scrollIntoViewIfNeeded();
-    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(50);
-    await expect(overview).toBeInViewport({ ratio: 1 });
-
-    // In a very low window the panel scrolls on its own.
-    await page.setViewportSize({ width: 1440, height: 130 });
-    const last = pages(page).getByRole('link', { name: 'Configuration Later' });
-    await expect(last).not.toBeInViewport();
-    await page.getByRole('banner').hover();
-    await page.mouse.wheel(0, 500);
-    await expect(last).toBeInViewport();
-    return;
-  }
-
-  await expect(overview).toBeHidden();
-  await menu.tap();
-  for (const name of ['Overview', 'Notifications Later', 'Configuration Later']) {
-    await expect(pages(page).getByRole('link', { name })).toBeInViewport({ ratio: 1 });
-  }
-  await expectNoSidewaysScrolling(page);
-
-  await menu.tap();
-  await expect(overview).toBeHidden();
-
-  await menu.tap();
-  await overview.tap();
-  await expect(overview).toBeHidden();
-  await expect(page.getByRole('main')).toBeFocused();
-  await expect(page.getByRole('banner')).toBeInViewport({ ratio: 1 });
-});
-
-test('says that it is a preview and which commit it was built from, also with a closed menu', async ({
-  page,
-}) => {
-  const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' });
-  await open(page);
-
-  const text = page.getByRole('banner').getByText('Preview');
-  await expect(text).toHaveText(`Preview · Version ${commit.slice(0, 7)}`);
-  await expect(text).toBeInViewport({ ratio: 1 });
 });
 
 test('the whole page can be used with the keyboard alone', async ({ page, hasTouch }) => {
@@ -601,37 +442,6 @@ test('the whole page can be used with the keyboard alone', async ({ page, hasTou
     await expect(control).toBeInViewport();
   }
 });
-
-for (const colorScheme of ['light', 'dark'] as const) {
-  test(`the navigation is accessible and follows the device in ${colorScheme} mode`, async ({
-    page,
-    hasTouch,
-  }) => {
-    await page.emulateMedia({ colorScheme });
-    await open(page);
-    await expect(pullRequestTable(page)).toBeVisible();
-    if (hasTouch) await page.getByRole('button', { name: 'Menu' }).tap();
-    await expect(pages(page)).toBeVisible();
-
-    const brightness = (element: Element) =>
-      Number(/\d+/.exec(getComputedStyle(element).backgroundColor)?.[0]);
-    const values = [
-      await page.getByRole('banner').evaluate(brightness),
-      await page.locator('body').evaluate(brightness),
-    ];
-    for (const value of values) {
-      if (colorScheme === 'light') expect(value).toBeGreaterThan(200);
-      else expect(value).toBeLessThan(60);
-    }
-    const textColor = (name: string) =>
-      pages(page)
-        .getByText(name)
-        .evaluate((element) => getComputedStyle(element).color);
-    expect(await textColor('Notifications')).toBe(await textColor('Configuration'));
-    expect(await textColor('Notifications')).not.toBe(await textColor('Overview'));
-    await expectAccessible(page);
-  });
-}
 
 const chooseTable = (page: Page) =>
   page.getByRole('button', { name: 'Table', exact: true }).click();
