@@ -4,6 +4,7 @@ import {
   expectAccessible,
   expectNoSidewaysScrolling,
   open,
+  openInstallation,
   pages,
   pullRequestTable,
   test,
@@ -28,7 +29,7 @@ for (const status of ['failed', 'not-configured']) {
       page,
     }) => {
       await page.emulateMedia({ colorScheme });
-      await open(page, { environment: 'staging', status });
+      await openInstallation(page, { environment: 'staging', status });
 
       await expect(page.getByRole('alert')).toBeVisible();
       await expectNoSidewaysScrolling(page);
@@ -42,8 +43,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     page,
   }) => {
     await page.emulateMedia({ colorScheme });
-    const list = { ...testSnapshot, environment: 'staging' };
-    await open(page, list);
+    const list = { environment: 'staging', status: 'ready', snapshot: testSnapshot };
+    await openInstallation(page, list);
     /** Stands in for the server from now on. */
     let data: object = list;
     await page.route('**/snapshot.json', (route) => route.fulfill({ json: data }));
@@ -70,7 +71,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
     await page.keyboard.press('Enter');
     await expect(button).toHaveAccessibleDescription('Refreshing…');
-    data = { ...list, pullRequests: [] };
+    data = { ...list, snapshot: { ...testSnapshot, pullRequests: [] } };
     await expect(page.getByText('No open pull requests')).toBeVisible();
     await expect(page.getByRole('alert')).toHaveCount(0);
   });

@@ -72,7 +72,10 @@ afterEach(() => {
 
 export function serve(pullRequests: PullRequest[], hoursSinceCollection = 0) {
   const collectedAt = new Date(Date.now() - hoursSinceCollection * hour).toISOString();
-  fetchMock.mockImplementation(() => Promise.resolve(Response.json({ collectedAt, pullRequests })));
+  const snapshot = { collectedAt, pullRequests };
+  fetchMock.mockImplementation(() =>
+    Promise.resolve(Response.json({ environment: 'preview', status: 'ready', snapshot })),
+  );
 }
 
 /** The table of pull requests, once it is shown. */

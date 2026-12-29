@@ -8,26 +8,14 @@ import { PullRequestList } from './pull-requests/PullRequestList.tsx';
 import { RepositoryFilter } from './repositories/RepositoryFilter.tsx';
 import { useDeselectedRepositories } from './repositories/use-deselected-repositories.ts';
 import { useNow } from './shared/use-now.ts';
-import { usePageData, useRefresh } from './shared/use-page-data.ts';
+import { useInstallationData } from './shared/use-installation-data.ts';
 
 const guideUrl = 'https://github.com/HeikoKlare/orghanize/blob/main/deploy/server/README.md';
 
 export function Overview() {
   const now = useNow();
-  const { data, isError } = usePageData();
+  const { data, isError } = useInstallationData();
 
-  if (data && 'pullRequests' in data) {
-    return (
-      <>
-        <Freshness snapshot={data} now={now} />
-        {data.pullRequests.length === 0 ? (
-          <p className={styles.empty}>No open pull requests</p>
-        ) : (
-          <PullRequests pullRequests={data.pullRequests} now={now} />
-        )}
-      </>
-    );
-  }
   if (data?.status === 'not-configured') {
     return (
       <Problem title="The server has no access to GitHub">
@@ -37,6 +25,19 @@ export function Overview() {
         </Link>{' '}
         describes how to do that.
       </Problem>
+    );
+  }
+  if (data?.snapshot) {
+    const { collectedAt, pullRequests } = data.snapshot;
+    return (
+      <>
+        <Freshness collectedAt={collectedAt} now={now} />
+        {pullRequests.length === 0 ? (
+          <p className={styles.empty}>No open pull requests</p>
+        ) : (
+          <PullRequests pullRequests={pullRequests} now={now} />
+        )}
+      </>
     );
   }
   if (isError) {
@@ -50,7 +51,6 @@ export function Overview() {
 
 /** Shown while the server has no pull requests yet. The button stays, and so does the focus on it. */
 function FirstLoad({ hasFailed }: { hasFailed: boolean }) {
-  const refresh = useRefresh();
   return (
     <>
       {hasFailed ? (
@@ -61,7 +61,7 @@ function FirstLoad({ hasFailed }: { hasFailed: boolean }) {
         <p>Loading…</p>
       )}
       <div className={styles.retry}>
-        <RefreshButton refresh={refresh} />
+        <RefreshButton />
       </div>
     </>
   );

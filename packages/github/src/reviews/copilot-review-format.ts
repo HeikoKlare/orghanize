@@ -5,7 +5,7 @@ import type { CopilotReview } from '@orghanize/core';
  *
  * GitHub promises that each review contains an assessment, but has no API field for it and does
  * not document its wording. It can change at any time. New reviews then get the state
- * "unrecognized", which the page shows as "Unknown result", until this file is adapted:
+ * "unrecognized" until this file is adapted:
  *
  * 1. Copy the beginning of a new public review to `copilot-review.examples.ts`, and add it to the
  *    first test in `copilot-reviews.test.ts`.

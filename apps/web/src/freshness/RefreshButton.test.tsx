@@ -4,8 +4,14 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { App } from '../App.tsx';
 import { fetchMock, findRows, pullRequest, shownNumbers } from '../shared/test-page.ts';
 
-const old = { collectedAt: '2026-03-05T12:00:00Z', pullRequests: [pullRequest(7, 49)] };
-const newer = { collectedAt: '2026-03-06T12:00:00Z', pullRequests: [pullRequest(8, 49)] };
+const old = {
+  status: 'ready',
+  snapshot: { collectedAt: '2026-03-05T12:00:00Z', pullRequests: [pullRequest(7, 49)] },
+};
+const newer = {
+  status: 'ready',
+  snapshot: { collectedAt: '2026-03-06T12:00:00Z', pullRequests: [pullRequest(8, 49)] },
+};
 
 /** What the server answers at the moment, or nothing if it cannot be reached. */
 let data: object | undefined;
@@ -96,7 +102,7 @@ test('says so if the server cannot be reached, until there is a newer list', asy
   await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
   expect(failure()).toBeTruthy();
 
-  data = { ...newer, collectedAt: new Date().toISOString() };
+  data = newer;
   window.dispatchEvent(new Event('offline'));
   window.dispatchEvent(new Event('online'));
   await waitFor(() => {
@@ -193,8 +199,20 @@ test('does not say so if only the answer was lost', async () => {
   await askAgain();
   expect(failure()).toBeNull();
 
-  data = { ...newer, collectedAt: new Date().toISOString() };
+  data = newer;
   await askAgain();
   expect(await shownNumbers()).toEqual([8]);
   expect(failure()).toBeNull();
+});
+
+test('says so also if the clock of the device is behind that of the server', async () => {
+  const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+  data = { status: 'ready', snapshot: { ...old.snapshot, collectedAt: tomorrow } };
+  render(<App />);
+  await findRows();
+  fetchMock.mockImplementationOnce(() => Promise.resolve(new Response('', { status: 403 })));
+  await click();
+  await waitFor(() => {
+    expect(failure()).toBeTruthy();
+  });
 });

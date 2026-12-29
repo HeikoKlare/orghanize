@@ -16,7 +16,7 @@ const {
   GITHUB_TOKEN = '',
   GITHUB_API_URL,
 } = process.env;
-// Without it, the app would call itself a preview.
+// Shown on every page, so that nobody mistakes one for the other.
 if (ENVIRONMENT !== 'staging' && ENVIRONMENT !== 'production') {
   throw new Error('Set ENVIRONMENT to staging or production.');
 }

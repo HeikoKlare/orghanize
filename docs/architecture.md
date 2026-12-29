@@ -33,8 +33,7 @@ uses the same code as the collector and serves the same format, so the web app n
 its foundations. The preview on Pages has no server: it uses the snapshot, and the browser
 stores what the user enters.
 
-One build serves everywhere. A server says in the data whether it is staging or production.
-Data without that comes from a preview.
+One build serves everywhere. The data says whether it comes from a preview, staging or production.
 
 Each place has a single source of pull requests: a preview has the collected file, and a server
 loads them from GitHub after every start and on request, and keeps them in memory. Its image

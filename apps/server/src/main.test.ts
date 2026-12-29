@@ -5,7 +5,7 @@ import { createServer, type RequestListener } from 'node:http';
 import { connect, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import type { PageData } from '@orghanize/core';
+import type { InstallationData } from '@orghanize/core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 let folder: string;
@@ -73,7 +73,7 @@ async function withGithub(
 }
 
 const loadData = async (url: string) =>
-  (await (await fetch(`${url}/snapshot.json`)).json()) as PageData;
+  (await (await fetch(`${url}/snapshot.json`)).json()) as InstallationData;
 
 const noPullRequests = {
   data: {
@@ -130,8 +130,8 @@ test('loads the pull requests from GitHub after the start', async () => {
         async (url) => {
           await vi.waitFor(async () => {
             const data = await loadData(url);
-            expect(data).toMatchObject({ environment: 'staging', pullRequests: [] });
-            expect('collectedAt' in data && data.collectedAt >= before).toBe(true);
+            expect(data).toMatchObject({ environment: 'staging', status: 'ready' });
+            expect(data.status === 'ready' && data.snapshot.collectedAt >= before).toBe(true);
           }, 3000);
         },
         { ...settings, GITHUB_TOKEN: ' secret-token ' },

@@ -18,7 +18,7 @@ test('is loading until the first list is there', async () => {
   const refresh = live.refresh();
   expect(live.current()).toEqual({ environment: 'staging', status: 'loading' });
   await refresh;
-  expect(live.current()).toEqual({ ...first, environment: 'staging' });
+  expect(live.current()).toEqual({ environment: 'staging', status: 'ready', snapshot: first });
 });
 
 test('keeps the list while it is refreshed', async () => {
@@ -26,9 +26,9 @@ test('keeps the list while it is refreshed', async () => {
   await live.refresh();
   load.mockResolvedValue(second);
   const refresh = live.refresh();
-  expect(live.current()).toEqual({ ...first, environment: 'staging', status: 'loading' });
+  expect(live.current()).toEqual({ environment: 'staging', status: 'loading', snapshot: first });
   await refresh;
-  expect(live.current()).toEqual({ ...second, environment: 'staging' });
+  expect(live.current()).toEqual({ environment: 'staging', status: 'ready', snapshot: second });
 });
 
 test('keeps the list if refreshing fails, until it works again', async () => {
@@ -36,11 +36,11 @@ test('keeps the list if refreshing fails, until it works again', async () => {
   await live.refresh();
   load.mockRejectedValueOnce(new Error('Bad credentials'));
   await live.refresh();
-  expect(live.current()).toEqual({ ...first, environment: 'staging', status: 'failed' });
+  expect(live.current()).toEqual({ environment: 'staging', status: 'failed', snapshot: first });
   expect(log).toHaveBeenCalledExactlyOnceWith('Loading the pull requests failed: Bad credentials');
 
   await live.refresh();
-  expect(live.current()).toEqual({ ...first, environment: 'staging' });
+  expect(live.current()).toEqual({ environment: 'staging', status: 'ready', snapshot: first });
 });
 
 test('says that loading failed if there is no list yet', async () => {

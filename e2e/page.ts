@@ -18,11 +18,15 @@ export const test = base.extend<{ failOnPageErrors: undefined }>({
   ],
 });
 
-export async function open(page: Page, snapshot: unknown = testSnapshot) {
+/** Opens the page of a preview. */
+export const open = (page: Page, snapshot: unknown = testSnapshot) =>
+  openInstallation(page, { environment: 'preview', status: 'ready', snapshot });
+
+export async function openInstallation(page: Page, data: unknown) {
   // Only next to the page, as the site is served from a subfolder.
   await page.route(
     (url) => url.pathname === '/orghanize/preview/pr-1/snapshot.json',
-    (route) => route.fulfill({ json: snapshot }),
+    (route) => route.fulfill({ json: data }),
   );
   await page.goto('./');
 }

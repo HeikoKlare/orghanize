@@ -1,15 +1,15 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import type { Snapshot } from '@orghanize/core';
+import type { InstallationData } from '@orghanize/core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createApp } from './app.ts';
 import { openCounter } from './counter.ts';
 
-const snapshot: Snapshot = {
-  collectedAt: '2026-12-24T12:00:00Z',
+const data: InstallationData = {
   environment: 'staging',
-  pullRequests: [],
+  status: 'ready',
+  snapshot: { collectedAt: '2026-12-24T12:00:00Z', pullRequests: [] },
 };
 const home = '192.168.1.2:8081';
 
@@ -30,7 +30,7 @@ beforeEach(() => {
     counter,
     hostNames: ['SERVER.example.net'],
     site,
-    data: () => snapshot,
+    data: () => data,
     refresh,
   });
 });
@@ -55,7 +55,7 @@ test('serves the web app', async () => {
 
 test('serves the data of this installation instead of the collected file', async () => {
   const response = await request('/snapshot.json');
-  expect(await response.json()).toEqual(snapshot);
+  expect(await response.json()).toEqual(data);
 });
 
 test('starts a refresh without waiting for it', async () => {
@@ -71,7 +71,7 @@ test('cannot be refreshed by foreign websites, by a link or without a token', as
   expect((await request('/refresh')).status).toBe(404);
   expect(refresh).not.toHaveBeenCalled();
 
-  app = createApp({ counter, hostNames: [], site, data: () => snapshot, refresh: undefined });
+  app = createApp({ counter, hostNames: [], site, data: () => data, refresh: undefined });
   const headers = { origin: `http://${home}` };
   expect((await request('/refresh', { method: 'POST', headers })).status).toBe(404);
 });
@@ -140,14 +140,14 @@ test.each([
 });
 
 test('rejects a broken host name also if none is configured', async () => {
-  app = createApp({ counter, hostNames: [''], site, data: () => snapshot, refresh });
+  app = createApp({ counter, hostNames: [''], site, data: () => data, refresh });
   expect((await request('/', { host: 'not a host' })).status).toBe(403);
   expect((await request('/')).status).toBe(200);
 });
 
 test('understands configured host names that were copied with more than the name', async () => {
   const hostNames = ['https://one.example:8443/', 'http://two.example', 'three.example:8080'];
-  app = createApp({ counter, hostNames, site, data: () => snapshot, refresh });
+  app = createApp({ counter, hostNames, site, data: () => data, refresh });
   for (const host of ['one.example:8443', 'two.example', 'three.example']) {
     expect((await request('/', { host })).status, host).toBe(200);
   }

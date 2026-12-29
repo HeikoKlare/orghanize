@@ -1,6 +1,6 @@
 import { isIP } from 'node:net';
 import { serveStatic } from '@hono/node-server/serve-static';
-import type { PageData } from '@orghanize/core';
+import type { InstallationData } from '@orghanize/core';
 import { Hono } from 'hono';
 import type { Counter } from './counter.ts';
 
@@ -11,7 +11,7 @@ interface Options {
   /** The folder with the built web app. */
   site: string;
   /** What the app shows at the moment. */
-  data: () => PageData;
+  data: () => InstallationData;
   /** Starts to load newer data. Missing if the server cannot do that. */
   refresh: (() => Promise<void>) | undefined;
 }
