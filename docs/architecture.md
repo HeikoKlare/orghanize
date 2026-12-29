@@ -89,6 +89,9 @@ directly in `src`.
 Every import between modules that the diagram does not show fails `npm run check`: the
 allowed ones are listed in `eslint.config.js` and tested in `eslint.config.test.ts`.
 
+Only entry points, such as `main.ts`, read environment variables. They pass the single values on,
+not the environment. A lint rule checks this.
+
 ## Undocumented formats
 
 Use documented, public interfaces instead of extracting information from texts, names or
