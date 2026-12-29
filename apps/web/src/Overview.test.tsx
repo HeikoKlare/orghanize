@@ -10,7 +10,7 @@ const respondWith = (data: object) => {
 const onServer = (fields: object) => {
   respondWith({ environment: 'staging', ...fields });
 };
-const list = { collectedAt: '2026-03-05T12:00:00Z', pullRequests: [pullRequest(7, 49)] };
+const snapshot = { collectedAt: '2026-03-05T12:00:00Z', pullRequests: [pullRequest(7, 49)] };
 
 test('waits while the server is loading for the first time, then shows the list', async () => {
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
@@ -19,7 +19,7 @@ test('waits while the server is loading for the first time, then shows the list'
   expect(await screen.findByText('Staging', { exact: false })).toBeTruthy();
   expect(screen.getByText('Loading…')).toBeTruthy();
 
-  onServer(list);
+  onServer({ status: 'ready', snapshot });
   await act(() => vi.advanceTimersByTimeAsync(1000));
   expect(await shownNumbers()).toEqual([7]);
 

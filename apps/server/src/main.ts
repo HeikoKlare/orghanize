@@ -1,7 +1,7 @@
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { serve } from '@hono/node-server';
-import type { PageData } from '@orghanize/core';
+import type { InstallationData } from '@orghanize/core';
 import { fetchSnapshot } from '@orghanize/github';
 import { createApp } from './app.ts';
 import { openCounter } from './counter.ts';
@@ -16,7 +16,7 @@ const {
   GITHUB_TOKEN = '',
   GITHUB_API_URL,
 } = process.env;
-// Without it, the app would call itself a preview.
+// Shown on every page, so that nobody mistakes one for the other.
 if (ENVIRONMENT !== 'staging' && ENVIRONMENT !== 'production') {
   throw new Error('Set ENVIRONMENT to staging or production.');
 }
@@ -25,7 +25,7 @@ const user = GITHUB_USER.trim();
 const token = GITHUB_TOKEN.trim();
 
 // Kept in memory only, as every start loads it again.
-let data: PageData = { environment, status: token && user ? 'loading' : 'not-configured' };
+let data: InstallationData = { environment, status: token && user ? 'loading' : 'not-configured' };
 const counter = openCounter(path.join(DATA_DIR, 'orghanize.db'));
 const hostNames = HOST_NAMES.split(',').map((name) => name.trim());
 const app = createApp({ counter, hostNames, site: SITE_DIR, data: () => data });
@@ -36,9 +36,9 @@ const server = serve({ fetch: app.fetch, port: Number(PORT) }, ({ port }: Addres
 
 if (token && user) {
   fetchSnapshot(user, token, GITHUB_API_URL).then(
-    (loaded) => {
-      data = { ...loaded, environment };
-      console.log(`Loaded ${String(loaded.pullRequests.length)} pull requests.`);
+    (snapshot) => {
+      data = { environment, status: 'ready', snapshot };
+      console.log(`Loaded ${String(snapshot.pullRequests.length)} pull requests.`);
     },
     (error: unknown) => {
       data = { environment, status: 'failed' };

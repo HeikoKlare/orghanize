@@ -3,6 +3,7 @@ import {
   expectAccessible,
   expectNoSidewaysScrolling,
   open,
+  openInstallation,
   pages,
   pullRequestTable,
   test,
@@ -27,7 +28,7 @@ for (const status of ['failed', 'not-configured']) {
       page,
     }) => {
       await page.emulateMedia({ colorScheme });
-      await open(page, { environment: 'staging', status });
+      await openInstallation(page, { environment: 'staging', status });
 
       await expect(page.getByRole('alert')).toBeVisible();
       await expectNoSidewaysScrolling(page);

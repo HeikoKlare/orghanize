@@ -7,26 +7,27 @@ import { PullRequestList } from './pull-requests/PullRequestList.tsx';
 import { RepositoryFilter } from './repositories/RepositoryFilter.tsx';
 import { useDeselectedRepositories } from './repositories/use-deselected-repositories.ts';
 import { useNow } from './shared/use-now.ts';
-import { usePageData } from './shared/use-page-data.ts';
+import { useInstallationData } from './shared/use-installation-data.ts';
 
 const guideUrl = 'https://github.com/HeikoKlare/orghanize/blob/main/deploy/server/README.md';
 
 export function Overview() {
   const now = useNow();
-  const { data, isError } = usePageData();
+  const { data, isError } = useInstallationData();
 
-  if (data && 'pullRequests' in data) {
+  if (data?.status === 'ready') {
+    const { collectedAt, pullRequests } = data.snapshot;
     return (
       <>
         <Freshness
-          collectedAt={new Date(data.collectedAt)}
+          collectedAt={new Date(collectedAt)}
           now={now}
-          isPreview={!data.environment}
+          isPreview={data.environment === 'preview'}
         />
-        {data.pullRequests.length === 0 ? (
+        {pullRequests.length === 0 ? (
           <p className={styles.empty}>No open pull requests</p>
         ) : (
-          <PullRequests pullRequests={data.pullRequests} now={now} />
+          <PullRequests pullRequests={pullRequests} now={now} />
         )}
       </>
     );

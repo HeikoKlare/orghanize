@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { pageDataSchema, snapshotSchema } from './page-data.ts';
+import { snapshotSchema } from './snapshot.ts';
 
 const pullRequest = {
   number: 7,
@@ -40,16 +40,6 @@ test('accepts a pull request without a review', () => {
 test('accepts an empty list', () => {
   const snapshot = { collectedAt, pullRequests: [] };
   expect(snapshotSchema.parse(snapshot)).toEqual(snapshot);
-});
-
-test.each(['staging', 'production'])('accepts a server that says it is %s', (environment) => {
-  const snapshot = { collectedAt, environment, pullRequests: [] };
-  expect(snapshotSchema.parse(snapshot)).toEqual(snapshot);
-});
-
-test.each(['Production', 'preview', '', null])('rejects %j as the environment', (environment) => {
-  const snapshot = { collectedAt, environment, pullRequests: [] };
-  expect(snapshotSchema.safeParse(snapshot).success).toBe(false);
 });
 
 test('removes fields that are not part of the format', () => {
@@ -95,29 +85,4 @@ test('rejects data without a list', () => {
 
 test.each([undefined, 'yesterday'])('rejects %s as the time of collection', (time) => {
   expect(snapshotSchema.safeParse({ collectedAt: time, pullRequests: [] }).success).toBe(false);
-});
-
-test.each(['loading', 'failed', 'not-configured'])(
-  'the page can also get the state "%s" from a server without a list',
-  (status) => {
-    const data = { environment: 'staging', status };
-    expect(pageDataSchema.parse(data)).toEqual(data);
-  },
-);
-
-test('the page can get a list', () => {
-  const snapshot = { collectedAt, environment: 'staging', pullRequests: [pullRequest] };
-  expect(pageDataSchema.parse(snapshot)).toEqual(snapshot);
-});
-
-test.each([
-  ['an unknown state', { environment: 'staging', status: 'maybe' }],
-  ['a state without a server', { status: 'loading' }],
-  ['neither a list nor a state', { environment: 'staging' }],
-  [
-    'an invalid list next to a state',
-    { environment: 'staging', status: 'loading', collectedAt, pullRequests: [{}] },
-  ],
-])('rejects %s', (_, data) => {
-  expect(pageDataSchema.safeParse(data).success).toBe(false);
 });

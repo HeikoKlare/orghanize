@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** The first of these that any reviewer has decides. The page sorts by the same order. */
+/** The first of these that any reviewer has decides. Also the order for sorting. */
 export const humanReviewStates = ['changes-requested', 'approved', 'commented'] as const;
 
 /** One submitted review by a person other than the author of the pull request. */
