@@ -179,12 +179,7 @@ production with separate data. The server fetches new versions itself. `deploy/`
 setup for the machine in use. Until there are reminders, a counter under `/count` tests that
 stored data survives updates.
 
-## Actions budget
+## Actions
 
 Actions are free for public repositories on GitHub's standard runners. The list is collected every
 12 hours, at 05:17 and 17:17 UTC, plus on every merge and on demand.
-
-If the repository became private again, GitHub Pro would include 3,000 minutes per month, and each
-job is rounded up to full minutes. Each push to a PR takes at least five minutes for checks, scans
-and the preview, so a busy month can use that up. Keep a spending limit set, so that exceeding the
-budget stops jobs instead of costing money.
