@@ -60,12 +60,12 @@ jobs:
       # Also searches merge commits (-m) and files that .gitattributes hides (--text).
       - name: Secrets (Gitleaks)
         run: >
-          docker compose --file .github/scanners/compose.yaml run --rm -T gitleaks
+          docker compose --file .github/scanners/compose.yaml run --rm gitleaks
           git --verbose --redact --ignore-gitleaks-allow --log-opts="-m --text HEAD" /repo
       - name: Unsafe code (Semgrep)
         if: ${{ !cancelled() }}
         run: >
-          docker compose --file .github/scanners/compose.yaml run --rm -T semgrep
+          docker compose --file .github/scanners/compose.yaml run --rm semgrep
           semgrep scan --error --strict --disable-nosem --metrics=off --max-target-bytes 0
           --config p/default --config p/react --config p/github-actions
       - name: Vulnerable dependencies (npm audit)

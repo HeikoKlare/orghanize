@@ -48,7 +48,7 @@ jobs:
       - run: npm run build
       - name: Search the built site for tokens (Gitleaks)
         run: >
-          docker compose --file .github/scanners/compose.yaml run --rm -T gitleaks
+          docker compose --file .github/scanners/compose.yaml run --rm gitleaks
           dir --verbose --redact --ignore-gitleaks-allow /repo/apps/web/dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
