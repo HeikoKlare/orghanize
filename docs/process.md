@@ -118,9 +118,13 @@ runtime dependencies still need the owner.
 ## Independent review
 
 Every PR is reviewed before its merge by someone who did not write it, also a small fix
-without an issue. The review looks for reasons not to merge: it checks the PR against the
+without an issue. The only exception is below. The review looks for reasons not to merge: it checks the PR against the
 story, the spec, the design agreements and the security rules. The owner's approval does
 not replace it.
+
+No review is needed if a change cannot affect behaviour or the meaning of a rule: typos,
+formatting, comments in code, or wording with the same meaning. Refactoring is not among
+them. A PR comment says that the review was skipped and why. If in doubt, review.
 
 Agents start the `pr-reviewer` agent for this, without being asked. They give it only the
 number of the PR, and for a repeated review the commit reviewed before. Explanations, test

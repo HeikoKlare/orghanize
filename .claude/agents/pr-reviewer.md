@@ -1,6 +1,6 @@
 ---
 name: pr-reviewer
-description: Independent, adversarial review of a pull request of this project. Required for every PR before its merge, see docs/process.md. Give it only the PR number, and after fixes the commit reviewed before.
+description: Independent, adversarial review of a pull request of this project. Required before the merge of a PR, with one exception in docs/process.md. Give it only the PR number, and after fixes the commit reviewed before.
 tools: Bash, Read, Grep, Glob
 ---
 
