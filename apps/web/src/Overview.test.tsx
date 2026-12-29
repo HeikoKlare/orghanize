@@ -2,13 +2,10 @@
 import { act, render, screen } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import { App } from './App.tsx';
-import { fetchMock, pullRequest, shownNumbers } from './shared/test-page.ts';
+import { fetchMock, pullRequest, respondWith, shownNumbers } from './shared/test-page.ts';
 
-const respondWith = (data: object) => {
-  fetchMock.mockImplementation(() => Promise.resolve(Response.json(data)));
-};
-const onServer = (fields: object) => {
-  respondWith({ environment: 'staging', ...fields });
+const onServer = (pullRequests: object) => {
+  respondWith(() => Response.json(pullRequests), 'staging');
 };
 const snapshot = { collectedAt: '2026-03-05T12:00:00Z', pullRequests: [pullRequest(7, 49)] };
 

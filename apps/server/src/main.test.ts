@@ -5,7 +5,7 @@ import { createServer, type RequestListener } from 'node:http';
 import { connect, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import type { InstallationData } from '@orghanize/core';
+import type { PullRequestData } from '@orghanize/core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 let folder: string;
@@ -72,8 +72,8 @@ async function withGithub(
   }
 }
 
-const loadData = async (url: string) =>
-  (await (await fetch(`${url}/snapshot.json`)).json()) as InstallationData;
+const loadPullRequests = async (url: string) =>
+  (await (await fetch(`${url}/pull-requests.json`)).json()) as PullRequestData;
 
 const noPullRequests = {
   data: {
@@ -93,7 +93,7 @@ test('keeps the counter when a new version replaces the old one', async () => {
 test('says which installation it is and accepts the configured host names', async () => {
   await withServer(async (url) => {
     const named = url.replace('127.0.0.1', 'localhost');
-    expect(await (await fetch(`${named}/snapshot.json`)).json()).toMatchObject({
+    expect(await (await fetch(`${named}/installation.json`)).json()).toEqual({
       environment: 'staging',
     });
   });
@@ -129,8 +129,7 @@ test('loads the pull requests from GitHub after the start', async () => {
       const log = await withServer(
         async (url) => {
           await vi.waitFor(async () => {
-            const data = await loadData(url);
-            expect(data).toMatchObject({ environment: 'staging', status: 'ready' });
+            const data = await loadPullRequests(url);
             expect('snapshot' in data && data.snapshot.collectedAt >= before).toBe(true);
           }, 3000);
         },
@@ -154,7 +153,7 @@ test('says that loading failed if GitHub rejects the token, and does not log it'
         await vi.waitFor(() => {
           expect(output()).toContain('Loading the pull requests failed: Bad credentials');
         }, 3000);
-        expect(await loadData(url)).toEqual({ environment: 'staging', status: 'failed' });
+        expect(await loadPullRequests(url)).toEqual({ status: 'failed' });
       }, settings);
       expect(log).not.toContain('secret-token');
     },
@@ -167,7 +166,7 @@ test('says that it is loading while GitHub does not answer, and can still be sto
     () => undefined,
     async (settings) => {
       await withServer(async (url) => {
-        expect(await loadData(url)).toEqual({ environment: 'staging', status: 'loading' });
+        expect(await loadPullRequests(url)).toEqual({ status: 'loading' });
         stopped = Date.now();
       }, settings);
       expect(Date.now() - stopped).toBeLessThan(3000);
@@ -186,7 +185,7 @@ test('asks nobody without a token, and says so', async () => {
       const log = await withServer(
         async (url) => {
           await new Promise((resolve) => setTimeout(resolve, 200));
-          expect(await loadData(url)).toEqual({ environment: 'staging', status: 'not-configured' });
+          expect(await loadPullRequests(url)).toEqual({ status: 'not-configured' });
         },
         { ...settings, GITHUB_TOKEN: '' },
       );
@@ -199,7 +198,7 @@ test('asks nobody without a token, and says so', async () => {
 test('says that it is not configured if the user is missing next to the token', async () => {
   const log = await withServer(
     async (url) => {
-      expect(await loadData(url)).toEqual({ environment: 'staging', status: 'not-configured' });
+      expect(await loadPullRequests(url)).toEqual({ status: 'not-configured' });
     },
     { GITHUB_TOKEN: 'secret-token' },
   );

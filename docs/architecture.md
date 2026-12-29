@@ -7,7 +7,7 @@ exists yet.
 
 ```
 GitHub Action (scheduled)            GitHub Pages (public)
-  collector  -- snapshot.json -->      static React app
+  collector  -- pull-requests.json -->      static React app
   uses the built-in token              has no token at all
 ```
 
@@ -33,7 +33,8 @@ uses the same code as the collector and serves the same format, so the web app n
 its foundations. The preview on Pages has no server: it uses the snapshot, and the browser
 stores what the user enters.
 
-One build serves everywhere. The data says whether it comes from a preview, staging or production.
+One build serves everywhere and asks where it is running. A preview has the answer in the file
+`installation.json`, which is part of the build. A server answers that itself.
 
 Each place has a single source of pull requests: a preview has the collected file, and a server
 loads them from GitHub after every start and keeps them in memory. Its image contains none. As
@@ -72,8 +73,8 @@ flowchart TD
 |---|---|---|
 | `packages/core` | Data model, contract and pure rules such as ages. No I/O, no React | Zod |
 | `packages/github` | GitHub queries and mapping to the data model. Lets only public data through | Octokit, Zod |
-| `apps/collector` | Command-line entry point used by the Action. Writes `snapshot.json` | |
-| `apps/web` | User interface. Reads `snapshot.json` over HTTP and checks it against the contract | React, Primer, TanStack, Zod |
+| `apps/collector` | Command-line entry point used by the Action. Writes `pull-requests.json` | |
+| `apps/web` | User interface. Reads `installation.json` and `pull-requests.json` over HTTP and checks them against the contract | React, Primer, TanStack, Zod |
 | `apps/server` | Backend. Serves the web app and loads the PRs. Later it stores reminders, and replaces the collector, except perhaps for the preview | Hono, SQLite |
 
 `e2e/` holds the browser tests of the built site.

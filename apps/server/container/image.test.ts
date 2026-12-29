@@ -108,8 +108,7 @@ test.concurrent('shows the pull requests from GitHub, "Staging" and its version'
 
 test.concurrent('shows no pull requests without a token', async () => {
   const { container, url } = await start('new');
-  expect(await (await fetch(`${url()}/snapshot.json`)).json()).toEqual({
-    environment: 'staging',
+  expect(await (await fetch(`${url()}/pull-requests.json`)).json()).toEqual({
     status: 'not-configured',
   });
   await container.stop();
