@@ -10,7 +10,7 @@ npx playwright install chromium   # once, unless a browser is already installed
 npm run dev                       # start the app
 npm run check                     # format, lint, types, tests; CI also runs security scans
 npm run check:container           # builds and tests the server's image, needs Docker
-sudo scripts/nas.test.sh          # then tests its setup on the NAS with this image
+sudo scripts/server-deploy.test.sh # then tests the setup of the server with this image
 npm run check:mutation            # injects bugs into the packages, to test their unit tests
 npm run format                    # fix formatting
 ```

@@ -56,7 +56,10 @@ export function createApp({ counter, environment, hostNames, version }: Options)
     const host = c.req.header('host') ?? '';
     const name = nameIn(host);
     if (!name || !(isAddress(name) || allowedNames.has(name))) {
-      return c.text('This host name is not listed in HOST_NAMES, see deploy/nas/README.md.', 403);
+      return c.text(
+        'This host name is not listed in HOST_NAMES, see deploy/server/README.md.',
+        403,
+      );
     }
 
     // Browsers say which website sends a change. Compared with the port, as staging and

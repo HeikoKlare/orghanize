@@ -43,7 +43,7 @@ test.concurrent('shows the version that it was built with', async () => {
   await container.stop();
 });
 
-// scripts/nas.test.sh tests the same with different versions.
+// scripts/server-deploy.test.sh tests the same with different versions.
 test.concurrent('keeps the counter after a restart and in a new container', async () => {
   const old = await start();
   await fetch(`${old.url()}/count`, { method: 'POST', headers: { origin: old.url() } });
