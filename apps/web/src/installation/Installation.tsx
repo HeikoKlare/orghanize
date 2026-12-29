@@ -1,16 +1,12 @@
-import type { Snapshot } from '@orghanize/core';
-import { useSnapshot } from '../shared/use-snapshot.ts';
+import { useInstallation } from '../shared/use-installation.ts';
 import styles from './Installation.module.css';
 
-const names = { staging: 'Staging', production: 'Production' };
-
-/** Only a server says what it is, so data without that comes from a preview. */
-const nameOf = ({ environment }: Snapshot) => (environment ? names[environment] : 'Preview');
+const names = { preview: 'Preview', staging: 'Staging', production: 'Production' };
 
 /** Tells where the app is running, and its version. */
 export function Installation() {
-  const { data, isError } = useSnapshot();
-  const name = data ? nameOf(data) : isError && 'Unknown site';
+  const { data, isError } = useInstallation();
+  const name = data ? names[data.environment] : isError && 'Unknown site';
   return (
     <p className={styles.installation}>
       {name && `${name} · `}Version {import.meta.env.APP_VERSION}

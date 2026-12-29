@@ -26,7 +26,7 @@ async function start(volume: 'shared' | 'new' = 'shared', environment = {}) {
     .withEnvironment({ ENVIRONMENT: 'staging', ...environment })
     .withExtraHosts([{ host: 'github.test', ipAddress: 'host-gateway' }])
     .withCopyContentToContainer([
-      { content: JSON.stringify(testSnapshot), target: '/app/apps/web/dist/snapshot.json' },
+      { content: JSON.stringify(testSnapshot), target: '/app/apps/web/dist/pull-requests.json' },
     ])
     .withBindMounts(volume === 'shared' ? [{ source: data, target: '/data' }] : [])
     .withExposedPorts(8080)
@@ -106,7 +106,7 @@ test.concurrent('replaces the pull requests of the image with those from GitHub'
   });
   try {
     await vi.waitFor(async () => {
-      const text = await (await fetch(`${url()}/snapshot.json`)).text();
+      const text = await (await fetch(`${url()}/pull-requests.json`)).text();
       expect(text).toContain('Loaded from GitHub');
       expect(text).not.toContain('Add a list of open pull requests');
     }, 10_000);

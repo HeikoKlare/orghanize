@@ -19,11 +19,9 @@ const pullRequestSchema = z.object({
   copilotReview: copilotReviewSummarySchema.nullable(),
 });
 
-/** The contract between whoever collects the data and the web app. */
+/** The pull requests of a user at a point in time. */
 export const snapshotSchema = z.object({
   collectedAt: z.iso.datetime(),
-  /** Which installation the server is. Missing if there is no server, so in a preview */
-  environment: z.enum(['staging', 'production']).optional(),
   pullRequests: z.array(pullRequestSchema),
 });
 

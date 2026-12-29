@@ -12,7 +12,7 @@ let folder: string;
 beforeEach(() => {
   folder = mkdtempSync(path.join(tmpdir(), 'orghanize-'));
   const collected = { collectedAt: '2026-12-24T12:00:00Z', pullRequests: [] };
-  writeFileSync(path.join(folder, 'snapshot.json'), JSON.stringify(collected));
+  writeFileSync(path.join(folder, 'pull-requests.json'), JSON.stringify(collected));
 });
 afterEach(() => {
   rmSync(folder, { recursive: true });
@@ -75,7 +75,7 @@ async function withGithub(
 }
 
 const loadSnapshot = async (url: string) =>
-  (await (await fetch(`${url}/snapshot.json`)).json()) as Snapshot;
+  (await (await fetch(`${url}/pull-requests.json`)).json()) as Snapshot;
 
 const noPullRequests = {
   data: {
@@ -95,7 +95,7 @@ test('keeps the counter when a new version replaces the old one', async () => {
 test('says which installation it is and accepts the configured host names', async () => {
   await withServer(async (url) => {
     const named = url.replace('127.0.0.1', 'localhost');
-    expect(await (await fetch(`${named}/snapshot.json`)).json()).toMatchObject({
+    expect(await (await fetch(`${named}/installation.json`)).json()).toEqual({
       environment: 'staging',
     });
   });
@@ -131,9 +131,7 @@ test('loads the pull requests from GitHub after the start', async () => {
       const log = await withServer(
         async (url) => {
           await vi.waitFor(async () => {
-            const { collectedAt, environment } = await loadSnapshot(url);
-            expect(collectedAt >= before).toBe(true);
-            expect(environment).toBe('staging');
+            expect((await loadSnapshot(url)).collectedAt >= before).toBe(true);
           }, 3000);
         },
         { ...settings, GITHUB_TOKEN: ' secret-token ' },

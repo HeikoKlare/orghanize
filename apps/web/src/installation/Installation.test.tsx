@@ -11,31 +11,32 @@ beforeEach(() => {
   };
 });
 
-const respondWith = (respond: () => Response) => {
-  fetchMock.mockImplementation(() => Promise.resolve(respond()));
+const respondWithInstallation = (respond: () => Response) => {
+  fetchMock.mockImplementation((url) =>
+    Promise.resolve(
+      url === './installation.json' ? respond() : new Response('Not found', { status: 404 }),
+    ),
+  );
 };
-const snapshot = (fields: object) => () =>
-  Response.json({ collectedAt: new Date(), pullRequests: [], ...fields });
 
 /** In the part that all pages share. */
 const header = () => within(screen.getByRole('banner'));
 
 test.each([
-  ['Preview', {}],
-  ['Staging', { environment: 'staging' }],
-  ['Production', { environment: 'production' }],
-])('shows "%s" and the version', async (name, fields) => {
-  respondWith(snapshot(fields));
+  ['Preview', 'preview'],
+  ['Staging', 'staging'],
+  ['Production', 'production'],
+])('shows "%s" and the version, also without pull requests', async (name, environment) => {
+  respondWithInstallation(() => Response.json({ environment }));
   render(<App />);
   expect(await header().findByText(`${name} · Version abc1234`)).toBeTruthy();
 });
 
 test.each([
-  ['is missing', () => new Response('Not found', { status: 404 })],
-  ['has an unknown environment', snapshot({ environment: 'Production' })],
-  ['is invalid', snapshot({ environment: 'production', pullRequests: [{}] })],
-])('shows the version, but does not guess where it is running if the data %s', async (_, data) => {
-  respondWith(data);
+  ['missing', () => new Response('Not found', { status: 404 })],
+  ['unknown', () => Response.json({ environment: 'Production' })],
+])('shows the version, but does not guess if the environment is %s', async (_, respond) => {
+  respondWithInstallation(respond);
   render(<App />);
   expect(await header().findByText('Unknown site · Version abc1234')).toBeTruthy();
 });

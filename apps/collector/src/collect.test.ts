@@ -19,7 +19,7 @@ afterEach(async () => {
 
 test('writes the collected data into a new folder', async () => {
   vi.mocked(fetchSnapshot).mockResolvedValue(snapshot);
-  const file = path.join(folder, 'public', 'snapshot.json');
+  const file = path.join(folder, 'public', 'pull-requests.json');
 
   await collect('octocat', 'test-token', file);
 
@@ -29,7 +29,7 @@ test('writes the collected data into a new folder', async () => {
 
 test('keeps the previous file if collecting fails', async () => {
   vi.mocked(fetchSnapshot).mockRejectedValue(new Error('Invalid'));
-  const file = path.join(folder, 'snapshot.json');
+  const file = path.join(folder, 'pull-requests.json');
   await writeFile(file, 'previous');
 
   await expect(collect('octocat', 'test-token', file)).rejects.toThrow('Invalid');

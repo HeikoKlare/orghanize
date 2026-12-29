@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** From what needs work to what tells nothing. The page sorts by this order. */
+/** From what needs work to what tells nothing. Also the order for sorting. */
 export const copilotReviewStates = [
   'changes-recommended',
   'human-review-required',
