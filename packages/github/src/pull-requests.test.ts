@@ -1,7 +1,7 @@
 import { inspect } from 'node:util';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { afterAll, afterEach, beforeAll, expect, test } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest';
 import { examples } from './reviews/copilot-review.examples.ts';
 import { fetchOpenPullRequests } from './pull-requests.ts';
 
@@ -351,4 +351,43 @@ test('fails if GitHub reports an error next to partial data', async () => {
   await expect(fetchOpenPullRequests('octocat', 'test-token')).rejects.toThrow(
     'Something went wrong',
   );
+});
+
+test('asks another GitHub server if its address is given', async () => {
+  server.use(
+    http.post('https://github.example/api/graphql', () =>
+      HttpResponse.json({
+        data: {
+          search: {
+            issueCount: 1,
+            pageInfo: { hasNextPage: false, endCursor: null },
+            nodes: [node(7)],
+          },
+        },
+      }),
+    ),
+  );
+
+  expect(
+    await fetchOpenPullRequests('octocat', 'test-token', 'https://github.example/api/v3'),
+  ).toHaveLength(1);
+});
+
+test('fails if GitHub does not answer', async () => {
+  const timeout = vi.spyOn(AbortSignal, 'timeout');
+  timeout.mockImplementation(() => AbortSignal.abort(new DOMException('Too slow', 'TimeoutError')));
+  respondWith([[node(7)]]);
+
+  await expect(fetchOpenPullRequests('octocat', 'test-token')).rejects.toThrow('Too slow');
+  expect(timeout).toHaveBeenCalledWith(30_000);
+  timeout.mockRestore();
+});
+
+test('does not reveal a token that cannot be sent', async () => {
+  const error: unknown = await fetchOpenPullRequests('octocat', 'test\ntoken').catch(
+    (reason: unknown) => reason,
+  );
+
+  expect(error).toBeInstanceOf(Error);
+  expect(inspect(error, { depth: null })).not.toMatch(/test(\n|\\n)token/);
 });

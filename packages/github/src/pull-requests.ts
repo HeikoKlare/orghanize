@@ -67,9 +67,13 @@ const responseSchema = z.object({
  * Returns every open pull request of the user in public repositories, drafts included.
  * Fails rather than returning only a part of them or of their reviews.
  */
-export async function fetchOpenPullRequests(login: string, token: string): Promise<PullRequest[]> {
+export async function fetchOpenPullRequests(
+  login: string,
+  token: string,
+  apiUrl?: string,
+): Promise<PullRequest[]> {
   const searchQuery = `is:pr is:open is:public author:${login} sort:created-asc`;
-  const github = createGithubClient(token);
+  const github = createGithubClient(token, apiUrl);
   const pullRequests: PullRequest[] = [];
   let found = 0;
   let received = 0;

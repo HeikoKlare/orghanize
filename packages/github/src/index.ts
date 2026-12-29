@@ -1,1 +1,1 @@
-export { fetchOpenPullRequests } from './pull-requests.ts';
+export { fetchSnapshot } from './snapshot.ts';
