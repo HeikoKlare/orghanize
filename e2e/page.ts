@@ -31,10 +31,6 @@ export const openFilter = (page: Page) => page.getByText('Filter by repository')
 
 export const pullRequestTable = (page: Page) => page.getByRole('table', { name: 'Pull requests' });
 
-/** The details of the review with several reviewers. The search for text ignores line breaks. */
-export const allReviews =
-  'areviewernamethatisexactly39letterslong: Changes requested octocat: Approved monalisa: Commented';
-
 /** The links to the pages in the side panel. */
 export const pages = (page: Page) => page.getByRole('navigation', { name: 'Pages' });
 
@@ -83,3 +79,33 @@ export async function expectNoSidewaysScrolling(page: Page) {
   });
   expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
 }
+
+const chooseTable = (page: Page) =>
+  page.getByRole('button', { name: 'Table', exact: true }).click();
+
+export const scrollArea = (page: Page) =>
+  page.getByRole('region', { name: /^Table of pull requests/ });
+
+/** Opens the table on every kind of screen. */
+export async function openTable(page: Page, width: number) {
+  await page.setViewportSize({ width, height: 800 });
+  await open(page);
+  await expect(entries(page)).toHaveCount(testSnapshot.pullRequests.length);
+  if (width < 1408) await chooseTable(page);
+  await expect(pullRequestTable(page)).toHaveCSS('display', 'table');
+}
+
+export async function openDetails(button: Locator) {
+  // Before opening them, as scrolling closes them.
+  await button.scrollIntoViewIfNeeded();
+  await button
+    .page()
+    .evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done))));
+  await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+}
+
+export const heights = async (page: Page) =>
+  entries(page).evaluateAll((rows) =>
+    rows.map((row) => Math.round(row.getBoundingClientRect().height)),
+  );
