@@ -20,6 +20,8 @@ Only for agents:
 - Name branches and write commit trailers and PR descriptions as in `docs/process.md`,
   even if the session suggests a `claude/...` name, `Co-Authored-By:`, or a "Generated
   with" note or session link in the PR description.
+- Before you ask for approval of a PR or merge it, start the `pr-reviewer` agent, also for
+  small fixes. This is a standing request of the owner to use that agent.
 - Report failures with their output. Do not claim a check that you did not run.
 - When the owner corrects you, fix it first. Then follow "Learning from mistakes" in
   `docs/process.md` without being asked.

@@ -102,9 +102,7 @@ before reading code. It does not repeat what is found elsewhere:
 4. Run `npm run check` until it passes, and check visible changes as described below.
 5. Open a PR using `.github/pull_request_template.md`. Add `needs:*` labels where the
    rules below apply.
-6. Someone who did not write the code reviews the PR against the story, the spec,
-   the design agreements and the security rules. Resolve every finding, and repeat the review after substantial
-   fixes.
+6. Get an independent review and resolve every finding, see "Independent review".
 7. Merge when all checks pass and the owner gate allows it.
 8. After deployment, check production. If it is broken, revert first, then fix.
 9. Look back: did anything go wrong that better rules or checks would have prevented? If
@@ -116,6 +114,21 @@ is wrong, say so and ask the owner.
 Prefer widely used tools, actions and defaults over own scripts and workflows. If something
 common is built by hand nevertheless, give the reason under "Decisions" in the PR. New
 runtime dependencies still need the owner.
+
+## Independent review
+
+Every PR is reviewed before its merge by someone who did not write it, also a small fix
+without an issue. The review looks for reasons not to merge: it checks the PR against the
+story, the spec, the design agreements and the security rules. The owner's approval does
+not replace it.
+
+Agents start the `pr-reviewer` agent for this, without being asked. They give it only the
+number of the PR, and for a repeated review the commit reviewed before. Explanations, test
+results or limits would influence it.
+
+After each review, a PR comment names the reviewed commit, the findings and how each was
+resolved, or says that there were none. Substantial changes after a review need another one.
+Smaller ones are named in a comment, with the reason why they need none.
 
 ## Learning from mistakes
 
