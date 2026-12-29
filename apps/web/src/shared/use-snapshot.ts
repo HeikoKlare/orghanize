@@ -1,4 +1,4 @@
-import { snapshotSchema } from '@orghanize/core';
+import { snapshotSchema, type Snapshot } from '@orghanize/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 const queryKey = ['snapshot'];
@@ -19,10 +19,13 @@ export function useSnapshot() {
   });
 }
 
-/** Lets the server load the data from GitHub, and then shows it everywhere on the page. */
+/**
+ * Lets the server load the data from GitHub, and then shows it everywhere on the page. Takes when
+ * the shown data was collected, so that a failure can be matched to it.
+ */
 export function useRefresh() {
   const queryClient = useQueryClient();
-  return useMutation({
+  return useMutation<Snapshot, Error, string>({
     mutationFn: () => loadSnapshot('./refresh', { method: 'POST' }),
     networkMode: 'always', // fails without a connection instead of waiting for it
     onSuccess: async (snapshot) => {

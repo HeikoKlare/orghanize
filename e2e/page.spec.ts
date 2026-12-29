@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test as base, type Locator, type Page } from '@playwright/test';
+import { expect, test as base, type Locator, type Page, type Route } from '@playwright/test';
 import { ago, testSnapshot } from './snapshot.ts';
 
 /** Fails every test in which the page reports an error, such as a blocked script or style. */
@@ -498,23 +498,28 @@ for (const colorScheme of ['light', 'dark'] as const) {
     page,
   }) => {
     await page.emulateMedia({ colorScheme });
-    let answer: (data: unknown) => void = () => undefined;
+    const requests: Route[] = [];
     await page.route(
       (url) => url.pathname === '/orghanize/preview/pr-1/refresh',
-      async (route) => {
-        await route.fulfill({ json: await new Promise((resolve) => (answer = resolve)) });
+      (route) => {
+        requests.push(route);
       },
     );
+    const answer = (json: unknown) => requests.pop()?.fulfill({ json });
+    const refreshWithKeyboard = async () => {
+      await page.keyboard.press('Enter');
+      await expect.poll(() => requests.length).toBe(1);
+    };
     await open(page, { ...testSnapshot, environment: 'staging', canRefresh: true });
 
     const button = page.getByRole('button', { name: 'Refresh' });
     await button.focus();
     const place = await button.boundingBox();
-    await page.keyboard.press('Enter');
+    await refreshWithKeyboard();
     await expect(button).toHaveAccessibleDescription('Refreshing…');
     await expectAccessible(page);
 
-    answer({ message: 'not a list' });
+    await answer({ message: 'not a list' });
     await expect(page.getByRole('alert')).toContainText('Refreshing failed');
     await expect(entries(page)).toHaveCount(testSnapshot.pullRequests.length);
     await expectAccessible(page);
@@ -523,9 +528,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(button).toBeFocused();
     expect(await button.boundingBox()).toEqual(place);
 
-    await page.keyboard.press('Enter');
+    await refreshWithKeyboard();
     await expect(button).toHaveAccessibleDescription('Refreshing…');
-    answer({ ...testSnapshot, environment: 'staging', canRefresh: true, pullRequests: [] });
+    await answer({ ...testSnapshot, environment: 'staging', canRefresh: true, pullRequests: [] });
     await expect(page.getByText('No open pull requests')).toBeVisible();
     await expect(page.getByRole('alert')).toHaveCount(0);
   });

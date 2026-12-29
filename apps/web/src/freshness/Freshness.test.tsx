@@ -193,3 +193,59 @@ test('says at once that refreshing failed if the device is offline', async () =>
     expect(queryFailure()).toBeTruthy();
   });
 });
+
+test('no longer says that refreshing failed once a newer list arrives in another way', async () => {
+  onServer({ refresh: () => Promise.reject(new TypeError('Failed to fetch')) });
+  render(<App />);
+  await clickRefresh();
+  await waitFor(() => {
+    expect(queryFailure()).toBeTruthy();
+  });
+
+  // The connection was lost, but the server has finished. The user returns to the page.
+  fetchMock.mockImplementation(() => Promise.resolve(serverData('2026-03-06T12:00:00Z', 8)));
+  document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+
+  expect(await screen.findByText(/^Collected Mar 6, 2026, \d/)).toBeTruthy();
+  expect(queryFailure()).toBeNull();
+});
+
+test('an older answer that arrives late does not replace the refreshed list', async () => {
+  onServer({ refresh: () => Promise.resolve(serverData('2026-03-06T12:00:00Z', 8)) });
+  render(<App />);
+  await findRows();
+  let answerLate: (response: Response) => void = () => undefined;
+  fetchMock.mockImplementationOnce(() => new Promise((resolve) => (answerLate = resolve)));
+  document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+  await waitFor(() => {
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  await clickRefresh();
+  await screen.findByText(/^Collected Mar 6, 2026, \d/);
+  await act(async () => {
+    answerLate(serverData('2026-03-05T12:00:00Z', 7));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
+
+  expect(await shownNumbers()).toEqual([8]);
+});
+
+test('tells screen readers when refreshing starts and is done', async () => {
+  let finish: (response: Response) => void = () => undefined;
+  onServer({ refresh: () => new Promise((resolve) => (finish = resolve)) });
+  render(<App />);
+  // Already there before, as many screen readers only announce changes of an existing element.
+  const before = await screen.findAllByRole('status');
+  const announced = () => before.map(({ textContent }) => textContent).join('');
+  expect(announced()).toBe('');
+
+  await clickRefresh();
+  await waitFor(() => {
+    expect(announced()).toBe('Refreshing…');
+  });
+  finish(serverData('2026-03-06T12:00:00Z', 8));
+  await waitFor(() => {
+    expect(announced()).toBe('List refreshed');
+  });
+});

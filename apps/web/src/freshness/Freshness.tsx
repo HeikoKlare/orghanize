@@ -1,5 +1,5 @@
 import { isOutdated, type Snapshot } from '@orghanize/core';
-import { Banner, Button, Link } from '@primer/react';
+import { Banner, Button, Link, VisuallyHidden } from '@primer/react';
 import { formatExactDate } from '../shared/exact-date.ts';
 import { useRefresh } from '../shared/use-snapshot.ts';
 import styles from './Freshness.module.css';
@@ -15,6 +15,8 @@ interface Props {
 export function Freshness({ snapshot, now }: Props) {
   const collectedAt = new Date(snapshot.collectedAt);
   const refresh = useRefresh();
+  // A newer list can still arrive, for example when the user returns to the page.
+  const hasFailed = refresh.isError && refresh.variables === snapshot.collectedAt;
   return (
     <>
       {isOutdated(collectedAt, now) && (
@@ -44,14 +46,19 @@ export function Freshness({ snapshot, now }: Props) {
             loading={refresh.isPending}
             loadingAnnouncement="Refreshing…"
             onClick={() => {
-              refresh.mutate();
+              refresh.mutate(snapshot.collectedAt);
             }}
           >
             Refresh
           </Button>
         )}
       </div>
-      {refresh.isError && (
+      {snapshot.canRefresh && (
+        <VisuallyHidden role="status">
+          {refresh.isPending ? 'Refreshing…' : refresh.isSuccess && 'List refreshed'}
+        </VisuallyHidden>
+      )}
+      {hasFailed && (
         <div role="alert" className={styles.failure}>
           <Banner
             variant="critical"
