@@ -157,8 +157,9 @@ table above.
   3. A few minutes later, production shows `v0.0.1` as its version. If not, look at the
      [image workflow](https://github.com/HeikoKlare/orghanize/actions/workflows/image.yml).
 - **"Found no staging image" in the workflow:** production stays as it is. If the workflow for this
-  commit is still running, wait and choose **Re-run failed jobs** for the release. Otherwise
-  delete the release and its tag, and release a commit that was in staging.
+  commit is still running, wait and choose **Re-run failed jobs** for the release, but only if
+  there is no newer release, as production would go back to the older one. Otherwise delete the
+  release and its tag, and release a commit that was in staging.
 - **Production shows a commit instead of `v0.0.1`:** the `compose.yaml` or `update.sh` on the NAS
   is older than the first release. Replace both with the current ones.
 - **"This host name is not listed in HOST_NAMES":** see step 4 of the VPN. If the NAS was set up
@@ -186,8 +187,9 @@ afterwards.
   ```
 
   Production then shows `v0.0.1`. The stored data stays, also what was entered since. If the line
-  already exists, edit it instead. To follow releases again, run `sed -i /PRODUCTION_TAG/d .env` and the update. For staging,
-  use `STAGING_TAG` and `sha-` with the version that the app showed, for example `sha-0123456`.
+  already exists, edit it instead. To follow releases again, run `sed -i /PRODUCTION_TAG/d .env`
+  and the update. For staging, use `STAGING_TAG` and `sha-` with the version that the app showed,
+  for example `sha-0123456`.
 - **Restore a backup,** here production from Monday. The replaced data is kept next to the
   scripts as `before-restore-…db`:
 

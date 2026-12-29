@@ -8,8 +8,11 @@ digest() { docker buildx imagetools inspect "$1" --format '{{.Manifest.Digest}}'
 
 # Other names could replace a tag with a meaning of its own, such as "staging".
 [[ $version =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "The tag $version is not a version like v0.0.1."
-tested=$(digest "$image:sha-${commit:0:7}") ||
+if ! tested=$(digest "$image:sha-${commit:0:7}" 2>&1); then
+  echo "$tested"
+  [[ $tested == *"not found"* ]] || fail "The registry could not be asked for the staging image. Run this job again."
   fail "Found no staging image of commit ${commit:0:7}. Release a commit of main after its image workflow has succeeded."
+fi
 
 # The image does not know that it was released, as it stays the same. So an empty image next to
 # it tells the server the version. It comes last: until then, nothing refers to the new version.
@@ -26,5 +29,8 @@ for tag in "$version" production; do
   released=$(digest "$image:$tag")
   [[ $released == "$tested" ]] || { echo "::error::$tag is $released, but staging had $tested."; exit 1; }
 done
-docker push --quiet "$image:production-version"
+docker push --quiet "$image:production-version" || {
+  echo "::error::Production gets $version, but shows the previous version. Run this job again."
+  exit 1
+}
 echo "Released $tested as $version."

@@ -144,7 +144,23 @@ must_not_release "a tag that is no version cannot be released" 'not a version' 2
 must update
 expect "a failed release does not change production" 18080 one 1
 
-must_release 2222222aaaa v0.0.2
+if IMAGE=localhost:1/orghanize release 2222222aaaa v0.0.2 || ! grep -q 'could not be asked' "$folder/log"; then
+  echo "FAIL  an unreachable registry is not taken for a missing image"; cat "$folder/log"; exit 1
+fi
+echo "ok    an unreachable registry is not taken for a missing image"
+
+mkdir "$folder/no-push"
+cat >"$folder/no-push/docker" <<SHIM
+#!/bin/sh
+case "\$*" in push*production-version) exit 1 ;; esac
+exec $(command -v docker) "\$@"
+SHIM
+chmod +x "$folder/no-push/docker"
+if PATH="$folder/no-push:$PATH" release 2222222aaaa v0.0.2 || ! grep -q 'Production gets v0.0.2, but' "$folder/log"; then
+  echo "FAIL  a release without its version says that production changes"; cat "$folder/log"; exit 1
+fi
+echo "ok    a release without its version says that production changes"
+must_release 2222222aaaa v0.0.2 # repeating it repairs that
 must update
 expect "a release updates production and keeps its data" 18080 two 1
 expect_installation "and shows its version" 18080 '{"environment":"production","release":"v0.0.2"}'
