@@ -155,9 +155,9 @@ it, so open-source tools do their work.
 
 **Everything here is public:** the repository with its whole history, issues, pull requests and
 the logs of Actions, as well as the Pages site. Never put private data there, such as personal
-details or details of the private network, or data from other repositories that is not already
-public on GitHub. This includes test data, screenshots and previews. Tokens never appear in code,
-builds or logs.
+details, real addresses and names in the private network, or data from other repositories that is
+not already public on GitHub. This includes test data, screenshots and previews. Tokens never
+appear in code, builds or logs.
 
 **All Pages sites of one account share one browser origin.** Another project page
 under `heikoklare.github.io`, or a PR preview, could read tokens this app stores in
