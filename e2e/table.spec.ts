@@ -177,19 +177,24 @@ test('whatever gets the focus in the table is visible as far as it fits', async 
   }
 });
 
-for (const [width, textSize] of [
-  [320, 16],
-  [360, 20],
+for (const [width, textSize, full] of [
+  [320, 16, false],
+  [360, 20, false],
+  [320, 16, true],
+  [360, 20, true],
 ] as const) {
-  test(`titles do not cover the start of what gets the focus at ${String(width)} pixels with a text size of ${String(textSize)}`, async ({
+  test(`the start of what gets the focus is visible at ${String(width)} pixels with a text size of ${String(textSize)} and ${full ? 'full' : 'short'} titles`, async ({
     page,
   }) => {
     await openTable(page, width);
+    if (full) await fullTitlesSwitch(page).click();
     await page.evaluate((size) => {
       document.documentElement.style.fontSize = `${String(size)}px`;
     }, textSize);
+    // Short titles stay in place and cover the start of the table, full ones scroll away.
     const title = await entries(page).first().getByRole('cell').first().boundingBox();
     const titleEnd = (title?.x ?? 0) + (title?.width ?? 0);
+    const visibleFrom = full ? ((await scrollArea(page).boundingBox())?.x ?? 0) : titleEnd;
     // Coming from the keyboard, as only then the browser shows the focus.
     await scrollArea(page).press('Tab');
     for (const button of await entries(page).locator('td button').all()) {
@@ -199,12 +204,13 @@ for (const [width, textSize] of [
           area.scrollLeft = end === 'left' ? 0 : area.scrollWidth;
         }, end);
         await button.focus();
-        const start = (await button.boundingBox())?.x ?? 0;
+        const { x: start = 0, width: size = 0 } = (await button.boundingBox()) ?? {};
         const name = `${await button.innerText()} from the ${end}`;
-        expect(start, name).toBeGreaterThanOrEqual(titleEnd);
-        // What does not fit starts right next to the titles, apart from the padding.
-        const isTooWide = ((await button.boundingBox())?.width ?? 0) > width - titleEnd;
-        expect(start, name).toBeLessThan(isTooWide ? titleEnd + 12 : width - 16);
+        expect(start, name).toBeGreaterThanOrEqual(visibleFrom);
+        // What does not fit starts at the edge, apart from the padding.
+        const isTooWide = size > width - visibleFrom;
+        expect(start, name).toBeLessThan(isTooWide ? visibleFrom + 12 : width - 16);
+        if (full && !isTooWide) expect(start + size, name).toBeLessThanOrEqual(width);
       }
     }
   });

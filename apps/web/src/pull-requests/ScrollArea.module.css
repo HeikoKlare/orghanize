@@ -1,9 +1,12 @@
 .area {
   overflow-x: auto;
-  /* Keeps what gets the focus clear of the title column, which stays in place. */
+  /* Room for the outline of what gets the focus. */
+  scroll-padding-inline: var(--base-size-4);
+}
+
+/* Keeps what gets the focus clear of the title column. */
+.firstColumnStays {
   scroll-padding-left: calc(11.5rem + 1px);
-  /* Room for its outline at the other edge. */
-  scroll-padding-right: var(--base-size-4);
 }
 
 /* On a phone, the table reaches the edge of the screen, which shows that it continues there. */

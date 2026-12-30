@@ -136,7 +136,7 @@ export function PullRequestTable({ pullRequests, now, layout, fullTitles }: Prop
           }}
         />
       )}
-      <ScrollArea isTable={isTable}>
+      <ScrollArea isTable={isTable} firstColumnStays={isTable && !fullTitles}>
         <table className={classNames} aria-label="Pull requests">
           <thead>
             <tr>
