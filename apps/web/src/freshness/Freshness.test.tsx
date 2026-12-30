@@ -6,6 +6,7 @@ import {
   fetchMock,
   findRows,
   hour,
+  noon,
   pullRequest,
   respondWith,
   serve,
@@ -22,7 +23,7 @@ test.each([
   respondWith(() =>
     Response.json({
       status: 'ready',
-      snapshot: { collectedAt: '2026-03-05T12:00:00Z', pullRequests: list },
+      snapshot: { collectedAt: noon('2026-03-05'), pullRequests: list },
     }),
   );
   render(<App />);
@@ -40,7 +41,7 @@ test('has no link to refresh the list on a server, as the workflow does not reac
     () =>
       Response.json({
         status: 'ready',
-        snapshot: { collectedAt: '2026-03-05T12:00:00Z', pullRequests: [] },
+        snapshot: { collectedAt: noon('2026-03-05'), pullRequests: [] },
       }),
     'staging',
   );

@@ -6,6 +6,7 @@ import { App } from '../App.tsx';
 import {
   findPullRequests,
   findRows,
+  noon,
   pullRequest,
   serve,
   shownNumbers,
@@ -69,7 +70,7 @@ test('shows ages under 48 hours in hours', async () => {
 });
 
 test('shows the exact date on hover, and on tap until the next tap', async () => {
-  renderTable([{ ...pullRequest(7, 0, null), createdAt: '2026-03-05T12:00:00Z' }]);
+  renderTable([{ ...pullRequest(7, 0, null), createdAt: noon('2026-03-05') }]);
 
   const age = await screen.findByRole('button', { name: /days$/ });
   expect(age.title).toContain('Mar 5, 2026');
