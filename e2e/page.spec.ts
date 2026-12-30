@@ -60,6 +60,31 @@ test('the menu and the filter do not make the page scroll sideways with large te
   await expectToFitWithLargeText(page);
 });
 
+test('with large text, long names in the filter start beside the checkbox and continue below it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await open(page);
+  await openFilter(page);
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '24px';
+  });
+  const checkbox = page.getByRole('checkbox', { name: /^an-organization/ });
+  const { x = 0, y = 0, width = 0, height = 0 } = (await checkbox.boundingBox()) ?? {};
+  const lines = await page
+    .locator('label')
+    .filter({ has: checkbox })
+    .evaluate((label) => {
+      const range = document.createRange();
+      range.selectNodeContents(label.lastChild ?? label);
+      return [...range.getClientRects()].map(({ left, top, bottom }) => ({ left, top, bottom }));
+    });
+  expect(lines[0]?.left).toBeGreaterThan(x + width);
+  expect(lines[0]?.top).toBeLessThan(y + height / 2);
+  expect(lines[0]?.bottom).toBeGreaterThan(y + height / 2);
+  expect(Math.abs((lines[1]?.left ?? 0) - x)).toBeLessThan(2);
+});
+
 test('large text of a review stays inside its badge', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await open(page);

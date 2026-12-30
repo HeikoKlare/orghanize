@@ -96,6 +96,8 @@
   }
 
   .label input {
+    display: inline-grid;
     margin-right: var(--base-size-8);
+    vertical-align: middle;
   }
 }
