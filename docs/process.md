@@ -78,8 +78,8 @@ and links to chat sessions belong in the commit trailers.
 5. Open a PR with the template. Add `needs:*` labels, see "When the owner decides".
 6. Get an independent review and weigh its findings, see "Independent review".
 7. Merge when all checks pass and the owner gate allows it.
-8. After the merge, check the deployed app. If it is broken, revert first, then fix. For production, see
-   "Releases".
+8. After the merge, check the deployed app. If it is broken, revert first, then fix. For
+   production, see "Releases".
 9. Look back: if anything went wrong that better rules or checks would have prevented, see
    "Learning from mistakes".
 
