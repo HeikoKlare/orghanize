@@ -41,8 +41,12 @@ export function ScrollArea({ isTable, firstColumnStays, children }: Props) {
  * Browsers do not scroll to what is partly visible already, and centre what is too wide, which
  * hides its start. Leaves out clicks, which must not move their target away.
  */
-function showStart({ target }: FocusEvent) {
-  if (target instanceof Element && target.matches(':is(td, th) :focus-visible')) {
-    target.scrollIntoView({ block: 'nearest', inline: 'start' });
-  }
+function showStart({ target, currentTarget: area }: FocusEvent) {
+  if (!(target instanceof Element && area instanceof Element)) return;
+  if (!target.matches(':is(td, th) :focus-visible')) return;
+  const { left, right } = target.getBoundingClientRect();
+  const visible = area.getBoundingClientRect();
+  const visibleFrom = visible.left + parseFloat(getComputedStyle(area).scrollPaddingLeft);
+  if (left >= visibleFrom && right <= visible.right) return;
+  target.scrollIntoView({ block: 'nearest', inline: 'start' });
 }

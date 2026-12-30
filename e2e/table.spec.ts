@@ -222,6 +222,28 @@ for (const [width, textSize, full] of [
   });
 }
 
+test('the table does not scroll for what is already visible when it gets the focus', async ({
+  page,
+}) => {
+  await openTable(page, 360);
+  await scrollArea(page).press('Tab');
+  const age = entries(page).getByRole('button', { name: '3 hours' }).first();
+  await age.focus();
+  await expect(age).toBeInViewport({ ratio: 1 });
+  expect(await scrollArea(page).evaluate((area) => area.scrollLeft)).toBe(0);
+});
+
+test('tabbing from a title to a visible repository does not scroll', async ({ page }) => {
+  await openTable(page, 1440);
+  await fullTitlesSwitch(page).click();
+  await scrollArea(page).press('Tab');
+  await entries(page).first().getByRole('link').focus();
+  await page.keyboard.press('Tab');
+  await expect(entries(page).first().getByRole('button', { name: 'tools' })).toBeFocused();
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done))));
+  expect(await scrollArea(page).evaluate((area) => area.scrollLeft)).toBe(0);
+});
+
 test('pressing the mouse on a title does not move it away', async ({ page }) => {
   await openTable(page, 360);
   await fullTitlesSwitch(page).click();
