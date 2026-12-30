@@ -2,11 +2,13 @@
 
 ## Setup
 
-Needs the Node version in `.nvmrc`.
+Needs the Node version in `.nvmrc` and the npm version that comes with it. `nvm install`
+installs both. npm only warns about other versions, but npm 10 changes `package-lock.json`
+in ways that npm 11 reverts, so do not commit a lock file written by another version.
 
 ```
 npm ci
-npx playwright install chromium   # once, unless a browser is already installed
+npx playwright install chromium   # once, and after an update of Playwright
 npm run dev                       # start the app
 npm run check                     # format, lint, types, tests; CI also runs security scans
 npm run check:container           # builds and tests the server's image, needs Docker
