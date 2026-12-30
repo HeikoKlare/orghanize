@@ -1,5 +1,6 @@
 .controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--base-size-8);
   padding-bottom: var(--base-size-8);
@@ -12,6 +13,9 @@
   white-space: nowrap;
 }
 
+/* Shrinks a little before the button moves to the next line. */
 .field {
+  flex: 1 1 6rem;
   min-width: 0;
+  max-width: max-content;
 }
