@@ -180,6 +180,7 @@ test('whatever gets the focus in the table is visible as far as it fits', async 
 for (const [width, textSize] of [
   [320, 16],
   [360, 20],
+  [360, 21],
 ] as const) {
   test(`titles do not cover the start of what gets the focus at ${String(width)} pixels with a text size of ${String(textSize)}`, async ({
     page,
@@ -210,44 +211,58 @@ for (const [width, textSize] of [
   });
 }
 
-for (const textSize of [24, 28, 32]) {
-  test(`every column can be read on a narrow phone with a text size of ${String(textSize)}`, async ({
-    page,
-  }) => {
-    await openTable(page, 320);
-    await page.evaluate((size) => {
-      document.documentElement.style.fontSize = `${String(size)}px`;
-    }, textSize);
-    const titleCell = entries(page).first().getByRole('cell').first();
-    // Coming from the keyboard, as only then the browser shows the focus.
-    await scrollArea(page).press('Tab');
-    for (const button of await pullRequestTable(page)
-      .locator(':is(th, td):not(:first-child) button')
-      .all()) {
-      for (const end of ['left', 'right']) {
-        await scrollArea(page).focus();
-        await scrollArea(page).evaluate((area, end) => {
-          area.scrollLeft = end === 'left' ? 0 : area.scrollWidth;
-        }, end);
-        await button.focus();
-        const title = await titleCell.boundingBox();
-        const titleEnd = Math.max(0, (title?.x ?? 0) + (title?.width ?? 0));
-        const { x = 0, width = 0 } = (await button.boundingBox()) ?? {};
-        const name = `${await button.innerText()} from the ${end}`;
-        expect(x, name).toBeGreaterThanOrEqual(titleEnd);
-        // What is wider than the screen starts at its edge, apart from the margin of the page and
-        // the padding, which grow with the text. The rest can be read after scrolling further.
-        const space = 320 - 1.5 * textSize - 1;
-        expect(Math.min(x + width, 320) - x, name).toBeGreaterThanOrEqual(Math.min(width, space));
+for (const textSize of [19, 24, 28, 32]) {
+  for (const full of [false, true]) {
+    test(`everything can be read on a narrow phone with a text size of ${String(textSize)} and ${full ? 'full' : 'short'} titles`, async ({
+      page,
+    }) => {
+      await openTable(page, 320);
+      if (full) await fullTitlesSwitch(page).click();
+      await page.evaluate((size) => {
+        document.documentElement.style.fontSize = `${String(size)}px`;
+      }, textSize);
+      const titleCell = entries(page).first().getByRole('cell').first();
+      // Coming from the keyboard, as only then the browser shows the focus.
+      await scrollArea(page).press('Tab');
+      for (const control of await pullRequestTable(page).locator('a, button').all()) {
+        const isInTitleColumn = await control.evaluate((element) =>
+          element.matches(':is(th, td):first-child *'),
+        );
+        for (const from of ['the left', 'the right', 'its middle']) {
+          await scrollArea(page).focus();
+          await scrollArea(page).evaluate((area, from) => {
+            area.scrollLeft = from === 'the right' ? area.scrollWidth : 0;
+          }, from);
+          if (from === 'its middle') {
+            // Browsers do not scroll by themselves to what is partly visible.
+            const { x = 0, width = 0 } = (await control.boundingBox()) ?? {};
+            await scrollArea(page).evaluate(
+              (area, middle) => {
+                area.scrollLeft = middle - area.getBoundingClientRect().left;
+              },
+              x + width / 2,
+            );
+          }
+          await control.focus();
+          const title = await titleCell.boundingBox();
+          const titleEnd = isInTitleColumn ? 0 : (title?.x ?? 0) + (title?.width ?? 0);
+          const { x = 0, width = 0 } = (await control.boundingBox()) ?? {};
+          const name = `${await control.innerText()} from ${from}`;
+          // The margin of the page and the padding of the cells grow with the text.
+          expect(x, name).toBeGreaterThanOrEqual(Math.max(textSize, titleEnd) - 0.5);
+          // What is wider than the screen starts at its edge. Its rest can be scrolled to.
+          const space = 320 - 1.5 * textSize - 1;
+          expect(Math.min(x + width, 320) - x, name).toBeGreaterThanOrEqual(Math.min(width, space));
+        }
       }
-    }
-    await expectNoSidewaysScrolling(page);
-  });
+      await expectNoSidewaysScrolling(page);
+    });
+  }
 }
 
 for (const [width, textSize] of [
   [320, 16],
-  [360, 20],
+  [360, 21],
   [767, 32],
 ] as const) {
   test(`titles stay in place at ${String(width)} pixels with a text size of ${String(textSize)}`, async ({
