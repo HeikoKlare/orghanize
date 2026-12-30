@@ -238,6 +238,19 @@ test('the table does not scroll for what is already visible when it gets the foc
   expect(await scrollArea(page).evaluate((area) => area.scrollLeft)).toBe(0);
 });
 
+test('pressing the mouse on a title does not move it away', async ({ page }) => {
+  await openTable(page, 360);
+  await fullTitlesSwitch(page).click();
+  const scrollLeft = () => scrollArea(page).evaluate((area) => area.scrollLeft);
+  await scrollArea(page).evaluate((area) => (area.scrollLeft = 200));
+  const title = entries(page).filter({ hasText: '#1347' }).getByRole('link');
+  const { y = 0, height = 0 } = (await title.boundingBox()) ?? {};
+  await page.mouse.move(180, y + height / 2);
+  await page.mouse.down();
+  await expect(title).toBeFocused();
+  expect(await scrollLeft()).toBe(200);
+});
+
 for (const view of ['List', 'Table']) {
   test(`the page stays in place with very large text when something in the ${view.toLowerCase()} gets the focus`, async ({
     page,
