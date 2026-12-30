@@ -1,9 +1,6 @@
 import {
   copilotReviewStates,
   humanReviewStates,
-  inDefaultOrder,
-  openAgeOf,
-  readyAgeOf,
   shortRepositoryName,
   type PullRequest,
 } from '@orghanize/core';
@@ -16,6 +13,7 @@ import {
   useTable,
 } from '@tanstack/react-table';
 import { useMemo } from 'react';
+import { ageOf, readyAgeOf } from './age-order.ts';
 import type { Layout } from './layout.ts';
 import { PullRequestRow } from './PullRequestRow.tsx';
 import styles from './PullRequestTable.module.css';
@@ -58,7 +56,7 @@ const columns = column.columns([
     header: 'Repository',
     sortFn: 'text',
   }),
-  column.accessor(openAgeOf, {
+  column.accessor(({ createdAt }) => ageOf(createdAt), {
     id: 'openSince',
     header: 'Open since',
     sortDescFirst: true,
@@ -87,16 +85,18 @@ const nameOf = (column: { columnDef: { header?: unknown } }) => String(column.co
 
 const initialState = { sorting: [{ id: 'readySince', desc: false }] };
 
-/** Sorting keeps the order of rows that are equal in the sorted column. */
+/** Pull requests that are equal in the sorted column stay in the order of "Ready since". */
 const rowsOf = (pullRequests: PullRequest[], isTable: boolean): Row[] =>
-  inDefaultOrder(pullRequests).map((pullRequest) => {
-    const { repository } = pullRequest;
-    // A table shows short names. Those that are the same are sorted by owner.
-    const repositoryOrder = isTable
-      ? `${shortRepositoryName(repository)} ${repository}`
-      : repository;
-    return { ...pullRequest, repositoryOrder };
-  });
+  pullRequests
+    .toSorted((a, b) => readyAgeOf(a) - readyAgeOf(b))
+    .map((pullRequest) => {
+      const { repository } = pullRequest;
+      // A table shows short names. Those that are the same are sorted by owner.
+      const repositoryOrder = isTable
+        ? `${shortRepositoryName(repository)} ${repository}`
+        : repository;
+      return { ...pullRequest, repositoryOrder };
+    });
 
 export function PullRequestTable({ pullRequests, now, layout, fullTitles }: Props) {
   const isTable = layout !== 'blocks';
