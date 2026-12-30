@@ -52,15 +52,16 @@ the previous one. The last one says `Closes #`, the others say `Part of #`.
 
 PRs are squash-merged, and review fixes are added as new commits. The merged commit has
 the PR title, which says in the imperative what the change does ("Add the app frame"), a
-short summary of the reason and the trailers:
+short summary of the reason and the trailers.
 
-- `Assisted-by:` names an AI tool that helped, for example
-  `Assisted-by: Claude <noreply@anthropic.com>`. `Co-Authored-By:` is reserved for people.
-- `Claude-Session:` may link to the chat session.
+Commits made with the help of an AI tool name it in an `Assisted-by:` trailer, for example
+`Assisted-by: Claude <noreply@anthropic.com>`. `Co-Authored-By:` is reserved for people.
+A link to the chat session may follow as a `Claude-Session:` trailer.
 
 The description follows the template, so that a human can judge the direction before reading
-code. It does not repeat the diff, the results of checks, the acceptance criteria or the
-trailers. Review findings go into PR comments, and only remaining limits into the description.
+code. It does not repeat the diff, the results of checks or the acceptance criteria. Review
+findings go into PR comments, and only remaining limits into the description. AI tool notes
+and links to chat sessions belong in the commit trailers.
 
 ## From story to production
 
@@ -70,7 +71,8 @@ trailers. Review findings go into PR comments, and only remaining limits into th
 2. Branch from the latest `main` and replace `status:ready` with `status:in-progress`.
 3. Implement with at least one test for every acceptance criterion. Keep the documentation
    in line with the behaviour. Where the spec is silent, choose the simplest option that is
-   easy to reverse, and list it under "Decisions" in the PR.
+   easy to reverse, and list it under "Decisions" in the PR. If a wrong guess would be
+   costly or visible, ask the owner.
 4. Run `npm run check` until it passes, and see "Checking visible changes".
 5. Open a PR with the template. Add `needs:*` labels, see "When the owner decides".
 6. Get a review, see "Independent review".
