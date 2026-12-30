@@ -25,6 +25,15 @@ DOCKERFILE
     docker push --quiet "$IMAGE:$tag" >/dev/null
   done
 }
+# Tags the image from staging as the image workflow does.
+release() { # <commit> <version>
+  docker buildx imagetools create --prefer-index=false \
+    --tag "$IMAGE:$2" --tag "$IMAGE:production" "$IMAGE:sha-$1" >"$folder/log" 2>&1 ||
+    { echo "FAIL  release $2"; cat "$folder/log"; exit 1; }
+}
+digest() { # <tag>
+  docker buildx imagetools inspect "$IMAGE:$1" --format '{{.Manifest.Digest}}'
+}
 run() { # <script> [argument]...
   local script=$1; shift
   sh "$folder/$script.sh" "$@" >"$folder/log" 2>&1
@@ -60,12 +69,16 @@ YAML
 docker run -d --name "$name" -p 127.0.0.1:15000:5000 registry:2 >/dev/null
 sleep 1
 
-publish one staging
+publish one staging sha-1111111
 must_fail "a missing image is reported" update
 expect "staging starts although there is no release yet" 18081 one 0
 count 18081
 
-publish one production v0.0.1
+release 1111111 v0.0.1
+staging=$(digest sha-1111111)
+[[ $(digest production) == "$staging" && $(digest v0.0.1) == "$staging" ]] ||
+  { echo "FAIL  a release is the identical image"; exit 1; }
+echo "ok    a release is the identical image"
 must update
 expect "a release starts production with its own data" 18080 one 0
 
@@ -106,36 +119,41 @@ rm "$folder/.env"
 
 count 18080
 
-publish two staging
+publish two staging sha-2222222
 must update
 expect "a merge updates staging and keeps its data" 18081 two 1
 expect "a merge does not change production" 18080 one 1
 
-publish two production v0.0.2
+if (release 3333333 v0.0.2 >/dev/null) || ! grep -q 'not found' "$folder/log" || [[ $(digest production) != "$staging" ]]; then
+  echo "FAIL  a release without a staging image fails and leaves production as it is"; cat "$folder/log"; exit 1
+fi
+echo "ok    a release without a staging image fails and leaves production as it is"
+release 2222222 v0.0.2
 must update
 expect "a release updates production and keeps its data" 18080 two 1
+count 18080
 
 echo PRODUCTION_TAG=v0.0.1 >"$folder/.env"
 must update
-expect "production can go back to an earlier release" 18080 one 1
+expect "production can go back to an earlier release and keeps what was entered since" 18080 one 2
 
 must backup
 today=$(date -u +%w)
 count 18080
-expect "the counter changes after the backup" 18080 one 2
+expect "the counter changes after the backup" 18080 one 3
 
 mkdir "$folder/full-disk"
 printf '#!/bin/sh\nexit 1\n' >"$folder/full-disk/cp"
 chmod +x "$folder/full-disk/cp"
 PATH="$folder/full-disk:$PATH" must_fail "a restore that cannot copy is reported" restore production "$today"
-expect "and leaves the server running with its data" 18080 one 2
+expect "and leaves the server running with its data" 18080 one 3
 must_fail "a restore without a backup is reported" restore production 9
 
 must restore production "$today"
-expect "a backup can be restored" 18080 one 1
+expect "a backup can be restored" 18080 one 2
 count 18080
 count 18080
-expect "restored data can be changed" 18080 one 3
+expect "restored data can be changed" 18080 one 4
 sleep 1 # the names of the replaced data contain the second
 must restore production "$today"
 replaced=("$folder"/before-restore-production-*.db)
@@ -143,13 +161,13 @@ values=$(for file in "${replaced[@]}"; do
   docker run --rm --user 0 -v "$file:/data/orghanize.db:ro" "$IMAGE:v0.0.1" node -p \
     'new (require("node:sqlite").DatabaseSync)("/data/orghanize.db", { readOnly: true }).prepare("SELECT value FROM counter").get().value' 2>/dev/null
 done)
-[[ $values == $'2\n3' ]] || { echo "FAIL  every restore keeps the replaced data: $values"; exit 1; }
+[[ $values == $'3\n4' ]] || { echo "FAIL  every restore keeps the replaced data: $values"; exit 1; }
 echo "ok    every restore keeps the replaced data"
 
 printf 'no database' >"$folder/production/backup/damaged.db"
 must_fail "a restore after which the server does not start is reported" restore production damaged
 must restore production "$today"
-expect "and can be repeated with another backup" 18080 one 1
+expect "and can be repeated with another backup" 18080 one 2
 
 docker compose -f "$folder/compose.yaml" stop staging >/dev/null 2>&1
 echo unfinished >"$folder/staging/orghanize.db-journal"

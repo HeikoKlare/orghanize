@@ -130,7 +130,8 @@ Rules that need no React, such as an order or a calculation, are pure functions 
 their own: in `packages/core` if they are about the data, otherwise next to the component.
 
 Testcontainers runs the server's real image with invented pull requests, also in a browser.
-The `image` workflow publishes exactly the image that passed. A fake GitHub server takes the place
+The `image` workflow publishes exactly the image that passed for staging. A release gives the same
+image more tags, without a new build. A fake GitHub server takes the place
 of the real one, as the variable `GITHUB_API_URL` sets its address.
 
 ## Security
