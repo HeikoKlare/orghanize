@@ -27,7 +27,10 @@ jobs:
       - run: npm ci
       # Without --with-deps: the runner has the system packages, and their server is often slow.
       - run: npx playwright install --only-shell chromium
+      # Far ahead of UTC, to notice tests that confuse the date there with the local one.
       - run: npm run check
+        env:
+          TZ: Pacific/Kiritimati
       - name: Container of the server
         if: ${{ !cancelled() }}
         run: npm run check:container
