@@ -17,16 +17,6 @@ npm run check:mutation            # injects bugs into the packages, to test thei
 npm run format                    # fix formatting
 ```
 
-Cloud sessions of agents get all this from the setup script of their environment, but maybe
-from before an update, or not at all if they are older than the script. If `node -v` does not
-match `.nvmrc`, or Playwright misses its browser, run this in the checkout:
-
-```
-nvm install && ln -sf "$NVM_BIN"/{node,npm,npx} ~/.local/bin/
-npm ci
-npx playwright install --only-shell chromium
-```
-
 The app shows what `npm run collect -- <GitHub user>` wrote last. It needs a GitHub token
 in the environment variable `GITHUB_TOKEN`; one without any permissions is enough.
 Without collected data, the app shows an error.

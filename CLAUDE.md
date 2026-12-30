@@ -23,6 +23,11 @@ Only for agents:
 - Before you ask for approval of a PR or merge it, start the `pr-reviewer` agent, also for
   small fixes, unless `docs/process.md` allows skipping the review. This is a standing
   request of the owner to use that agent.
+- In a cloud session, the setup script of the environment installs Node, the packages and the
+  browser, but its result may be missing or outdated. If `node -v` does not match `.nvmrc`,
+  or Playwright misses its browser, run this in the checkout:
+  `nvm install && ln -sf "$NVM_BIN"/{node,npm,npx} ~/.local/bin/`, then `npm ci` and
+  `npx playwright install --only-shell chromium`.
 - Report failures with their output. Do not claim a check that you did not run.
 - When the owner corrects you, fix it first. Then follow "Learning from mistakes" in
   `docs/process.md` without being asked.
