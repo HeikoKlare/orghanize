@@ -27,7 +27,8 @@ Only for agents:
   browser, but its result may be missing or outdated. Before you run or change code:
   1. If `node -v` does not match `.nvmrc`, run
      `nvm install && ln -sf "$NVM_BIN"/{node,npm,npx} ~/.local/bin/`.
-  2. Always run `npm ci`, as nothing tells you that packages are outdated.
+  2. Always run `npm ci`, and again whenever `package-lock.json` changed, for example after
+     switching branches. Nothing tells you that packages are outdated.
   3. If Playwright misses its browser, run `npx playwright install --only-shell chromium`.
 - Report failures with their output. Do not claim a check that you did not run.
 - When the owner corrects you, fix it first. Then follow "Learning from mistakes" in
