@@ -216,9 +216,9 @@ Only after the owner's explicit approval in chat, quote it in a PR comment and a
 `owner-approved`. New commits remove the approval.
 
 For PRs with a `needs:*` label or a change to a guardrail file, the `owner-gate` check
-fails until `owner-approved` is set. It only blocks merging once repository rules make the
-checks required and forbid direct pushes to `main`, which is issue #5. Until then,
-following it is a matter of discipline.
+fails until `owner-approved` is set. The repository rules protect `main`: it changes only
+through PRs, and these merge only when the checks `check`, `security` and `owner-gate` pass.
+No one is exempt from this, but an admin could change the rules themselves.
 
 One limit remains: agents act through the owner's GitHub account, so GitHub cannot tell
 an agent setting `owner-approved` from the owner doing so. The gate prevents oversights,
