@@ -170,6 +170,9 @@ A PR may be merged without the owner **unless** it:
 - changes the guardrails themselves. `scripts/owner-gate.sh` lists these files, among
   them workflows, check configuration, skills and `docs/`
 
+If the author or the review doubts whether one of these applies, it does: add the label and
+ask. Only the owner can decide otherwise.
+
 The question to the owner comes with the preview link, screenshots and a recommendation.
 Only after the owner's explicit approval in chat, quote it in a PR comment and add
 `owner-approved`. New commits remove the approval.
