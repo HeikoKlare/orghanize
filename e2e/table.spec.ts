@@ -11,6 +11,7 @@ import {
   scrollArea,
   test,
 } from './page.ts';
+import { ago, testSnapshot } from './snapshot.ts';
 
 const fullTitlesSwitch = (page: Page) => page.getByRole('button', { name: 'Full titles' });
 
@@ -175,6 +176,31 @@ test('whatever gets the focus in the table is visible as far as it fits', async 
     }
   }
 });
+
+// The width of the columns, and with it the position after scrolling, depends on the ages.
+for (const days of [301, 302, 313]) {
+  test(`titles do not cover what gets the focus if a pull request is ${String(days)} days old`, async ({
+    page,
+  }) => {
+    const createdAt = ago(days * 24 + 1);
+    const pullRequests = testSnapshot.pullRequests.map((pullRequest) =>
+      pullRequest.number === 1347
+        ? { ...pullRequest, createdAt, readySince: createdAt }
+        : pullRequest,
+    );
+    await page.setViewportSize({ width: 360, height: 800 });
+    await open(page, { ...testSnapshot, pullRequests });
+    await page.getByRole('button', { name: 'Table', exact: true }).click();
+    await scrollArea(page).evaluate((area) => (area.scrollLeft = area.scrollWidth));
+    const review = entries(page)
+      .filter({ hasText: '#123456' })
+      .getByRole('button', { name: /^Changes/ });
+    await review.focus();
+    const title = await entries(page).first().getByRole('cell').first().boundingBox();
+    const focused = await review.boundingBox();
+    expect(focused?.x).toBeGreaterThanOrEqual((title?.x ?? 0) + (title?.width ?? 0));
+  });
+}
 
 test('the focus outline of a title is not cut off', async ({ page }) => {
   await openTable(page, 1440);
