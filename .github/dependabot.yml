@@ -9,6 +9,15 @@ updates:
     groups:
       actions:
         patterns: ['*']
+  - package-ecosystem: npm # the lock file at the root covers all workspaces
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      npm: # major versions get a PR of their own, as they may need changes
+        update-types: [minor, patch]
   - package-ecosystem: docker
     directory: /apps/server
     schedule:
