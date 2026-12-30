@@ -177,6 +177,68 @@ test('whatever gets the focus in the table is visible as far as it fits', async 
   }
 });
 
+for (const [width, textSize] of [
+  [320, 16],
+  [360, 20],
+] as const) {
+  test(`titles do not cover the start of what gets the focus at ${String(width)} pixels with a text size of ${String(textSize)}`, async ({
+    page,
+  }) => {
+    await openTable(page, width);
+    await page.evaluate((size) => {
+      document.documentElement.style.fontSize = `${String(size)}px`;
+    }, textSize);
+    const title = await entries(page).first().getByRole('cell').first().boundingBox();
+    const titleEnd = (title?.x ?? 0) + (title?.width ?? 0);
+    // Coming from the keyboard, as only then the browser shows the focus.
+    await scrollArea(page).press('Tab');
+    for (const button of await entries(page).locator('td button').all()) {
+      for (const end of ['left', 'right']) {
+        await scrollArea(page).focus();
+        await scrollArea(page).evaluate((area, end) => {
+          area.scrollLeft = end === 'left' ? 0 : area.scrollWidth;
+        }, end);
+        await button.focus();
+        const start = (await button.boundingBox())?.x ?? 0;
+        const name = `${await button.innerText()} from the ${end}`;
+        expect(start, name).toBeGreaterThanOrEqual(titleEnd);
+        // What does not fit starts right next to the titles, apart from the padding.
+        const isTooWide = ((await button.boundingBox())?.width ?? 0) > width - titleEnd;
+        expect(start, name).toBeLessThan(isTooWide ? titleEnd + 12 : width - 16);
+      }
+    }
+  });
+}
+
+test('the table does not scroll for what is already visible when it gets the focus', async ({
+  page,
+}) => {
+  await openTable(page, 360);
+  await scrollArea(page).press('Tab');
+  const age = entries(page).getByRole('button', { name: '3 hours' }).first();
+  await age.focus();
+  await expect(age).toBeInViewport({ ratio: 1 });
+  expect(await scrollArea(page).evaluate((area) => area.scrollLeft)).toBe(0);
+});
+
+for (const view of ['List', 'Table']) {
+  test(`the page stays in place with very large text when something in the ${view.toLowerCase()} gets the focus`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await open(page);
+    await page.getByRole('button', { name: view, exact: true }).press('Enter');
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '24px';
+    });
+    for (const button of await entries(page).locator('td button').all()) {
+      await button.focus();
+      const moved = await page.evaluate(() => document.scrollingElement?.scrollLeft);
+      expect(moved, await button.innerText()).toBe(0);
+    }
+  });
+}
+
 // The width of the columns, and with it the position after scrolling, depends on the ages.
 for (const days of [301, 302, 313]) {
   test(`titles do not cover what gets the focus if a pull request is ${String(days)} days old`, async ({
