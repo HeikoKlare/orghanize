@@ -8,7 +8,8 @@
     "apps/*"
   ],
   "engines": {
-    "node": "^22.22.2 || >=26"
+    "node": ">=26",
+    "npm": "^11"
   },
   "scripts": {
     "dev": "npm run dev -w @orghanize/web",
