@@ -202,8 +202,39 @@ for (const [width, textSize] of [
         const start = (await button.boundingBox())?.x ?? 0;
         const name = `${await button.innerText()} from the ${end}`;
         expect(start, name).toBeGreaterThanOrEqual(titleEnd);
-        expect(start, name).toBeLessThan(width - 16);
+        // What does not fit starts right next to the titles, apart from the padding.
+        const isTooWide = ((await button.boundingBox())?.width ?? 0) > width - titleEnd;
+        expect(start, name).toBeLessThan(isTooWide ? titleEnd + 12 : width - 16);
       }
+    }
+  });
+}
+
+test('the table does not scroll for what is already visible when it gets the focus', async ({
+  page,
+}) => {
+  await openTable(page, 360);
+  await scrollArea(page).press('Tab');
+  const age = entries(page).getByRole('button', { name: '3 hours' }).first();
+  await age.focus();
+  await expect(age).toBeInViewport({ ratio: 1 });
+  expect(await scrollArea(page).evaluate((area) => area.scrollLeft)).toBe(0);
+});
+
+for (const view of ['List', 'Table']) {
+  test(`the page stays in place with very large text when something in the ${view.toLowerCase()} gets the focus`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await open(page);
+    await page.getByRole('button', { name: view, exact: true }).press('Enter');
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '24px';
+    });
+    for (const button of await entries(page).locator('td button').all()) {
+      await button.focus();
+      const moved = await page.evaluate(() => document.scrollingElement?.scrollLeft);
+      expect(moved, await button.innerText()).toBe(0);
     }
   });
 }

@@ -36,12 +36,18 @@ export function ScrollArea({ isTable, children }: { isTable: boolean; children: 
  * Browsers do not scroll to what is partly visible already. Leaves out clicks, which must not
  * move their target away, and the first column, which may stay in place.
  */
-function showCompletely({ target }: FocusEvent) {
-  if (target instanceof Element && target.matches(':is(td, th):not(:first-child) :focus-visible')) {
-    target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    // Browsers centre what is too wide, which hides its start behind the first column.
-    const firstCell = target.closest('tr')?.firstElementChild;
-    if (firstCell && target.getBoundingClientRect().left < firstCell.getBoundingClientRect().right)
-      target.scrollIntoView({ block: 'nearest', inline: 'start' });
+function showCompletely({ target, currentTarget: area }: FocusEvent) {
+  if (!(target instanceof Element && area instanceof Element)) return;
+  if (!target.matches(':is(td, th):not(:first-child) :focus-visible')) return;
+  target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+
+  // Browsers centre what is too wide, which hides its start behind the first column. Only the
+  // table moves, as scrollIntoView could also move the page.
+  const cell = target.closest('td, th');
+  const firstCell = cell?.parentElement?.firstElementChild;
+  if (!cell || !firstCell) return;
+  const firstCellEnd = firstCell.getBoundingClientRect().right;
+  if (target.getBoundingClientRect().left < firstCellEnd) {
+    area.scrollLeft -= firstCellEnd - cell.getBoundingClientRect().left;
   }
 }
