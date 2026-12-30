@@ -104,7 +104,8 @@ before reading code. It does not repeat what is found elsewhere:
    rules below apply.
 6. Get an independent review and weigh its findings, see "Independent review".
 7. Merge when all checks pass and the owner gate allows it.
-8. After deployment, check production. If it is broken, revert first, then fix.
+8. After the merge, check the deployed app. If it is broken, revert first, then fix. For
+   production, see "Releases".
 9. Look back: did anything go wrong that better rules or checks would have prevented? If
    so, see "Learning from mistakes".
 
@@ -114,6 +115,24 @@ is wrong, say so and ask the owner.
 Prefer widely used tools, actions and defaults over own scripts and workflows. If something
 common is built by hand nevertheless, give the reason under "Decisions" in the PR. New
 runtime dependencies still need the owner.
+
+## Releases
+
+A release brings a version from staging into production, whenever something useful or an
+urgent fix is ready.
+
+- **Version:** `v0.<minor>.<patch>`, starting with `v0.1.0`. Fixes alone raise the patch
+  version, anything new the minor one. The owner decides about `v1.0.0`.
+- **Notes** tell users in plain words what they notice. Empty sections are left out:
+  - *What's new* and *Fixed*
+  - *Before you update:* steps needed on the server
+  - *All changes:* GitHub's generated list of PRs, the only place for internal work
+- **Draft:** a release is prepared as a draft on GitHub, for one exact commit. The notes
+  start with the version that the app shows for it.
+- **Publishing** is the approval, and only the owner does it, after testing this version in
+  staging. If staging already shows a newer one when testing, the draft is updated first.
+- **If production is broken** afterwards, [go back](../deploy/server/README.md#daily-use) to
+  the previous release first. Reverting on `main` only changes staging.
 
 ## Independent review
 
