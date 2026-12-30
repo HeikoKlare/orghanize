@@ -149,9 +149,8 @@ table above.
 
 ## Daily use
 
-- **Release:** publish a draft release on GitHub, prepared as described under "Releases" in
-  [the process](../../docs/process.md#releases), if staging shows the version named in it.
-  Production shows the same version a few minutes later.
+- **Release:** test staging and publish the draft on GitHub, see
+  [Releases](../../docs/process.md#releases). Production shows its version a few minutes later.
 - **"This host name is not listed in HOST_NAMES":** see step 4 of the VPN. If the NAS was set up
   before there was `HOST_NAMES`, first replace its `compose.yaml` with the current one.
 - **"The server cannot be reached":** away from home, check the VPN first.

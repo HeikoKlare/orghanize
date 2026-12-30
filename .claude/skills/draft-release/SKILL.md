@@ -5,25 +5,20 @@ description: Prepare a draft release of this project with notes for users. Use w
 
 Follow "Releases" in `docs/process.md`. In addition, as an agent:
 
-1. Find the latest published release, and check for an existing draft. Update that draft
-   instead of adding a second one.
-2. Choose the commit: the one the owner says was tested, otherwise the latest on `main`.
-   Its `image` workflow run for the push to `main` must have succeeded, as staging never got
-   it otherwise.
-3. Read the PRs merged since the last release up to that commit, and the issues they close.
-   Check the changes in `deploy/server/` for steps needed on the server: its files are not
-   updated by a release.
-4. Get the list for "All changes" from
-   `gh api repos/{owner}/{repo}/releases/generate-notes`, with `tag_name`,
-   `target_commitish` and `previous_tag_name`. The first release has no previous one: say
-   what the app can do, and leave out this list.
-5. Create the draft through `gh api repos/{owner}/{repo}/releases` with `draft=true` and the
-   full hash of the commit as `target_commitish` (`-F draft=true`, as `-f` sends text). The
-   notes start with "Version in staging: `<first seven characters of the commit>`". Read the
-   draft back to check that it is a draft with the right commit.
-6. Send the owner the link, the notes, and the first seven characters of the commit to
-   compare with the version that staging shows.
+1. Find the latest published release. If there is already a draft, update it instead of
+   adding a second one.
+2. Take the commit that the owner tested, otherwise the latest on `main`. Its `image`
+   workflow run must have succeeded, or staging never got it.
+3. Read the PRs merged since the last release and the issues they close. Releases do not
+   update the files in `deploy/server/` on the server, so changes there usually belong under
+   "Before you update".
+4. Get "All changes" from `POST repos/{owner}/{repo}/releases/generate-notes`. The first
+   release describes what the app can do and leaves this list out.
+5. Start the notes with "Shown in the app as `<first seven characters of the commit>`".
+   Write each paragraph and list item on one line, as GitHub shows every line break.
+6. Create the draft with `-F draft=true` and the full hash as `target_commitish`. Read it
+   back to check both.
+7. Send the owner the link, the notes and the version to compare with staging.
 
-Never publish the draft or create its tag, even if asked to "release": publishing changes
-production and is up to the owner. The releases page is public, so the notes contain no
-private data and no details of a security problem.
+Never publish the draft or create its tag, even if asked to "release". The notes are
+public: no private data, and no details of security problems.

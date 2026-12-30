@@ -117,28 +117,21 @@ runtime dependencies still need the owner.
 
 ## Releases
 
-A release brings a version from staging into production. There is no schedule: release when
-something useful, or an urgent fix, has been tested in staging.
+A release brings a version from staging into production, whenever something useful or an
+urgent fix is ready.
 
-- **Version:** `v0.<minor>.<patch>`, starting with `v0.1.0`. A release with something new
-  raises the minor version, one with only fixes the patch version. The owner decides when
-  the app is ready for `v1.0.0`.
-- **Commit:** a release names the exact commit that was tested in staging, not `main`,
-  which may have moved on.
-- **Notes** are written for users, in plain words, and describe what they notice instead of
-  repeating PR titles. Sections without content are left out:
+- **Version:** `v0.<minor>.<patch>`, starting with `v0.1.0`. Fixes alone raise the patch
+  version, anything new the minor one. The owner decides about `v1.0.0`.
+- **Notes** tell users in plain words what they notice. Empty sections are left out:
   - *What's new* and *Fixed*
-  - *Before you update:* what has to be done on the server, such as a new setting
-  - *All changes:* the list of PRs that GitHub generates. Internal work appears only here.
-- **Publishing:** the notes are prepared as a draft release on GitHub, which starts with the
-  short hash of its commit. The owner tests staging and publishes the draft if staging shows
-  the same version. Otherwise the draft is updated first. Publishing is the approval, and
-  nobody else does it.
-- **Afterwards,** the owner checks production. If it is broken, go back to the previous
-  release first, as reverting on `main` only changes staging. Then fix it in a new release.
-
-The notes exist only on GitHub's releases page, and there is no changelog file to maintain.
-How a release reaches the server and how to go back is in `deploy/server/README.md`.
+  - *Before you update:* steps needed on the server
+  - *All changes:* GitHub's generated list of PRs, the only place for internal work
+- **Draft:** a release is prepared as a draft on GitHub, for one exact commit. The notes
+  start with the version that the app shows for it.
+- **Publishing** is the approval, and only the owner does it, after testing this version in
+  staging. If staging shows another one by then, the draft is updated first.
+- **If production is broken** afterwards, [go back](../deploy/server/README.md#daily-use) to
+  the previous release first. Reverting on `main` only changes staging.
 
 ## Independent review
 
