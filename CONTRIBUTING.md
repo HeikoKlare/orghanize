@@ -6,7 +6,7 @@ Needs the Node version in `.nvmrc`.
 
 ```
 npm ci
-npx playwright install chromium   # once, unless a browser is already installed
+npx playwright install chromium   # once, and after an update of Playwright
 npm run dev                       # start the app
 npm run check                     # format, lint, types, tests; CI also runs security scans
 npm run check:container           # builds and tests the server's image, needs Docker
@@ -14,6 +14,10 @@ sudo scripts/server-deploy.test.sh # then tests the setup of the server with thi
 npm run check:mutation            # injects bugs into the packages, to test their unit tests
 npm run format                    # fix formatting
 ```
+
+If the browser cannot be downloaded, set `CHROMIUM_PATH` to an installed Chromium, for example
+`/opt/pw-browsers/chromium` in cloud sessions of agents. CI always tests with the browser that
+belongs to the version of Playwright.
 
 The app shows what `npm run collect -- <GitHub user>` wrote last. It needs a GitHub token
 in the environment variable `GITHUB_TOKEN`; one without any permissions is enough.

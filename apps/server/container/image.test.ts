@@ -74,7 +74,8 @@ async function startGithub() {
 test.concurrent('shows and refreshes the pull requests from GitHub in a browser', async () => {
   const { github, settings, pullRequest } = await startGithub();
   const { container, url } = await start('new', settings);
-  const browser = await chromium.launch();
+  const executablePath = process.env['CHROMIUM_PATH']; // see playwright.config.ts
+  const browser = await chromium.launch(executablePath ? { executablePath } : {});
   try {
     const page = await browser.newPage();
     const errors: string[] = [];

@@ -4,10 +4,13 @@ import { defineConfig } from '@playwright/test';
 const base = '/orghanize/preview/pr-1/';
 const url = `http://localhost:4173${base}`;
 
+// Where Playwright cannot download the browser that belongs to its version.
+const executablePath = process.env.CHROMIUM_PATH;
+
 export default defineConfig({
   testDir: 'e2e',
   forbidOnly: !!process.env.CI,
-  use: { baseURL: url },
+  use: { baseURL: url, launchOptions: executablePath ? { executablePath } : {} },
   projects: [
     { name: 'phone', use: { viewport: { width: 360, height: 800 }, hasTouch: true } },
     { name: 'desktop', use: { viewport: { width: 1440, height: 900 } } },
