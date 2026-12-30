@@ -39,5 +39,9 @@ export function ScrollArea({ isTable, children }: { isTable: boolean; children: 
 function showCompletely({ target }: FocusEvent) {
   if (target instanceof Element && target.matches(':is(td, th):not(:first-child) :focus-visible')) {
     target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    // Browsers centre what is too wide, which hides its start behind the first column.
+    const firstCell = target.closest('tr')?.firstElementChild;
+    if (firstCell && target.getBoundingClientRect().left < firstCell.getBoundingClientRect().right)
+      target.scrollIntoView({ block: 'nearest', inline: 'start' });
   }
 }
