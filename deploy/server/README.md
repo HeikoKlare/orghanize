@@ -153,7 +153,7 @@ table above.
   [Releases](../../docs/process.md#releases). Production gets exactly the image that staging had
   and shows the same version as staging did, a few minutes later. If not, look at the
   [image workflow](https://github.com/HeikoKlare/orghanize/actions/workflows/image.yml).
-- **"Found no staging image" in the workflow:** production stays as it is. If the workflow for this
+- **"Is there a staging image" in the workflow:** production stays as it is. If the workflow for this
   commit is still running, wait and choose **Re-run failed jobs** for the release, but only if
   there is no newer release, as production would go back to the older one. Otherwise delete the
   release and its tag, and release a commit that was in staging.
