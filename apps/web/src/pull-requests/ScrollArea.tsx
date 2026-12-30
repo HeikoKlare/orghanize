@@ -41,13 +41,17 @@ function showCompletely({ target, currentTarget: area }: FocusEvent) {
   if (!target.matches(':is(td, th):not(:first-child) :focus-visible')) return;
   target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 
-  // Browsers centre what is too wide, which hides its start behind the first column. Only the
-  // table moves, as scrollIntoView could also move the page.
+  // Browsers centre what is too wide, which hides its start behind the first column, or
+  // beyond the edge if that column does not stay in place. Only the table moves, as
+  // scrollIntoView could also move the page.
   const cell = target.closest('td, th');
   const firstCell = cell?.parentElement?.firstElementChild;
   if (!cell || !firstCell) return;
-  const firstCellEnd = firstCell.getBoundingClientRect().right;
-  if (target.getBoundingClientRect().left < firstCellEnd) {
-    area.scrollLeft -= firstCellEnd - cell.getBoundingClientRect().left;
+  const visibleStart = Math.max(
+    firstCell.getBoundingClientRect().right,
+    area.getBoundingClientRect().left,
+  );
+  if (target.getBoundingClientRect().left < visibleStart) {
+    area.scrollLeft -= visibleStart - cell.getBoundingClientRect().left;
   }
 }

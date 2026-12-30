@@ -210,6 +210,64 @@ for (const [width, textSize] of [
   });
 }
 
+for (const textSize of [24, 28, 32]) {
+  test(`every column can be read on a narrow phone with a text size of ${String(textSize)}`, async ({
+    page,
+  }) => {
+    await openTable(page, 320);
+    await page.evaluate((size) => {
+      document.documentElement.style.fontSize = `${String(size)}px`;
+    }, textSize);
+    const titleCell = entries(page).first().getByRole('cell').first();
+    // Coming from the keyboard, as only then the browser shows the focus.
+    await scrollArea(page).press('Tab');
+    for (const button of await pullRequestTable(page)
+      .locator(':is(th, td):not(:first-child) button')
+      .all()) {
+      for (const end of ['left', 'right']) {
+        await scrollArea(page).focus();
+        await scrollArea(page).evaluate((area, end) => {
+          area.scrollLeft = end === 'left' ? 0 : area.scrollWidth;
+        }, end);
+        await button.focus();
+        const title = await titleCell.boundingBox();
+        const titleEnd = Math.max(0, (title?.x ?? 0) + (title?.width ?? 0));
+        const { x = 0, width = 0 } = (await button.boundingBox()) ?? {};
+        const name = `${await button.innerText()} from the ${end}`;
+        expect(x, name).toBeGreaterThanOrEqual(titleEnd);
+        // What is wider than the screen starts at its edge, apart from the margin of the page and
+        // the padding, which grow with the text. The rest can be read after scrolling further.
+        const space = 320 - 1.5 * textSize - 1;
+        expect(Math.min(x + width, 320) - x, name).toBeGreaterThanOrEqual(Math.min(width, space));
+      }
+    }
+    await expectNoSidewaysScrolling(page);
+  });
+}
+
+for (const [width, textSize] of [
+  [320, 16],
+  [360, 20],
+  [767, 32],
+] as const) {
+  test(`titles stay in place at ${String(width)} pixels with a text size of ${String(textSize)}`, async ({
+    page,
+  }) => {
+    await openTable(page, width);
+    await page.evaluate((size) => {
+      document.documentElement.style.fontSize = `${String(size)}px`;
+    }, textSize);
+    const link = entries(page).first().getByRole('link');
+    const start = (await link.boundingBox())?.x;
+    const scrolled = await scrollArea(page).evaluate((area) => {
+      area.scrollLeft = area.scrollWidth;
+      return area.scrollLeft;
+    });
+    expect(scrolled).toBeGreaterThan(0);
+    expect((await link.boundingBox())?.x).toBe(start);
+  });
+}
+
 test('the table does not scroll for what is already visible when it gets the focus', async ({
   page,
 }) => {

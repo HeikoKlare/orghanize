@@ -87,14 +87,23 @@
   text-overflow: ellipsis;
 }
 
-/* Stays in place while the table scrolls sideways. */
 .shortTitles th:first-child,
 .shortTitles td:first-child {
-  position: sticky;
-  left: 0;
-  z-index: 1;
   border-right: 1px solid var(--borderColor-muted);
-  background-color: var(--bgColor-default);
+}
+
+/*
+ * Stays in place while the table scrolls sideways, unless large text leaves too little space for
+ * the other columns, which is less than an age needs. ScrollArea.module.css has the same limit.
+ */
+@container main (min-width: 15rem) {
+  .shortTitles th:first-child,
+  .shortTitles td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background-color: var(--bgColor-default);
+  }
 }
 
 /* A block per pull request, which SortControls replaces the column headings for. */
