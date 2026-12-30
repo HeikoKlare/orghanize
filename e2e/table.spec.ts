@@ -182,6 +182,7 @@ for (const [width, textSize, full] of [
   [360, 20, false],
   [320, 16, true],
   [360, 20, true],
+  [1440, 16, true],
 ] as const) {
   test(`the start of what gets the focus is visible at ${String(width)} pixels with a text size of ${String(textSize)} and ${full ? 'full' : 'short'} titles`, async ({
     page,
@@ -194,23 +195,33 @@ for (const [width, textSize, full] of [
     // Short titles stay in place and cover the start of the table, full ones scroll away.
     const title = await entries(page).first().getByRole('cell').first().boundingBox();
     const titleEnd = (title?.x ?? 0) + (title?.width ?? 0);
-    const visibleFrom = full ? ((await scrollArea(page).boundingBox())?.x ?? 0) : titleEnd;
+    const { x: areaStart = 0, width: areaWidth = 0 } = (await scrollArea(page).boundingBox()) ?? {};
+    const visibleFrom = full ? areaStart : titleEnd;
+    const visibleTo = areaStart + areaWidth;
+    // Just fits into the table on the narrowest screen, whatever the fonts are.
+    await entries(page)
+      .getByRole('button', { name: /even\.longer/ })
+      .evaluate((button) => {
+        button.style.cssText = 'display: inline-block; width: 301px; overflow: hidden';
+      });
     // Coming from the keyboard, as only then the browser shows the focus.
     await scrollArea(page).press('Tab');
-    for (const button of await entries(page).locator('td button').all()) {
+    for (const target of await entries(page)
+      .locator(full ? 'a, button' : 'td button')
+      .all()) {
       for (const end of ['left', 'right']) {
         await scrollArea(page).focus();
         await scrollArea(page).evaluate((area, end) => {
           area.scrollLeft = end === 'left' ? 0 : area.scrollWidth;
         }, end);
-        await button.focus();
-        const { x: start = 0, width: size = 0 } = (await button.boundingBox()) ?? {};
-        const name = `${await button.innerText()} from the ${end}`;
+        await target.focus();
+        const { x: start = 0, width: size = 0 } = (await target.boundingBox()) ?? {};
+        const name = `${await target.innerText()} from the ${end}`;
         expect(start, name).toBeGreaterThanOrEqual(visibleFrom);
-        // What does not fit starts at the edge, apart from the padding.
-        const isTooWide = size > width - visibleFrom;
-        expect(start, name).toBeLessThan(isTooWide ? visibleFrom + 12 : width - 16);
-        if (full && !isTooWide) expect(start + size, name).toBeLessThanOrEqual(width);
+        // What does not fit starts at the edge, apart from a small gap.
+        const isTooWide = size > visibleTo - visibleFrom;
+        expect(start, name).toBeLessThan(isTooWide ? visibleFrom + 12 : visibleTo - 16);
+        if (full && !isTooWide) expect(start + size, name).toBeLessThanOrEqual(visibleTo);
       }
     }
   });
@@ -237,7 +248,7 @@ for (const view of ['List', 'Table']) {
     await page.evaluate(() => {
       document.documentElement.style.fontSize = '24px';
     });
-    for (const button of await entries(page).locator('td button').all()) {
+    for (const button of await entries(page).locator('a, button').all()) {
       await button.focus();
       const moved = await page.evaluate(() => document.scrollingElement?.scrollLeft);
       expect(moved, await button.innerText()).toBe(0);
