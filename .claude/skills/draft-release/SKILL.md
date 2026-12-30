@@ -9,10 +9,11 @@ Follow "Releases" in `docs/process.md`. In addition, as an agent:
    adding a second one.
 2. Take the commit that the owner tested, otherwise the latest on `main`. Its `image`
    workflow run must have succeeded, or staging never got it.
-3. Read the PRs merged since the last release and the issues they close. Releases do not
-   update the files in `deploy/server/` on the server, so changes there usually belong under
-   "Before you update".
-4. Get "All changes" from `POST repos/{owner}/{repo}/releases/generate-notes`. The first
+3. Read the PRs merged since the last release up to that commit, and the issues they close.
+   Releases do not update the files in `deploy/server/` on the server, so changes there
+   usually belong under "Before you update".
+4. Get "All changes" from `POST repos/{owner}/{repo}/releases/generate-notes`, with the
+   commit as `target_commitish` and the last release as `previous_tag_name`. The first
    release describes what the app can do and leaves this list out.
 5. Start the notes with "Shown in the app as `<first seven characters of the commit>`".
    Write each paragraph and list item on one line, as GitHub shows every line break.

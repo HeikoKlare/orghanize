@@ -104,7 +104,8 @@ before reading code. It does not repeat what is found elsewhere:
    rules below apply.
 6. Get an independent review and weigh its findings, see "Independent review".
 7. Merge when all checks pass and the owner gate allows it.
-8. After deployment, check production. If it is broken, revert first, then fix.
+8. After the merge, check the deployed app. If it is broken, revert first, then fix. For
+   production, see "Releases".
 9. Look back: did anything go wrong that better rules or checks would have prevented? If
    so, see "Learning from mistakes".
 
@@ -129,7 +130,7 @@ urgent fix is ready.
 - **Draft:** a release is prepared as a draft on GitHub, for one exact commit. The notes
   start with the version that the app shows for it.
 - **Publishing** is the approval, and only the owner does it, after testing this version in
-  staging. If staging shows another one by then, the draft is updated first.
+  staging. If staging already shows a newer one when testing, the draft is updated first.
 - **If production is broken** afterwards, [go back](../deploy/server/README.md#daily-use) to
   the previous release first. Reverting on `main` only changes staging.
 
