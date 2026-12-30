@@ -10,14 +10,6 @@ flock -n -E 75 9 || {
 }
 failed=0
 
-# An empty image next to the one for production tells which release that is.
-version=${IMAGE:-ghcr.io/heikoklare/orghanize}:production-version
-docker pull --quiet "$version" >/dev/null || failed=1
-# Without a connection, the one fetched last still applies. Otherwise production would restart.
-LATEST_RELEASE=$(docker image inspect --format \
-  '{{index .Config.Labels "org.opencontainers.image.version"}}' "$version") || failed=1
-export LATEST_RELEASE
-
 for service in staging production; do
   # The server runs as user 1000, not as root.
   mkdir -p "$service" && chown 1000:1000 "$service" && chmod 700 "$service" &&

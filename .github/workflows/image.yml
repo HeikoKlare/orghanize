@@ -80,18 +80,14 @@ jobs:
             docker push "$tag"
           done
 
-  # Builds nothing, but gives the image from staging more tags.
+  # Builds nothing, but gives the image from staging the tags of the release.
   release:
     if: github.event_name == 'release'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      contents: read
       packages: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
@@ -99,5 +95,21 @@ jobs:
           password: ${{ github.token }}
       - name: Release the image from staging
         env:
+          IMAGE: ghcr.io/heikoklare/orghanize
           VERSION: ${{ github.event.release.tag_name }}
-        run: scripts/release-image.sh ghcr.io/heikoklare/orghanize "$GITHUB_SHA" "$VERSION"
+        run: |
+          commit=${GITHUB_SHA:0:7}
+          digest() { docker buildx imagetools inspect "$IMAGE:$1" --format '{{.Manifest.Digest}}'; }
+          # Other names could replace a tag with a meaning of its own, such as "staging".
+          if [[ ! $VERSION =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The tag $VERSION is not a version like v0.1.0. Production stays as it is."
+            exit 1
+          fi
+          if ! staging=$(digest "sha-$commit"); then
+            echo "::error::Found no staging image of commit $commit, see the error above. Production stays as it is."
+            exit 1
+          fi
+          # Without an index around it, the image stays identical.
+          docker buildx imagetools create --prefer-index=false \
+            --tag "$IMAGE:$VERSION" --tag "$IMAGE:production" "$IMAGE@$staging"
+          [[ $(digest production) == "$staging" ]] || { echo "::error::Production got another image."; exit 1; }

@@ -99,32 +99,12 @@ test('says which installation it is and accepts the configured host names', asyn
   });
 });
 
-test('says in production which release it is', async () => {
-  await withServer(
-    async (url) => {
-      expect(await (await fetch(`${url}/installation.json`)).json()).toEqual({
-        environment: 'production',
-        release: 'v0.0.1',
-      });
-    },
-    { ENVIRONMENT: 'production', RELEASE: 'v0.0.1' },
-  );
-});
-
 test('refuses to start if it is not told which installation it is', async () => {
   const server = start({});
   let errors = '';
   server.stderr.on('data', (data: Buffer) => (errors += data.toString()));
   expect(await once(server, 'close')).toEqual([1, null]);
   expect(errors).toContain('Set ENVIRONMENT to staging or production.');
-});
-
-test('refuses to start in production without a release', async () => {
-  const server = start({ ENVIRONMENT: 'production', RELEASE: '' });
-  let errors = '';
-  server.stderr.on('data', (data: Buffer) => (errors += data.toString()));
-  expect(await once(server, 'close')).toEqual([1, null]);
-  expect(errors).toContain('Set RELEASE to the version that is in production.');
 });
 
 test('stops although a phone has lost its connection in the middle of a request', async () => {

@@ -8,7 +8,7 @@ start and when you choose **Refresh**. This needs a token, see step 3.
 | Installation | Changes with | Data | At home | Through the VPN |
 |---|---|---|---|---|
 | Staging | every merge to `main` | folder `staging` | `http://<IP of the NAS>:8081` | `https://<nas>.<tailnet>.ts.net:8443` |
-| Production | every release on GitHub, with the image that staging had | folder `production` | `http://<IP of the NAS>:8080` | `https://<nas>.<tailnet>.ts.net` |
+| Production | every release on GitHub | folder `production` | `http://<IP of the NAS>:8080` | `https://<nas>.<tailnet>.ts.net` |
 
 The NAS asks for new versions every five minutes. GitHub never connects to the NAS.
 
@@ -151,15 +151,12 @@ table above.
 
 - **Release:** test staging and publish the draft on GitHub, see
   [Releases](../../docs/process.md#releases). Production gets exactly the image that staging had
-  and shows the version of the release a few minutes later. If not, look at the
+  and shows the same version as staging did, a few minutes later. If not, look at the
   [image workflow](https://github.com/HeikoKlare/orghanize/actions/workflows/image.yml).
 - **"Found no staging image" in the workflow:** production stays as it is. If the workflow for this
   commit is still running, wait and choose **Re-run failed jobs** for the release, but only if
   there is no newer release, as production would go back to the older one. Otherwise delete the
   release and its tag, and release a commit that was in staging.
-- **Production does not start and its log says "Set RELEASE":** the `compose.yaml` or `update.sh`
-  on the NAS is older than the first release. Replace both with the current ones. Always start with
-  `sh update.sh`, as `docker compose up` alone does not know the version.
 - **"This host name is not listed in HOST_NAMES":** see step 4 of the VPN. If the NAS was set up
   before there was `HOST_NAMES`, first replace its `compose.yaml` with the current one.
 - **"The server cannot be reached":** away from home, check the VPN first.
@@ -184,10 +181,10 @@ afterwards.
   sh update.sh
   ```
 
-  Production then shows `v0.1.0`. The stored data stays, also what was entered since. If the line
-  already exists, edit it instead. To follow releases again, run `sed -i /PRODUCTION_TAG/d .env`
-  and the update. For staging, use `STAGING_TAG` and `sha-` with the version that the app showed,
-  for example `sha-0123456`.
+  Production then shows the version from the notes of that release. The stored data stays, also
+  what was entered since. If the line already exists, edit it instead. To follow releases again,
+  run `sed -i /PRODUCTION_TAG/d .env` and the update. For staging, use `STAGING_TAG` and `sha-`
+  with the version that the app showed, for example `sha-0123456`.
 - **Restore a backup,** here production from Monday. The replaced data is kept next to the
   scripts as `before-restore-…db`:
 

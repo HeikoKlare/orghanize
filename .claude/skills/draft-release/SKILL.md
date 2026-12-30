@@ -15,7 +15,7 @@ Follow "Releases" in `docs/process.md`. In addition, as an agent:
 4. Get "All changes" from `POST repos/{owner}/{repo}/releases/generate-notes`, with the
    commit as `target_commitish` and the last release as `previous_tag_name`. The first
    release describes what the app can do and leaves this list out.
-5. Start the notes with "Shown in staging as `<first seven characters of the commit>`".
+5. Start the notes with "Shown in the app as `<first seven characters of the commit>`".
    Write each paragraph and list item on one line, as GitHub shows every line break.
 6. Create the draft with `-F draft=true` and the full hash as `target_commitish`. Read it
    back to check both.

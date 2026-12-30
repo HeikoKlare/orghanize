@@ -128,7 +128,7 @@ urgent fix is ready.
   - *Before you update:* steps needed on the server
   - *All changes:* GitHub's generated list of PRs, the only place for internal work
 - **Draft:** a release is prepared as a draft on GitHub, for one exact commit. The notes
-  start with the version that staging shows for it.
+  start with the version that the app shows for it.
 - **Publishing** is the approval, and only the owner does it, after testing this version in
   staging. If staging already shows a newer one when testing, the draft is updated first.
 - **If production is broken** afterwards, [go back](../deploy/server/README.md#daily-use) to

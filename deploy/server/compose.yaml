@@ -25,7 +25,6 @@ services:
     image: ${IMAGE:-ghcr.io/heikoklare/orghanize}:${PRODUCTION_TAG:-production}
     environment:
       ENVIRONMENT: production
-      RELEASE: ${PRODUCTION_TAG:-${LATEST_RELEASE:-}} # shown as version, update.sh finds out the latest
       HOST_NAMES: ${HOST_NAMES:-}
       GITHUB_USER: ${GITHUB_USER:-}
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
