@@ -111,7 +111,7 @@ urgent fix is ready.
 
 Before the merge, someone who did not write the PR looks for reasons not to merge it, even
 if the owner has approved it. Only changes that cannot affect behaviour or the meaning of a
-rule need none, such as typos or formatting. Refactoring does need one.
+rule need no review, such as typos or formatting. Refactoring does need one.
 
 The author checks suspected problems and fixes bugs, security problems, unmet criteria and
 broken promises or rules, unless the owner decides otherwise, and other findings if that is
