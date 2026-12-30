@@ -124,6 +124,10 @@ must update
 expect "a merge updates staging and keeps its data" 18081 two 1
 expect "a merge does not change production" 18080 one 1
 
+if (release 3333333 v0.0.2 >/dev/null) || ! grep -q 'not found' "$folder/log" || [[ $(digest production) != "$staging" ]]; then
+  echo "FAIL  a release without a staging image fails and leaves production as it is"; cat "$folder/log"; exit 1
+fi
+echo "ok    a release without a staging image fails and leaves production as it is"
 release 2222222 v0.0.2
 must update
 expect "a release updates production and keeps its data" 18080 two 1

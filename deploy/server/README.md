@@ -153,10 +153,14 @@ table above.
   [Releases](../../docs/process.md#releases). Production gets exactly the image that staging had
   and shows the same version as staging did, a few minutes later. If not, look at the
   [image workflow](https://github.com/HeikoKlare/orghanize/actions/workflows/image.yml).
-- **"Is there a staging image" in the workflow:** production stays as it is. If the workflow for this
-  commit is still running, wait and choose **Re-run failed jobs** for the release, but only if
-  there is no newer release, as production would go back to the older one. Otherwise delete the
-  release and its tag, and release a commit that was in staging.
+- **"Is there a staging image" in the workflow:** production stays as it is. The line above the
+  message tells the reason:
+  - "not found", and the workflow for this commit is still running: wait, then choose **Re-run
+    failed jobs** for the release.
+  - "not found" otherwise: delete the release and its tag, and release a commit that was in staging.
+  - Anything else, such as a missing connection: choose **Re-run failed jobs**.
+
+  Only run the newest release again, as production would go back to an older one.
 - **"This host name is not listed in HOST_NAMES":** see step 4 of the VPN. If the NAS was set up
   before there was `HOST_NAMES`, first replace its `compose.yaml` with the current one.
 - **"The server cannot be reached":** away from home, check the VPN first.
