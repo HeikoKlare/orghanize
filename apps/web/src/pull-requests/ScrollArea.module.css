@@ -4,9 +4,9 @@
   scroll-padding-inline: var(--base-size-4);
 }
 
-/* Keeps it clear of the title column, which stays in place from this width on. */
+/* Keeps it clear of the title column. That only stays in place from this width on. */
 @container main (min-width: 15rem) {
-  .area {
+  .firstColumnStays {
     scroll-padding-left: calc(11.5rem + 1px);
   }
 }

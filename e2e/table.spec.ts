@@ -177,35 +177,48 @@ test('whatever gets the focus in the table is visible as far as it fits', async 
   }
 });
 
-for (const [width, textSize] of [
-  [320, 16],
-  [360, 20],
-  [360, 21],
+for (const [width, textSize, full] of [
+  [320, 16, false],
+  [360, 20, false],
+  [360, 21, false],
+  [320, 16, true],
+  [360, 16, true],
+  [360, 20, true],
+  [1440, 16, true],
 ] as const) {
-  test(`titles do not cover the start of what gets the focus at ${String(width)} pixels with a text size of ${String(textSize)}`, async ({
+  test(`the start of what gets the focus is visible at ${String(width)} pixels with a text size of ${String(textSize)} and ${full ? 'full' : 'short'} titles`, async ({
     page,
   }) => {
     await openTable(page, width);
+    if (full) await fullTitlesSwitch(page).click();
     await page.evaluate((size) => {
       document.documentElement.style.fontSize = `${String(size)}px`;
     }, textSize);
+    // Short titles stay in place and cover the start of the table, full ones scroll away.
     const title = await entries(page).first().getByRole('cell').first().boundingBox();
     const titleEnd = (title?.x ?? 0) + (title?.width ?? 0);
+    const { x: areaStart = 0, width: areaWidth = 0 } = (await scrollArea(page).boundingBox()) ?? {};
+    const visibleFrom = full ? areaStart : titleEnd;
+    const visibleTo = areaStart + areaWidth;
     // Coming from the keyboard, as only then the browser shows the focus.
     await scrollArea(page).press('Tab');
-    for (const button of await entries(page).locator('td button').all()) {
+    for (const target of await entries(page)
+      .locator(full ? 'a, button' : 'td button')
+      .all()) {
       for (const end of ['left', 'right']) {
         await scrollArea(page).focus();
         await scrollArea(page).evaluate((area, end) => {
           area.scrollLeft = end === 'left' ? 0 : area.scrollWidth;
         }, end);
-        await button.focus();
-        const start = (await button.boundingBox())?.x ?? 0;
-        const name = `${await button.innerText()} from the ${end}`;
-        expect(start, name).toBeGreaterThanOrEqual(titleEnd);
-        // What does not fit starts right next to the titles, apart from the padding.
-        const isTooWide = ((await button.boundingBox())?.width ?? 0) > width - titleEnd;
-        expect(start, name).toBeLessThan(isTooWide ? titleEnd + 12 : width - 16);
+        await target.focus();
+        const { x: start = 0, width: size = 0 } = (await target.boundingBox()) ?? {};
+        const name = `${await target.innerText()} from the ${end}`;
+        expect(start, name).toBeGreaterThanOrEqual(visibleFrom);
+        // What does not fit starts at the edge, apart from a small gap.
+        const isTooWide = size > visibleTo - visibleFrom;
+        expect(start, name).toBeLessThan(isTooWide ? visibleFrom + 20 : visibleTo - 16);
+        // What only just fits may lose as much of its end as the gap takes.
+        if (full && !isTooWide) expect(start + size, name).toBeLessThanOrEqual(visibleTo + 4);
       }
     }
   });
@@ -294,6 +307,30 @@ test('the table does not scroll for what is already visible when it gets the foc
   expect(await scrollArea(page).evaluate((area) => area.scrollLeft)).toBe(0);
 });
 
+test('tabbing from a title to a visible repository does not scroll', async ({ page }) => {
+  await openTable(page, 1440);
+  await fullTitlesSwitch(page).click();
+  await scrollArea(page).press('Tab');
+  await entries(page).first().getByRole('link').focus();
+  await page.keyboard.press('Tab');
+  await expect(entries(page).first().getByRole('button', { name: 'tools' })).toBeFocused();
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done))));
+  expect(await scrollArea(page).evaluate((area) => area.scrollLeft)).toBe(0);
+});
+
+test('pressing the mouse on a title does not move it away', async ({ page }) => {
+  await openTable(page, 360);
+  await fullTitlesSwitch(page).click();
+  const scrollLeft = () => scrollArea(page).evaluate((area) => area.scrollLeft);
+  await scrollArea(page).evaluate((area) => (area.scrollLeft = 200));
+  const title = entries(page).filter({ hasText: '#1347' }).getByRole('link');
+  const { y = 0, height = 0 } = (await title.boundingBox()) ?? {};
+  await page.mouse.move(180, y + height / 2);
+  await page.mouse.down();
+  await expect(title).toBeFocused();
+  expect(await scrollLeft()).toBe(200);
+});
+
 for (const view of ['List', 'Table']) {
   test(`the page stays in place with very large text when something in the ${view.toLowerCase()} gets the focus`, async ({
     page,
@@ -304,7 +341,7 @@ for (const view of ['List', 'Table']) {
     await page.evaluate(() => {
       document.documentElement.style.fontSize = '24px';
     });
-    for (const button of await entries(page).locator('td button').all()) {
+    for (const button of await entries(page).locator('a, button').all()) {
       await button.focus();
       const moved = await page.evaluate(() => document.scrollingElement?.scrollLeft);
       expect(moved, await button.innerText()).toBe(0);
