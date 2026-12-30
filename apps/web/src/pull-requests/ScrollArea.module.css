@@ -4,9 +4,11 @@
   scroll-padding-inline: var(--base-size-4);
 }
 
-/* Keeps what gets the focus clear of the title column. */
-.firstColumnStays {
-  scroll-padding-left: calc(11.5rem + 1px);
+/* Keeps it clear of the title column. That only stays in place from this width on. */
+@container main (min-width: 15rem) {
+  .firstColumnStays {
+    scroll-padding-left: calc(11.5rem + 1px);
+  }
 }
 
 /* On a phone, the table reaches the edge of the screen, which shows that it continues there. */

@@ -4,7 +4,7 @@ import styles from './ScrollArea.module.css';
 
 interface Props {
   isTable: boolean;
-  /** Whether the first column stays in place while the others scroll. */
+  /** Whether the first column stays in place while the others scroll, if there is room for it. */
   firstColumnStays: boolean;
   children: ReactNode;
 }
