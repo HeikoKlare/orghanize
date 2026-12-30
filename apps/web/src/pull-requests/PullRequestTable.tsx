@@ -13,6 +13,7 @@ import {
   useTable,
 } from '@tanstack/react-table';
 import { useMemo } from 'react';
+import { ageOf, readyAgeOf } from './age-order.ts';
 import type { Layout } from './layout.ts';
 import { PullRequestRow } from './PullRequestRow.tsx';
 import styles from './PullRequestTable.module.css';
@@ -33,13 +34,6 @@ const features = tableFeatures({
   sortedRowModel: createSortedRowModel(),
   sortFns: { text: sortFn_text },
 });
-
-/** Greater for older dates, as the page shows them as ages. */
-const ageOf = (date: string) => -Date.parse(date);
-
-/** Drafts count as ready for the shortest time, the newest first. No real age is this small. */
-const readyAgeOf = ({ readySince, createdAt }: PullRequest) =>
-  readySince ? ageOf(readySince) : ageOf(createdAt) - 1e14;
 
 const orderOf = <State,>(states: readonly State[], review: { state: State } | null) =>
   review ? states.indexOf(review.state) : undefined;
