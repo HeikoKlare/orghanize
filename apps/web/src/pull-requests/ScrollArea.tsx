@@ -19,8 +19,8 @@ export function ScrollArea({ isTable, firstColumnStays, children }: Props) {
   }, [width, children]);
   useEffect(() => {
     const element = area.current;
-    element?.addEventListener('focusin', showCompletely);
-    return () => element?.removeEventListener('focusin', showCompletely);
+    element?.addEventListener('focusin', showStart);
+    return () => element?.removeEventListener('focusin', showStart);
   }, []);
   const region = scrolls && {
     role: 'region',
@@ -37,31 +37,12 @@ export function ScrollArea({ isTable, firstColumnStays, children }: Props) {
   );
 }
 
-/** Between the edge and what gets the focus, with room for its outline. */
-const largestGap = 8;
-
 /**
- * Browsers do not scroll to what is partly visible already. Leaves out clicks, which must not
- * move their target away, and the first column while it stays in place.
+ * Browsers do not scroll to what is partly visible already, and centre what is too wide, which
+ * hides its start. Leaves out clicks, which must not move their target away.
  */
-function showCompletely({ target, currentTarget: area }: FocusEvent) {
-  if (!(target instanceof Element && area instanceof Element)) return;
-  if (!target.matches(':is(td, th) :focus-visible')) return;
-  const cell = target.closest('td, th');
-  const firstCell = cell?.parentElement?.firstElementChild;
-  if (!firstCell) return;
-  const firstCellStays = getComputedStyle(firstCell).position === 'sticky';
-  if (firstCellStays && cell === firstCell) return;
-  target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-
-  // Browsers centre what is too wide, which hides its start. Only the table moves, as
-  // scrollIntoView could also move the page.
-  const { left, right } = area.getBoundingClientRect();
-  const visibleFrom = firstCellStays ? firstCell.getBoundingClientRect().right : left;
-  const { left: start, width } = target.getBoundingClientRect();
-  if (start >= visibleFrom) return;
-  const room = right - visibleFrom - width;
-  // What just fits must not lose its end to the gap.
-  const gap = room > 0 ? Math.min(largestGap, room / 2) : largestGap;
-  area.scrollLeft -= visibleFrom + gap - start;
+function showStart({ target }: FocusEvent) {
+  if (target instanceof Element && target.matches(':is(td, th) :focus-visible')) {
+    target.scrollIntoView({ block: 'nearest', inline: 'start' });
+  }
 }

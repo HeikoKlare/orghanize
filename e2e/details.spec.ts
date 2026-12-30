@@ -182,9 +182,13 @@ test('opened details close when the table scrolls below them or the focus moves 
   await page.keyboard.press('Tab');
   await expect(button).toHaveAttribute('aria-expanded', 'false');
 
-  await button.press('Enter');
+  await page.keyboard.press('Shift+Tab');
+  await expect(button).toBeFocused();
+  // Nobody presses the next key before the table has scrolled to what got the focus.
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done))));
+  await page.keyboard.press('Enter');
   await expect(button).toHaveAttribute('aria-expanded', 'true');
-  await scrollArea(page).evaluate((area) => (area.scrollLeft = 100));
+  await scrollArea(page).evaluate((area) => (area.scrollLeft += 20));
   await expect(button).toHaveAttribute('aria-expanded', 'false');
 });
 
