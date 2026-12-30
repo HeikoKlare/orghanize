@@ -7,25 +7,26 @@ AI agents, deliver. The rules are the same for both people and agents.
 
 - **Milestone:** a usable version, made of one or more epics.
 - **Epic:** an issue labelled `type:epic`, with its stories as sub-issues. It starts by
-  detailing its section of the spec. Stories are written once the owner has approved that.
+  detailing its section of the spec with the owner. Its stories are written once the owner
+  has approved that section.
 - **Story:** an issue labelled `type:story` that delivers something usable, in one or more
   small PRs.
 
 What stays true lives in the repository; what gets finished lives in issues. Only build
 what an issue covers, even if the spec describes more.
 
-The spec holds promises and their reasons, rules that are not obvious from the app, and
-scope. If a change would just be a different design, it does not belong there: layout,
-controls and wording without special meaning stay in the acceptance criteria and tests,
-choices that apply across pages in `docs/design.md`. A PR that changes or adds a promise
-updates the spec.
+The spec holds promises and their reasons, such as "colour is never the only signal", rules
+that are not obvious from the app, and scope. If a change would just be a different design,
+it does not belong there: layout, controls and wording without special meaning stay in the
+acceptance criteria and tests, choices that apply across pages in `docs/design.md`. A PR
+that changes or adds a promise updates the spec.
 
 A story or bug is ready, and gets `status:ready`, when it has testable acceptance
 criteria, no open question and, if it needs one, a chosen mockup. For a bug, "What should
 happen" is the criterion.
 
-Labels are explained in `.github/labels.tsv` and applied with
-`scripts/sync-labels.sh <owner>/<repo>`.
+Labels and milestones hold the state, so there is no project board. Labels are explained in
+`.github/labels.tsv` and applied with `scripts/sync-labels.sh <owner>/<repo>`.
 
 ## Writing stories
 
@@ -43,9 +44,9 @@ setup or tooling, states a goal and its reason instead.
 Branches are named `<type>/<issue>-<short-title>`, for example `feature/10-app-frame`, or
 without the number if there is no issue. Types are `feature`, `fix`, `chore` and `docs`.
 
-A PR covers one topic of at most one story, ideally in less than 400 changed lines
-including tests. Above that, the description says under "Decisions" why it was not split.
-Above 1,000 lines CI fails, and exceptions need the owner.
+A PR covers one topic of at most one story, ideally in less than 400 changed lines. Tests
+count, `package-lock.json` does not. Above that, the description says under "Decisions" why
+it was not split. Above 1,000 lines CI fails, and exceptions need the owner.
 
 Each PR of a story makes sense alone and keeps `main` working. It may build on the branch of
 the previous one. The last one says `Closes #`, the others say `Part of #`.
@@ -69,17 +70,18 @@ and links to chat sessions belong in the commit trailers.
    it is not ready after all or contradicts the spec, replace the label with
    `status:blocked` and ask the owner.
 2. Branch from the latest `main` and replace `status:ready` with `status:in-progress`.
-3. Implement with at least one test for every acceptance criterion. Keep the documentation
+3. Implement with tests, at least one for every acceptance criterion. Keep the documentation
    in line with the behaviour. Where the spec is silent, choose the simplest option that is
    easy to reverse, and list it under "Decisions" in the PR. If a wrong guess would be
    costly or visible, ask the owner.
 4. Run `npm run check` until it passes, and see "Checking visible changes".
 5. Open a PR with the template. Add `needs:*` labels, see "When the owner decides".
-6. Get a review, see "Independent review".
+6. Get an independent review and weigh its findings, see "Independent review".
 7. Merge when all checks pass and the owner gate allows it.
-8. Check the deployed app. If it is broken, revert first, then fix. For production, see
+8. After the merge, check the deployed app. If it is broken, revert first, then fix. For production, see
    "Releases".
-9. Look back, see "Learning from mistakes".
+9. Look back: if anything went wrong that better rules or checks would have prevented, see
+   "Learning from mistakes".
 
 Never weaken, skip or delete a test, lint rule or threshold to make a check pass. If one
 is wrong, say so and ask the owner.
@@ -109,7 +111,7 @@ urgent fix is ready.
 
 Before the merge, someone who did not write the PR looks for reasons not to merge it, even
 if the owner has approved it. Only changes that cannot affect behaviour or the meaning of a
-rule need none, such as typos or formatting, but not refactoring.
+rule need none, such as typos or formatting. Refactoring does need one.
 
 The author checks suspected problems and fixes bugs, security problems, unmet criteria and
 broken promises or rules, unless the owner decides otherwise, and other findings if that is
@@ -130,7 +132,7 @@ existing rules and checks did not prevent it, and choose the first option that f
 2. **Improve the instructions** where they are read at the right moment: the matching
    document, template or skill. Rather correct, shorten or delete a rule than add one.
 3. **Do nothing,** unless it is likely to happen again and the change would have prevented
-   it.
+   it. One-offs and matters of taste need no rule.
 
 A test for the mistake itself goes into the PR that fixes it. Changes to rules or general
 checks go into their own small PR, which names the mistake they prevent. Removing or
@@ -145,6 +147,7 @@ owner can choose a direction before it costs code.
   Use invented data, and give a recommendation.
 - Describe the choice in words in the issue and adjust the acceptance criteria to it, so
   that nobody needs the picture later. Do not add the mockup to the repository.
+- The choice is about the direction. The finished PR still needs the owner's approval.
 
 ## Checking visible changes
 
