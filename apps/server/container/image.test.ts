@@ -71,7 +71,8 @@ async function startGithub() {
   return { github, settings, pullRequest };
 }
 
-test.concurrent('shows and refreshes the pull requests from GitHub in a browser', async () => {
+// Not concurrent: Chromium may drop a request while another container changes the network.
+test('shows and refreshes the pull requests from GitHub in a browser', async () => {
   const { github, settings, pullRequest } = await startGithub();
   const { container, url } = await start('new', settings);
   const browser = await chromium.launch();
