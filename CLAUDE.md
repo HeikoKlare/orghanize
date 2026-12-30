@@ -24,10 +24,11 @@ Only for agents:
   small fixes, unless `docs/process.md` allows skipping the review. This is a standing
   request of the owner to use that agent.
 - In a cloud session, the setup script of the environment installs Node, the packages and the
-  browser, but its result may be missing or outdated. If `node -v` does not match `.nvmrc`,
-  or Playwright misses its browser, run this in the checkout:
-  `nvm install && ln -sf "$NVM_BIN"/{node,npm,npx} ~/.local/bin/`, then `npm ci` and
-  `npx playwright install --only-shell chromium`.
+  browser, but its result may be missing or outdated. Before you run or change code:
+  1. If `node -v` does not match `.nvmrc`, run
+     `nvm install && ln -sf "$NVM_BIN"/{node,npm,npx} ~/.local/bin/`.
+  2. Always run `npm ci`, as nothing tells you that packages are outdated.
+  3. If Playwright misses its browser, run `npx playwright install --only-shell chromium`.
 - Report failures with their output. Do not claim a check that you did not run.
 - When the owner corrects you, fix it first. Then follow "Learning from mistakes" in
   `docs/process.md` without being asked.
