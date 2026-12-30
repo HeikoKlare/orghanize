@@ -68,7 +68,8 @@ export const testSnapshot: PullRequestSnapshot = {
       'octocat/hello-world',
       1347,
       'Explain in the documentation how the configuration of several instances works together, including the order in which it is read',
-      '2026-03-05T12:00:00Z',
+      // Noon where the test runs, as the page shows local dates.
+      new Date('2026-03-05T12:00').toISOString(),
       undefined,
       null,
       { state: 'changes-recommended', outdated: false },

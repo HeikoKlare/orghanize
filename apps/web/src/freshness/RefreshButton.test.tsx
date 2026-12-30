@@ -2,15 +2,15 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { App } from '../App.tsx';
-import { fetchMock, pullRequest, shownNumbers } from '../shared/test-page.ts';
+import { fetchMock, noon, pullRequest, shownNumbers } from '../shared/test-page.ts';
 
 const old = {
   status: 'ready',
-  snapshot: { collectedAt: '2026-03-05T12:00:00Z', pullRequests: [pullRequest(7, 49)] },
+  snapshot: { collectedAt: noon('2026-03-05'), pullRequests: [pullRequest(7, 49)] },
 };
 const newer = {
   status: 'ready',
-  snapshot: { collectedAt: '2026-03-06T12:00:00Z', pullRequests: [pullRequest(8, 49)] },
+  snapshot: { collectedAt: noon('2026-03-06'), pullRequests: [pullRequest(8, 49)] },
 };
 
 /** What the server answers at the moment, or nothing if it cannot be reached. */
