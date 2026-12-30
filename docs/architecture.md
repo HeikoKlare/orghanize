@@ -34,8 +34,9 @@ its foundations. The preview on Pages has no server: it uses the snapshot, and t
 stores what the user enters.
 
 One build serves everywhere and asks where it is running. A preview has the answer in the file
-`installation.json`, which is part of the build. A server answers that itself, in production
-with the version of the release. Everywhere else, the version is the commit in the build.
+`installation.json`, which is part of the build. A server answers that itself. Production
+is always a release and also tells its version. Everywhere else, the version is the commit in the
+build.
 
 Each place has a single source of pull requests: a preview has the collected file, and a server
 loads them from GitHub after every start and on request, and keeps them in memory. Its image

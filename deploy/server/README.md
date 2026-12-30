@@ -149,19 +149,17 @@ table above.
 
 ## Daily use
 
-- **Release:** production gets exactly the image that was tested in staging.
-  1. Test staging and note the version that it shows, for example `0123456`.
-  2. [Create a release](https://github.com/HeikoKlare/orghanize/releases/new) with a new tag like
-     `v0.0.1`. As **Target**, choose the commit with that version under **Recent Commits**, as
-     `main` may already be newer.
-  3. A few minutes later, production shows `v0.0.1` as its version. If not, look at the
-     [image workflow](https://github.com/HeikoKlare/orghanize/actions/workflows/image.yml).
+- **Release:** test staging and publish the draft on GitHub, see
+  [Releases](../../docs/process.md#releases). Production gets exactly the image that staging had
+  and shows the version of the release a few minutes later. If not, look at the
+  [image workflow](https://github.com/HeikoKlare/orghanize/actions/workflows/image.yml).
 - **"Found no staging image" in the workflow:** production stays as it is. If the workflow for this
   commit is still running, wait and choose **Re-run failed jobs** for the release, but only if
   there is no newer release, as production would go back to the older one. Otherwise delete the
   release and its tag, and release a commit that was in staging.
-- **Production shows a commit instead of `v0.0.1`:** the `compose.yaml` or `update.sh` on the NAS
-  is older than the first release. Replace both with the current ones.
+- **Production does not start and its log says "Set RELEASE":** the `compose.yaml` or `update.sh`
+  on the NAS is older than the first release. Replace both with the current ones. Always start with
+  `sh update.sh`, as `docker compose up` alone does not know the version.
 - **"This host name is not listed in HOST_NAMES":** see step 4 of the VPN. If the NAS was set up
   before there was `HOST_NAMES`, first replace its `compose.yaml` with the current one.
 - **"The server cannot be reached":** away from home, check the VPN first.
@@ -182,11 +180,11 @@ afterwards.
 
   ```
   cd /volume1/docker/orghanize
-  echo PRODUCTION_TAG=v0.0.1 >> .env
+  echo PRODUCTION_TAG=v0.1.0 >> .env
   sh update.sh
   ```
 
-  Production then shows `v0.0.1`. The stored data stays, also what was entered since. If the line
+  Production then shows `v0.1.0`. The stored data stays, also what was entered since. If the line
   already exists, edit it instead. To follow releases again, run `sed -i /PRODUCTION_TAG/d .env`
   and the update. For staging, use `STAGING_TAG` and `sha-` with the version that the app showed,
   for example `sha-0123456`.

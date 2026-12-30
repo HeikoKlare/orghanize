@@ -1,15 +1,28 @@
 // @vitest-environment jsdom
+import type { PullRequest } from '@orghanize/core';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { App } from '../App.tsx';
 import {
   findPullRequests,
   findRows,
   pullRequest,
   serve,
-  setSpace,
   shownNumbers,
 } from '../shared/test-page.ts';
+import type { Layout } from './layout.ts';
+import { PullRequestTable } from './PullRequestTable.tsx';
+
+function renderTable(pullRequests: PullRequest[], layout: Layout = 'blocks') {
+  render(
+    <PullRequestTable
+      pullRequests={pullRequests}
+      now={new Date()}
+      layout={layout}
+      fullTitles={false}
+    />,
+  );
+}
 
 /** The text below a column heading, wherever that column is. */
 function textIn(row: HTMLElement, heading: string) {
@@ -20,8 +33,7 @@ function textIn(row: HTMLElement, heading: string) {
 }
 
 test('shows title, number, repository and ages, linked to GitHub', async () => {
-  serve([pullRequest(7, 100, 49)]);
-  render(<App />);
+  renderTable([pullRequest(7, 100, 49)]);
 
   const [row] = await findRows();
   if (!row) throw new Error('No row');
@@ -33,8 +45,7 @@ test('shows title, number, repository and ages, linked to GitHub', async () => {
 });
 
 test('marks repositories that are forks', async () => {
-  serve([pullRequest(1, 10), { ...pullRequest(2, 20), repositoryIsFork: true }]);
-  render(<App />);
+  renderTable([pullRequest(1, 10), { ...pullRequest(2, 20), repositoryIsFork: true }]);
 
   const [original, fork] = await findRows();
   if (!original || !fork) throw new Error('No rows');
@@ -44,8 +55,7 @@ test('marks repositories that are forks', async () => {
 });
 
 test('shows "Draft" instead of how long a draft has been ready', async () => {
-  serve([pullRequest(7, 100, null)]);
-  render(<App />);
+  renderTable([pullRequest(7, 100, null)]);
 
   const [row] = await findRows();
   if (!row) throw new Error('No row');
@@ -54,14 +64,12 @@ test('shows "Draft" instead of how long a draft has been ready', async () => {
 });
 
 test('shows ages under 48 hours in hours', async () => {
-  serve([pullRequest(7, 100, 47)]);
-  render(<App />);
+  renderTable([pullRequest(7, 100, 47)]);
   expect(await screen.findByRole('button', { name: '47 hours' })).toBeTruthy();
 });
 
 test('shows the exact date on hover, and on tap until the next tap', async () => {
-  serve([{ ...pullRequest(7, 0, null), createdAt: '2026-03-05T12:00:00Z' }]);
-  render(<App />);
+  renderTable([{ ...pullRequest(7, 0, null), createdAt: '2026-03-05T12:00:00Z' }]);
 
   const age = await screen.findByRole('button', { name: /days$/ });
   expect(age.title).toContain('Mar 5, 2026');
@@ -89,8 +97,7 @@ test.each([
   [null, 'None'],
   [humanReview('approved', true), 'Approved outdated'],
 ])('shows the human review %j as "%s"', async (review, text) => {
-  serve([{ ...pullRequest(7, 49), humanReview: review }]);
-  render(<App />);
+  renderTable([{ ...pullRequest(7, 49), humanReview: review }]);
 
   const [row] = await findRows();
   if (!row) throw new Error('No row');
@@ -105,8 +112,7 @@ test.each([
   [{ state: 'changes-recommended', outdated: true }, 'Changes recommended outdated'],
   [null, ''],
 ] as const)('shows the Copilot review %j as "%s"', async (copilotReview, text) => {
-  serve([{ ...pullRequest(7, 49), copilotReview }]);
-  render(<App />);
+  renderTable([{ ...pullRequest(7, 49), copilotReview }]);
 
   const [row] = await findRows();
   if (!row) throw new Error('No row');
@@ -120,14 +126,13 @@ test('sorts by Copilot review from what needs work, always with no review last',
     'human-review-required',
     'changes-recommended',
   ] as const;
-  serve([
+  renderTable([
     pullRequest(5, 100),
     ...states.map((state, index) => ({
       ...pullRequest(index + 1, 200 + index),
       copilotReview: { state, outdated: false },
     })),
   ]);
-  render(<App />);
   await findRows();
 
   fireEvent.click(screen.getByRole('button', { name: 'Copilot review' }));
@@ -143,13 +148,12 @@ test('shows what each reviewer said on hover, and on tap until the next tap', as
     { name: 'ann', state: 'approved' },
     { name: 'cem', state: 'commented' },
   ] as const;
-  serve([
+  renderTable([
     {
       ...pullRequest(7, 49),
       humanReview: { state: 'changes-requested', reviewers: [...reviewers], outdated: false },
     },
   ]);
-  render(<App />);
 
   const state = await screen.findByRole('button', { name: 'Changes requested' });
   // One line each. The search for text ignores line breaks.
@@ -174,7 +178,7 @@ test.each([
 ])(
   'sorts by "%s", first %s and then the other way round',
   async (heading, first, numbers, reversed) => {
-    serve([
+    renderTable([
       {
         ...pullRequest(1, 300, 200),
         title: 'beta',
@@ -195,7 +199,6 @@ test.each([
         humanReview: humanReview('changes-requested'),
       },
     ]);
-    render(<App />);
     const table = await findPullRequests();
     // Sorted by something else first, as one of the columns is the default.
     fireEvent.click(
@@ -218,6 +221,7 @@ test.each([
   },
 );
 
+// Renders the whole app, as the newer data comes from the server.
 test('keeps the chosen order when newer data arrives', async () => {
   serve([pullRequest(1, 10), pullRequest(2, 30)]);
   render(<App />);
@@ -234,22 +238,20 @@ test('keeps the chosen order when newer data arrives', async () => {
 });
 
 describe.each([
-  ['list', 0],
-  ['table', 1152],
-])('in the %s', (_, width) => {
-  beforeEach(() => {
-    setSpace(width);
-  });
-
+  ['list', 'blocks'],
+  ['table', 'wide-table'],
+] as const)('in the %s', (_, layout) => {
   test('opens with the newest drafts, then those ready for the shortest time', async () => {
-    serve([
-      pullRequest(1, 300, null),
-      pullRequest(2, 200, 5),
-      pullRequest(3, 250, null),
-      pullRequest(4, 100),
-      pullRequest(5, 500, 50),
-    ]);
-    render(<App />);
+    renderTable(
+      [
+        pullRequest(1, 300, null),
+        pullRequest(2, 200, 5),
+        pullRequest(3, 250, null),
+        pullRequest(4, 100),
+        pullRequest(5, 500, 50),
+      ],
+      layout,
+    );
 
     expect(await shownNumbers()).toEqual([3, 1, 2, 5, 4]);
     const column = screen.getByRole('columnheader', { name: 'Ready since' });
@@ -264,15 +266,17 @@ describe.each([
         copilotReview: { state: 'approved', outdated: false },
         repository: 'octo-org/a',
       } as const;
-      serve([
-        { ...pullRequest(1, 300, 50), ...reviewed },
-        pullRequest(2, 400, null),
-        { ...pullRequest(3, 200, 60), ...reviewed },
-        pullRequest(4, 100, 90),
-        { ...pullRequest(5, 500, null), ...reviewed },
-        pullRequest(6, 600, 20),
-      ]);
-      render(<App />);
+      renderTable(
+        [
+          { ...pullRequest(1, 300, 50), ...reviewed },
+          pullRequest(2, 400, null),
+          { ...pullRequest(3, 200, 60), ...reviewed },
+          pullRequest(4, 100, 90),
+          { ...pullRequest(5, 500, null), ...reviewed },
+          pullRequest(6, 600, 20),
+        ],
+        layout,
+      );
       await findRows();
 
       fireEvent.click(screen.getByRole('button', { name: heading }));
@@ -287,14 +291,16 @@ describe.each([
   );
 
   test('reversing "Ready since" shows exactly the opposite order', async () => {
-    serve([
-      pullRequest(1, 300, null),
-      pullRequest(2, 200, 5),
-      pullRequest(3, 250, null),
-      pullRequest(4, 100),
-      pullRequest(5, 500, 50),
-    ]);
-    render(<App />);
+    renderTable(
+      [
+        pullRequest(1, 300, null),
+        pullRequest(2, 200, 5),
+        pullRequest(3, 250, null),
+        pullRequest(4, 100),
+        pullRequest(5, 500, 50),
+      ],
+      layout,
+    );
     expect(await shownNumbers()).toEqual([3, 1, 2, 5, 4]);
 
     fireEvent.click(screen.getByRole('button', { name: 'Ready since' }));
@@ -314,8 +320,7 @@ const choose = (name: string) => {
 const directionButton = () => screen.getByRole('button', { name: /^Order: / });
 
 test('offers all columns in a field for sorting, and shows the current order', async () => {
-  serve([pullRequest(1, 10)]);
-  render(<App />);
+  renderTable([pullRequest(1, 10)]);
   const table = await findPullRequests();
 
   const options = within(sortField()).getAllByRole('option');
@@ -327,12 +332,11 @@ test('offers all columns in a field for sorting, and shows the current order', a
 });
 
 test('sorts by the chosen column, starting with the same direction as its heading', async () => {
-  serve([
+  renderTable([
     { ...pullRequest(1, 300, 10), title: 'beta' },
     { ...pullRequest(2, 100, 90), title: 'Alpha' },
     { ...pullRequest(3, 200, 50), title: 'Gamma' },
   ]);
-  render(<App />);
   await findRows();
 
   choose('Pull request');
@@ -349,8 +353,7 @@ test('sorts by the chosen column, starting with the same direction as its headin
 });
 
 test('reverses the order with the button next to the field', async () => {
-  serve([pullRequest(1, 300), pullRequest(2, 100), pullRequest(3, 200)]);
-  render(<App />);
+  renderTable([pullRequest(1, 300), pullRequest(2, 100), pullRequest(3, 200)]);
   await findRows();
 
   fireEvent.click(directionButton());
@@ -364,8 +367,7 @@ test('reverses the order with the button next to the field', async () => {
 });
 
 test('the field follows the headings of the table', async () => {
-  serve([pullRequest(1, 10)]);
-  render(<App />);
+  renderTable([pullRequest(1, 10)]);
   await findRows();
 
   fireEvent.click(screen.getByRole('button', { name: 'Repository' }));

@@ -7,9 +7,10 @@ const names = { preview: 'Preview', staging: 'Staging', production: 'Production'
 export function Installation() {
   const { data, isError } = useInstallation();
   const name = data ? names[data.environment] : isError && 'Unknown site';
+  const version = data?.environment === 'production' ? data.release : import.meta.env.APP_VERSION;
   return (
     <p className={styles.installation}>
-      {name && `${name} · `}Version {data?.release ?? import.meta.env.APP_VERSION}
+      {name && `${name} · `}Version {version}
     </p>
   );
 }
