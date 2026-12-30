@@ -94,7 +94,7 @@
 
 /*
  * Stays in place while the table scrolls sideways, unless large text leaves too little space for
- * the other columns, which is less than an age needs. ScrollArea.module.css has the same limit.
+ * the other columns. At this limit, a single age fits. ScrollArea.module.css has the same limit.
  */
 @container main (min-width: 15rem) {
   .shortTitles th:first-child,
