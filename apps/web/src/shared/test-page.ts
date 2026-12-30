@@ -6,6 +6,9 @@ import { afterEach, beforeEach, vi } from 'vitest';
 
 export const hour = 60 * 60 * 1000;
 
+/** Noon of a day such as `2026-03-05` where the test runs, as the page shows local dates. */
+export const noon = (day: string) => new Date(`${day}T12:00`).toISOString();
+
 export function pullRequest(
   number: number,
   hoursOpen: number,
