@@ -22,6 +22,7 @@
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--base-size-8);
   padding: var(--base-size-4) var(--base-size-12) var(--base-size-8);
 }
@@ -65,4 +66,36 @@
 .label input {
   flex-shrink: 0;
   margin-top: var(--base-size-2);
+}
+
+/* With large text on a phone, both columns only fit if their headings may break. */
+@container main (max-width: 15rem) {
+  .table {
+    table-layout: fixed;
+  }
+
+  .table th {
+    overflow-wrap: anywhere;
+  }
+
+  .table th:first-child {
+    padding-right: 0;
+  }
+
+  .table .count {
+    box-sizing: border-box;
+    width: 4.125rem;
+    padding-left: 0;
+    white-space: normal;
+  }
+
+  /* Lets long names continue below the checkbox. */
+  .label {
+    display: block;
+    padding-right: 0;
+  }
+
+  .label input {
+    margin-right: var(--base-size-8);
+  }
 }

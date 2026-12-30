@@ -1,8 +1,9 @@
-import { expect } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import {
   expectAccessible,
   expectNoSidewaysScrolling,
   open,
+  openFilter,
   openOnServer,
   pages,
   pullRequestTable,
@@ -23,6 +24,80 @@ for (const status of ['failed', 'not-configured']) {
     });
   }
 }
+
+/** Up to twice the usual size, on the narrowest screen. */
+async function expectToFitWithLargeText(page: Page) {
+  await page.setViewportSize({ width: 320, height: 800 });
+  for (const size of [16, 20, 24, 28, 32]) {
+    await test.step(`text size ${String(size)}`, async () => {
+      await page.evaluate((size) => {
+        document.documentElement.style.fontSize = `${String(size)}px`;
+      }, size);
+      await expectNoSidewaysScrolling(page);
+    });
+  }
+}
+
+for (const view of ['List', 'Table']) {
+  test(`the ${view.toLowerCase()} does not make the page scroll sideways with large text`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await open(page);
+    await page.getByRole('button', { name: view, exact: true }).click();
+    await expectToFitWithLargeText(page);
+  });
+}
+
+test('the menu and the filter do not make the page scroll sideways with large text', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await open(page);
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await openFilter(page);
+  await expect(page.getByRole('table', { name: 'Repositories' })).toBeVisible();
+  await expectToFitWithLargeText(page);
+});
+
+test('large text of a review stays inside its badge', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await open(page);
+  const badge = pullRequestTable(page).getByText('Changes recommended', { exact: true });
+  const height = async () => (await badge.boundingBox())?.height ?? 0;
+  expect(await height()).toBe(20);
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '32px';
+  });
+  // Twice the size, and two lines.
+  expect(await height()).toBeGreaterThan(40);
+  const spills = await badge.evaluate((element) => element.scrollHeight > element.clientHeight);
+  expect(spills).toBe(false);
+});
+
+test('the controls keep their lines on a narrow phone with normal text', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await open(page);
+  await openFilter(page);
+  const middle = async (locator: Locator) => {
+    const { y = 0, height = 0 } = (await locator.boundingBox()) ?? {};
+    return Math.round(y + height / 2);
+  };
+  const heading = page.getByRole('heading', { name: 'Pull requests' });
+  const inOneLine: [Locator, Locator][] = [
+    [heading, page.getByRole('list', { name: 'View' })],
+    [page.getByRole('combobox'), page.getByRole('button', { name: /^Order/ })],
+    [
+      page.getByRole('button', { name: 'Select all' }),
+      page.getByRole('button', { name: 'Select none' }),
+    ],
+  ];
+  for (const [left, right] of inOneLine) {
+    expect(Math.abs((await middle(left)) - (await middle(right)))).toBeLessThan(5);
+  }
+  const count = page.getByRole('columnheader', { name: 'Pull requests', exact: true });
+  expect((await count.boundingBox())?.height).toBeLessThan(40);
+});
 
 test('the page only runs its own scripts', async ({ page }) => {
   await open(page);

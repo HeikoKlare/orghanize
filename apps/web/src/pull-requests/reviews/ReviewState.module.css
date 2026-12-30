@@ -1,6 +1,11 @@
 /* Shows the underline of a text that has details, which does not reach into the badge by itself. */
 .badge {
   text-decoration: inherit;
+  /* In a block, long texts may break if they are large. In the table, nothing does. */
+  white-space: inherit;
+  height: auto;
+  min-height: var(--base-size-20);
+  line-height: 1.25;
 }
 
 .outdated {
