@@ -168,7 +168,7 @@ A PR may be merged without the owner **unless** it:
   (`needs:manual-test`)
 - relies on an assumption that would be costly or visible if wrong (`needs:assumption`)
 - changes the guardrails themselves. `scripts/owner-gate.sh` lists these files, among
-  them workflows, check configuration, skills and `docs/`
+  them workflows, check configuration, skills, `deploy/` and `docs/`
 
 If the author or the review doubts whether one of these applies, it does: add the label and
 ask. Only the owner can decide otherwise.
