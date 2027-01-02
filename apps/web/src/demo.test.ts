@@ -28,6 +28,8 @@ async function loadPullRequests(mode: string) {
   const server = await createServer({
     root,
     publicDir,
+    // Sharing the cache would break a development server that is already running.
+    cacheDir: path.join(publicDir, '.vite'),
     mode,
     logLevel: 'error',
     server: { port: 0, host: '127.0.0.1' },
