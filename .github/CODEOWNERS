@@ -5,6 +5,7 @@
 /.devcontainer/  @HeikoKlare
 /deploy/         @HeikoKlare
 /docs/           @HeikoKlare
+/scripts/        @HeikoKlare
 /CLAUDE.md       @HeikoKlare
 /CONTRIBUTING.md @HeikoKlare
 /LICENSE         @HeikoKlare
