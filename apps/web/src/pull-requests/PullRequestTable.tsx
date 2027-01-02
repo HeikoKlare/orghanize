@@ -13,7 +13,7 @@ import {
   useTable,
 } from '@tanstack/react-table';
 import { useMemo } from 'react';
-import { ageOf, readyAgeOf } from './age-order.ts';
+import { ageOf, readyAgeOf, byReadySince } from './age-order.ts';
 import type { Layout } from './layout.ts';
 import { PullRequestRow } from './PullRequestRow.tsx';
 import styles from './PullRequestTable.module.css';
@@ -87,16 +87,14 @@ const initialState = { sorting: [{ id: 'readySince', desc: false }] };
 
 /** Pull requests that are equal in the sorted column stay in the order of "Ready since". */
 const rowsOf = (pullRequests: PullRequest[], isTable: boolean): Row[] =>
-  pullRequests
-    .toSorted((a, b) => readyAgeOf(a) - readyAgeOf(b))
-    .map((pullRequest) => {
-      const { repository } = pullRequest;
-      // A table shows short names. Those that are the same are sorted by owner.
-      const repositoryOrder = isTable
-        ? `${shortRepositoryName(repository)} ${repository}`
-        : repository;
-      return { ...pullRequest, repositoryOrder };
-    });
+  pullRequests.toSorted(byReadySince).map((pullRequest) => {
+    const { repository } = pullRequest;
+    // A table shows short names. Those that are the same are sorted by owner.
+    const repositoryOrder = isTable
+      ? `${shortRepositoryName(repository)} ${repository}`
+      : repository;
+    return { ...pullRequest, repositoryOrder };
+  });
 
 export function PullRequestTable({ pullRequests, now, layout, fullTitles }: Props) {
   const isTable = layout !== 'blocks';
