@@ -3,6 +3,7 @@
 /.github/        @HeikoKlare
 /.claude/        @HeikoKlare
 /.devcontainer/  @HeikoKlare
+/deploy/         @HeikoKlare
 /docs/           @HeikoKlare
 /CLAUDE.md       @HeikoKlare
 /CONTRIBUTING.md @HeikoKlare
