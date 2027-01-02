@@ -13,6 +13,7 @@
   },
   "scripts": {
     "dev": "npm run dev -w @orghanize/web",
+    "demo": "npm run dev -w @orghanize/web -- --mode demo",
     "build": "npm run build -w @orghanize/web",
     "build:image": "docker build --file apps/server/Dockerfile --tag orghanize .",
     "collect": "node apps/collector/src/main.ts apps/web/public/pull-requests.json",
